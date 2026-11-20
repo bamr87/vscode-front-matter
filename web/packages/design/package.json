@@ -7,10 +7,6 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
-    "./builder": {
-      "types": "./vendor/zer0-tokens.d.ts",
-      "default": "./vendor/zer0-tokens.mjs"
-    },
     "./cms-tokens.css": "./vendor/compat/zer0-cms-tokens.css"
   }
 }

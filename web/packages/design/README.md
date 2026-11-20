@@ -8,10 +8,10 @@ The decision is [ADR 0011](../../../docs/adr/0011-design-system-tokens.md) (prop
 
 | Path | What it is |
 |---|---|
-| `vendor/zer0-tokens.mjs` | The whole builder as one ES module with no dependency and no Node API, so it runs in the studio and in the extension's webviews: `emitCss` (every token, or with `emit: "changes"` only what differs from a skin a page already has), `resolveTheme`, `checkContrast`, `skinFromRecipe`, `treeFromFlat` and the rest. Stamped. |
-| `vendor/zer0-tokens.d.ts` | Its types. |
+| `vendor/zer0-tokens.mjs` | The whole builder as one ES module with no dependency and no Node API, so it runs in the studio and in the extension's webviews: `emitCss` (every token, or with `emit: "changes"` only what differs from a skin a page already has), `resolveTheme`, `validateOverride` (one value, as a person types it), `checkContrast`, `skinFromRecipe`, `treeFromFlat` and the rest. Stamped. |
+| `vendor/zer0-tokens.d.mts` | Its types, named for the module, so `src/index.ts` imports the pair directly. |
 | `vendor/source.json` | The token source: the base tokens, the dark mode, the shared sets and the nine built-in skins, in the W3C Design Tokens format. |
-| `vendor/catalog.json` | What a design UI lists without resolving anything: every public token by category with its light and dark value and whether it is derived, and every skin with swatches and its contrast report. |
+| `vendor/catalog.json` | What a design UI lists without resolving anything: every public token by category with its light and dark value and whether it is derived, and every skin with swatches, its contrast report and whether the Jekyll theme ships it (`jekyll`). |
 | `vendor/compat/zer0-cms-tokens.css` | The `primer` skin under this repository's names (`--zer0-bg`, `--zer0-text`, …), one `light-dark()` pair per colour. `@zer0/tokens` imports it. Stamped. |
 | `vendor/zer0-design.lock.json` | The package's version and the SHA-256 of each file above as it was vendored. |
 | `src/index.ts` | `@zer0/design`: everything the builder exports, plus `source` and `catalog`, typed. The only file that imports from `vendor/`. |
@@ -21,7 +21,7 @@ Other packages import `@zer0/design` (the builder and the data) or `@zer0/design
 
 ## Where it came from
 
-`packages/tokens/dist/` of [bamr87/zer0-mistakes](https://github.com/bamr87/zer0-mistakes), package `@bamr87/zer0-tokens` 0.1.0, written by that repository's `zer0-design vendor`. It was read from the theme's local branch `feat/universal-design-system` at commit `b672d297644f` (first at `02a80f42a095`; vendored again the same day, 2026-11-20, when the package gained its changes-only build — the builder and its types changed, the token source, the catalogue and the compatibility stylesheet did not). The branch is not merged there yet, the package is not in a registry, and both builds call themselves 0.1.0, so the lock file's checksums, not the version, say which one this is (ADR 0011, open decision DS1). The contract is the package's own `README.md`.
+`packages/tokens/dist/` of [bamr87/zer0-mistakes](https://github.com/bamr87/zer0-mistakes), package `@bamr87/zer0-tokens` 0.2.0, written by that repository's `zer0-design vendor`. It was read from the theme's local branch `feat/universal-design-system` at commit `5165604bb267` on 2026-11-20 — the third vendoring that day: 0.1.0 at `02a80f42a095` and at `b672d297644f`, then 0.2.0, which named the declaration file for its module, parses overrides given as text, validates one override, marks the skins the Jekyll theme ships and writes a site's dark values at the weight of the theme's skin rule. The branch is not merged there yet and the package is not in a registry (ADR 0011, open decision DS1). The contract is the package's own `README.md`.
 
 ## Updating it
 
@@ -29,13 +29,10 @@ Never edit a file under `vendor/`: a stamped file that changed after it was gene
 
 ```bash
 cd web/packages/design
-node <zer0-mistakes>/packages/cli/zer0-design.mjs vendor vendor zer0-tokens.mjs zer0-tokens.d.ts source.json catalog.json compat/zer0-cms-tokens.css
+rm -r vendor      # the lock file keeps an entry it once had, so start from nothing
+node <zer0-mistakes>/packages/cli/zer0-design.mjs vendor vendor zer0-tokens.mjs zer0-tokens.d.mts source.json catalog.json compat/zer0-cms-tokens.css
 node <zer0-mistakes>/packages/cli/zer0-design.mjs check --no-contrast vendor      # stamps and the lock agree
 cd ../.. && npm run typecheck && npx vitest run packages/design packages/tokens packages/ui/test/design.test.tsx packages/ui/test/design-state.test.ts
 ```
 
 Read the diff of `vendor/`: it is the design change. A changed value in `compat/zer0-cms-tokens.css` changes how the studio looks, and `packages/tokens/test/tokens.test.ts` fails until its recorded values (`packages/tokens/test/baseline.json`) are changed on purpose in the same commit.
-
-## One thing the package does not do yet
-
-Its declaration file is `zer0-tokens.d.ts`, which TypeScript does not pair with a module named `zer0-tokens.mjs` (that needs `zer0-tokens.d.mts`). This package's `exports` map pairs them instead (`"./builder": {"types": …, "default": …}`), and `src/index.ts` reaches the builder through that export.

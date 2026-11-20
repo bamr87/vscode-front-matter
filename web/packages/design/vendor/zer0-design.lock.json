@@ -1,11 +1,11 @@
 {
   "kit": "zer0-tokens",
   "files": {
-    "zer0-tokens.mjs": "bd87df614812ce2847bb0c16bd137feee3918e047a0cc192f31c5b2f96b2cd0b",
-    "zer0-tokens.d.ts": "c9bbabb29c32858fb10fc5986557eed872a0311e44001fc352e470119eae9563",
-    "source.json": "ae219358480c3212d530bff6912c014ac10b1f24a5187ef8079d70f243a93790",
-    "catalog.json": "df60a42f94cd99a2c42866de7f27da85dfaba92415499dc9104c9d947fb7b2bb",
-    "compat/zer0-cms-tokens.css": "07fe0c5d33d667b42bfe81b388542a5255cf00e1483764f311705ae0ed631a24"
+    "zer0-tokens.mjs": "64b3be8c23170f76e708cf62cb95ae3c143125b3b07ac461d50ac51cddb753a7",
+    "zer0-tokens.d.mts": "2deed53fb97e93c789569f34fb868b0b7112b8edc15a7ad32d394dab50374523",
+    "source.json": "193e488474f76c1e4302c62fec6f01ae98e53006f2d86bec2c8906a0f67d2ae6",
+    "catalog.json": "934c8bc02e9c6e80d08a7b44519e311a6cdac8b8f684dfaefacf68378b4e0262",
+    "compat/zer0-cms-tokens.css": "54861565e11861f685b9d506b21a568b6a2059a93a69a9b4416513e54ab1547a"
   },
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

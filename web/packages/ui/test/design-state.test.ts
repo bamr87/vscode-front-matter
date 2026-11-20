@@ -132,7 +132,7 @@ describe('the text typed for a token', () => {
   it('is refused with the builder’s reason, by where it was typed', () => {
     expect(problemWith('radius', '8')).toMatch(/radius: not a dimension: "8"/);
     expect(problemWith('color.primary', '#12')).toBe('not a colour: #12');
-    expect(problemWith('layer.modal', 'top')).toBe('layer.modal: number expected');
+    expect(problemWith('layer.modal', 'top')).toBe('layer.modal: number expected, got "top"');
     expect(problemWith('radius', '   ')).toBeNull(); // empty is no override
     expect(problems({ ...EMPTY, tokens: { radius: '8', 'space.3': '1rem' }, darkTokens: { 'color.bg': 'navy' } })).toEqual({
       'tokens:radius': expect.stringContaining('not a dimension') as string,
@@ -220,7 +220,8 @@ describe('what a site takes away', () => {
     // outranks the theme's stylesheet; every value in full; no color-scheme of its own.
     const theirs = emitCss(source, { skin: 'aqua', against: 'aqua', emit: 'changes', literal: true, layer: false, colorScheme: false, tokens: treeFromFlat(tokens), darkTokens: treeFromFlat(darkTokens) });
     expect(css.startsWith(theirs)).toBe(true);
-    expect(css).toMatch(/^:root, \[data-theme="light"\], \[data-bs-theme="light"\] \{\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}/);
+    // What the design states is written even where it equals the skin's own: the page colour it overrides for dark is said for light too.
+    expect(css).toMatch(/^:root, \[data-theme="light"\], \[data-bs-theme="light"\] \{\n {2}--zer0-color-bg: #ffffff;\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}/);
     expect(css).not.toContain('@layer');
     expect(css).not.toContain('var(');
     expect(css).not.toMatch(/^\s*color-scheme:/m);
