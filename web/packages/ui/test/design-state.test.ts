@@ -200,7 +200,7 @@ describe('what a site takes away', () => {
       prefix: 'zer0',
       tokens: { radius: '8px', 'layer.modal': 2000, 'font.sans': ['Inter', 'sans-serif'] },
       darkTokens: { 'color.bg': '#0b0a1e' },
-      outputs: { css: 'assets/css/zer0-tokens.css' },
+      outputs: { css: 'assets/css/site-tokens.css' }, // never a path the theme might ship
     });
     const plain = JSON.parse(designJson(EMPTY)) as Record<string, unknown>;
     expect(plain).not.toHaveProperty('skin');
@@ -212,15 +212,27 @@ describe('what a site takes away', () => {
   it('a Jekyll site with a built-in skin: its theme_skin line, and only what the overrides change', () => {
     expect(jekyll({ ...EMPTY, skin: 'mint' })).toEqual({ config: 'theme_skin: "mint"\n', css: '' });
     expect(jekyll(EMPTY)).toEqual({ config: '', css: '' });
-    const { config, css } = jekyll({ ...EMPTY, skin: 'aqua', tokens: { 'color.link': '#123456', radius: '8px' }, darkTokens: { 'color.bg': '#0b0a1e' } });
+    const tokens = { 'color.link': '#123456', radius: '8px' };
+    const darkTokens = { 'color.bg': '#0b0a1e' };
+    const { config, css } = jekyll({ ...EMPTY, skin: 'aqua', tokens, darkTokens });
     expect(config).toBe('theme_skin: "aqua"\nuser_overrides: true\n');
-    const properties = [...new Set([...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]))];
-    expect(properties.sort()).toEqual(['--zer0-color-bg', '--zer0-color-link', '--zer0-radius']); // not the skin's own colours
-    expect(css).toMatch(/^:root, \[data-theme="light"\], \[data-bs-theme="light"\] \{\n {2}--zer0-color-bg: #ffffff;\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}/);
-    expect(css).not.toContain('@layer'); // unlayered, so it outranks the theme's own stylesheet
+    // It is the design system's own build of what the site changes from the skin its theme applies: unlayered, so it
+    // outranks the theme's stylesheet; every value in full; no color-scheme of its own.
+    const theirs = emitCss(source, { skin: 'aqua', against: 'aqua', emit: 'changes', literal: true, layer: false, colorScheme: false, tokens: treeFromFlat(tokens), darkTokens: treeFromFlat(darkTokens) });
+    expect(css.startsWith(theirs)).toBe(true);
+    expect(css).toMatch(/^:root, \[data-theme="light"\], \[data-bs-theme="light"\] \{\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}/);
+    expect(css).not.toContain('@layer');
+    expect(css).not.toContain('var(');
     expect(css).not.toMatch(/^\s*color-scheme:/m);
-    // The dark values once more, at the weight of the theme's skin-and-mode rules.
-    expect(css).toMatch(/\[data-theme-skin\]\[data-theme="dark"\], \[data-theme-skin\]\[data-bs-theme="dark"\] \{\n {2}--zer0-color-bg: #0b0a1e;\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}\n$/);
+    // Only what the overrides change — the dark page colour takes the tint derived from it along — never the skin's own colours.
+    const properties = [...new Set([...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]))];
+    expect(properties.sort()).toEqual(['--zer0-color-bg', '--zer0-color-bg-elevated', '--zer0-color-link', '--zer0-radius']);
+    // And, beyond the package's build, the dark values once more at the weight of the theme's skin-and-mode rules.
+    expect(css.slice(theirs.length)).toBe(
+      '/* The theme sets a skin’s dark values under the skin and the mode together: say these at that weight. */\n' +
+        '[data-theme-skin][data-theme="dark"], [data-theme-skin][data-bs-theme="dark"] {\n' +
+        '  --zer0-color-bg: #0b0a1e;\n  --zer0-color-bg-elevated: color-mix(in srgb, #00b4d8 10%, #0b0a1e);\n  --zer0-color-link: #123456;\n  --zer0-radius: 8px;\n}\n',
+    );
   });
 
   it('a Jekyll site with a custom skin: no theme_skin line, and the skin’s colours in the file', () => {
@@ -231,7 +243,7 @@ describe('what a site takes away', () => {
     expect(css).toContain('--zer0-color-primary: #0e304f;');
     expect(css).toContain('--zer0-color-primary-rgb: 14, 48, 79;'); // the companion the theme's focus ring reads
     expect(css).toContain('--zer0-color-link: #a9d8ef;'); // dark
-    expect(css).toContain('--zer0-color-bg-elevated: color-mix(in srgb, var(--zer0-color-primary) 10%, #ffffff);'); // the tint the skin derives
+    expect(css).toContain('--zer0-color-bg-elevated: color-mix(in srgb, #0e304f 10%, #ffffff);'); // the tint the skin derives, in full
     expect(css).not.toContain('--zer0-radius'); // nothing the skin does not change
   });
 });

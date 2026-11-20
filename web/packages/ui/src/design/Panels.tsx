@@ -160,7 +160,7 @@ function filesOf(design: Design, built: Built): OutputFile[] {
     },
     {
       title: 'Token stylesheet',
-      name: 'zer0-tokens.css',
+      name: 'site-tokens.css',
       type: 'text/css',
       help: 'Every token as a custom property with the skin and the overrides built in, for light and dark. Any page can link it.',
       text: built.css,
@@ -178,7 +178,7 @@ function filesOf(design: Design, built: Built): OutputFile[] {
       title: 'For a Jekyll site: assets/css/user-overrides.css',
       name: 'user-overrides.css',
       type: 'text/css',
-      help: 'The stylesheet the theme loads last. It holds only what this design changes; a custom skin’s colours are in it too, since the theme has no such skin.',
+      help: 'The stylesheet the theme loads last. It holds only what this design changes from the skin the theme applies; a custom skin’s colours are in it too, since the theme has no such skin.',
       text: site.css,
       empty: 'No file needed: the design overrides nothing, so the theme_skin line is all the site takes.',
     },

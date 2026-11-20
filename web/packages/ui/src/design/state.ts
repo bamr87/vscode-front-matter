@@ -26,7 +26,6 @@ import {
   treeFromFlat,
   type CatalogToken,
   type ContrastResult,
-  type EmitOptions,
   type Mode,
   type Skin,
   type TokenTree,
@@ -294,40 +293,42 @@ export function designJson(design: Design): string {
     prefix: DEFAULT_PREFIX,
     tokens: typedMap(design.tokens),
     ...(Object.keys(dark).length ? { darkTokens: dark } : {}),
-    outputs: { css: 'assets/css/zer0-tokens.css' },
+    // Not `zer0-tokens.css`: a site file at a path the theme might ship one day would shadow the theme's.
+    outputs: { css: 'assets/css/site-tokens.css' },
   };
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
-const propertyOf = (path: string) => `${DEFAULT_PREFIX}-${path.replaceAll('.', '-')}`;
-
 /**
  * What a Jekyll site on the theme takes: the `_config.yml` lines and the body
  * of `assets/css/user-overrides.css`, which the theme loads last when
- * `user_overrides` is on. A built-in skin is named by `theme_skin` and the
- * file holds only what the overrides change; a custom skin is not one the
- * theme has, so the site keeps its `theme_skin` and the file carries the
- * skin's colours too. The file is the builder's output for the changed tokens;
- * its dark values are said once more at the weight of the theme's own
- * skin-and-mode rules, which would otherwise outrank a plain dark rule.
+ * `user_overrides` is on. The theme's own stylesheet declares every token
+ * already, so the file is the design system's build of only what this design
+ * changes (`emit: "changes"`): against the skin `theme_skin` names when it is
+ * a built-in one, and against the bare base for a custom skin, which the theme
+ * does not have — its colours are then in the file too, and the site keeps its
+ * `theme_skin`. Unlayered and with every value in full, as the package asks of
+ * a file that sits over the theme's.
+ *
+ * One thing the build does not do: the theme sets a skin's dark values under
+ * the skin and the mode together, which outranks a plain dark rule, so the
+ * dark values this design changes are said once more at that weight.
  */
 export function jekyll(design: Design): { config: string; css: string } {
   const options = optionsOf(design);
   const builtIn = isBuiltIn(design.skin);
-  // What the site has from its theme alone, and what the design makes of it: a token whose declaration differs in either mode is in the file.
-  const declared = (opts: { skin: string | Skin | null; tokens?: TokenTree; darkTokens?: TokenTree }) =>
-    MODES.map((mode) => new Map(declarations(resolveTheme(source, { ...opts, mode })).map(([name, value]) => [name, value] as const)));
-  const theirs = declared({ skin: builtIn ? design.skin : null });
-  const ours = declared(options);
-  const changed = [...TOKENS.keys()].filter((path) => MODES.some((_, at) => ours[at]?.get(`--${propertyOf(path)}`) !== theirs[at]?.get(`--${propertyOf(path)}`)));
-  let css = '';
-  if (changed.length) {
-    const emit: EmitOptions = { ...options, names: Object.fromEntries(changed.map((path) => [path, propertyOf(path)])), only: true, rgb: true, colorScheme: false, layer: false };
-    const dark = declarations(resolveTheme(source, { ...options, mode: 'dark' }), emit).map(([name, value]) => `  ${name}: ${value};`);
-    css =
-      emitCss(source, emit) +
-      '/* The theme sets a skin’s dark values under the skin and the mode together: say these at that weight. */\n' +
-      `[data-theme-skin][data-theme="dark"], [data-theme-skin][data-bs-theme="dark"] {\n${dark.join('\n')}\n}\n`;
+  const against = builtIn ? design.skin : null;
+  let css = emitCss(source, { ...options, emit: 'changes', against, literal: true, layer: false, colorScheme: false });
+  if (css) {
+    const inDark = (opts: { skin: string | Skin | null; tokens?: TokenTree; darkTokens?: TokenTree }) =>
+      new Map(declarations(resolveTheme(source, { ...opts, mode: 'dark' }), { literal: true }).map(([name, value]) => [name, value] as const));
+    const theirs = inDark({ skin: against });
+    const changed = [...inDark(options)].filter(([name, value]) => theirs.get(name) !== value).map(([name, value]) => `  ${name}: ${value};`);
+    if (changed.length) {
+      css +=
+        '/* The theme sets a skin’s dark values under the skin and the mode together: say these at that weight. */\n' +
+        `[data-theme-skin][data-theme="dark"], [data-theme-skin][data-bs-theme="dark"] {\n${changed.join('\n')}\n}\n`;
+    }
   }
   const lines = [
     builtIn ? `theme_skin: "${design.skin}"` : '',

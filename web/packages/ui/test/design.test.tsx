@@ -189,11 +189,11 @@ describe('<DesignWorkspace>', () => {
     await skin(/^Aqua/);
     await openTab('Output');
     const json = await screen.findByRole('region', { name: 'zer0.design.json' });
-    expect(JSON.parse(json.textContent ?? '')).toMatchObject({ skin: 'aqua', tokens: { radius: '8px' }, outputs: { css: 'assets/css/zer0-tokens.css' } });
+    expect(JSON.parse(json.textContent ?? '')).toMatchObject({ skin: 'aqua', tokens: { radius: '8px' }, outputs: { css: 'assets/css/site-tokens.css' } });
     expect(screen.getByRole('region', { name: 'Token stylesheet' })).toHaveTextContent('--zer0-radius: 8px;');
     expect(screen.getByRole('region', { name: 'For a Jekyll site: _config.yml' }).textContent).toBe('theme_skin: "aqua"\nuser_overrides: true\n');
     expect(screen.getByRole('region', { name: 'For a Jekyll site: assets/css/user-overrides.css' })).toHaveTextContent('--zer0-radius: 8px;');
-    for (const name of ['zer0.design.json', 'zer0-tokens.css', '_config.design.yml', 'user-overrides.css']) {
+    for (const name of ['zer0.design.json', 'site-tokens.css', '_config.design.yml', 'user-overrides.css']) {
       const link = screen.getByRole('link', { name: `Download ${name}` });
       expect(link).toHaveAttribute('download', name);
       expect(link.getAttribute('href')).toMatch(/^data:(application\/json|text\/css|text\/yaml);charset=utf-8,/);
