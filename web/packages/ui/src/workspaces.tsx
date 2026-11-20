@@ -32,6 +32,7 @@ import { BookView } from './books/BookView';
 import { ChapterWriter } from './books/ChapterWriter';
 import { useGo, type AiSection, type Destination } from './context';
 import { CreatePage } from './CreatePage';
+import { DesignWorkspace } from './design';
 import { Distribution } from './distribution/Distribution';
 import { IdeasWorkspace } from './ideas/IdeasWorkspace';
 import { Newsroom } from './newsroom/Newsroom';
@@ -68,6 +69,7 @@ export type WorkspaceId =
   | 'ai'
   | 'outbox'
   | 'sites'
+  | 'design'
   | 'distribution'
   | 'account';
 
@@ -108,6 +110,7 @@ export const HOME: { readonly [To in Destination['to']]: WorkspaceId } = {
   sites: 'sites',
   site: 'sites',
   job: 'sites',
+  design: 'design',
   distribution: 'distribution',
   'distribution-post': 'distribution',
   channel: 'distribution',
@@ -354,6 +357,14 @@ export const WORKSPACES: readonly Workspace[] = [
     summary: 'The site registry and settings, sync, write-back and the doctor, and their jobs.',
     shows: showing('sites'),
     View: Sites,
+  },
+  {
+    id: 'design',
+    label: 'Design',
+    summary: 'A site’s design and theme from the design system: skins, token overrides, a brand skin, a live preview, contrast, and the files a site takes.',
+    shows: showing('design'),
+    // The site a destination names (the site's page links here), else the one the host works in.
+    View: ({ siteId, at }) => <DesignWorkspace siteId={(at?.to === 'design' ? at.site : undefined) ?? siteId} />,
   },
   {
     id: 'distribution',

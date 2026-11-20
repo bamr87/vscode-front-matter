@@ -49,6 +49,8 @@ export type Destination =
   | { to: 'sites' }
   | { to: 'site'; id: number }
   | { to: 'job'; id: string }
+  // Design (ADR 0011): a site's design and theme; without a site, a sketchpad.
+  | { to: 'design'; site?: number }
   // Distribution (G5): the area, a post of the queue, a channel.
   | { to: 'distribution'; tab?: DistributionTab }
   | { to: 'distribution-post'; id: string }

@@ -341,6 +341,26 @@ features:
     scenarios:
       - verify/scenarios/studio-directive-brief.yml
     evidence: []
+  - id: ZER0-049
+    title: "The studio's Design area: a site's skin, tokens and theme from the design system"
+    description: "A person configures a site's design from the design system the fleet shares: picks a skin from a gallery that shows each one's light and dark swatches and says in words whether its contrast passes; overrides tokens by category, for every mode or for dark only, with a colour input for colours and the builder's own reason under a value it cannot build; makes a brand skin from brand, accent and link colours; sees every change at once on a specimen in an isolated frame, in light or dark, with the contrast report for both modes naming each failing pair; saves the design with the site's settings; and copies or downloads what a site takes — zer0.design.json, the token stylesheet, and for a Jekyll site its theme_skin line and user-overrides.css. The site's page shows the design in a line and links there. The design system is zer0-mistakes' token package, vendored as stamped files (ADR 0011, proposed); the studio does not write a site's files."
+    implemented: true
+    surface: ui
+    link: /studio/design
+    docs: docs/adr/0011-design-system-tokens.md
+    prd: [ TBD ]
+    tags: [ studio, web, sites, design, tokens, theme, accessibility ]
+    date: 2026-11-20
+    tests:
+      - web/packages/design/test/vendor.test.ts
+      - web/packages/tokens/test/tokens.test.ts
+      - web/packages/ui/test/design-state.test.ts
+      - web/packages/ui/test/design.test.tsx
+      - web/packages/ui/test/sites.test.tsx
+      - web/packages/webview/test/host.test.tsx
+      - web/studio/test/app.test.tsx
+    scenarios: []
+    evidence: []
 
   # ── The VS Code extension (the platform's editor client) ──────────────────
   - id: ZER0-030

@@ -11,6 +11,7 @@ import {
   BookView,
   ChapterWriter,
   ClaimCheckView,
+  DesignWorkspace,
   Distribution,
   IdeasWorkspace,
   JobLog,
@@ -98,6 +99,8 @@ export function pathFor(to: Destination): string {
       return `/sites/${to.id}`;
     case 'job':
       return `/sites/jobs/${to.id}`;
+    case 'design':
+      return to.site ? `/design/${to.site}` : '/design';
     case 'distribution':
       return to.tab && to.tab !== 'queue' ? `/distribution?tab=${to.tab}` : '/distribution';
     case 'distribution-post':
@@ -162,6 +165,7 @@ export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient
                 <Route path="distribution/posts/:post" element={<DistributionArea />} />
                 <Route path="distribution/channels/:channel" element={<DistributionArea />} />
                 <Route path="sites/aieo/:section?" element={<Aieo />} />
+                <Route path="design/:site?" element={<DesignArea />} />
                 <Route path="account/provider/callback" element={<ProviderReturn />} />
                 <Route path="account/:section?" element={<Account />} />
                 {AREAS.filter((area) => area.milestone).map((area) => (
@@ -369,6 +373,17 @@ function Aieo() {
   return (
     <Section title="AIEO">
       <AieoWorkspace siteId={siteId} section={(section as AieoSection | undefined) ?? 'audit'} />
+    </Section>
+  );
+}
+
+/** A site's design (ADR 0011): the site its address names — a site's page links here — else the one the header picked. */
+function DesignArea() {
+  const { siteId } = useSite();
+  const { site } = useParams();
+  return (
+    <Section title="Design">
+      <DesignWorkspace siteId={Number(site) || siteId} />
     </Section>
   );
 }

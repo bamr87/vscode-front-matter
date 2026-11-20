@@ -3,7 +3,9 @@
 // starts and follows live (JobLog), its registry fields, its per-site
 // settings (its brand rules among them: the voice agents read through
 // brand.rules, the phrases the brand guard refuses on its pages, and whether
-// its built-in bans hold on its books' chapters), its voice as every writer
+// its built-in bans hold on its books' chapters; its design as a summary with
+// the way into the Design workspace, which is where a skin and tokens are
+// edited — the settings form sends neither), its voice as every writer
 // and gate meets it (Voice), what its last doctor run found, and how many of
 // its editorial directives were pulled into briefs (a `directives` automation
 // or `manage.py site_job directives`). Only someone who may manage the site sees the actions and may save;
@@ -37,6 +39,7 @@ import { useState } from 'react';
 import { fieldError, newKey, once, oneClick } from '../ai/shared';
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
+import { DesignSummary } from '../design';
 import { JobLog, JobStatus } from './JobLog';
 import { DoctorBadges, rendersWith, when } from './SitesWorkspace';
 import { Voice, type VoiceScope } from '../voice';
@@ -297,7 +300,6 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
   const api = useApi();
   const qc = useQueryClient();
   const [form, setForm] = useState(initial);
-  const [tokens, setTokens] = useState(Object.entries(initial.design_tokens ?? {}).map(([name, value]) => ({ name, value })));
   const [bans, setBans] = useState<[string, string][]>((initial.banned_patterns ?? []).map((ban) => [ban.name, ban.pattern]));
   const save = useMutation({
     mutationFn: () =>
@@ -306,7 +308,9 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
           params: { path: { id: siteId } },
           body: {
             ...form,
-            design_tokens: Object.fromEntries(tokens.filter((t) => t.name.trim()).map((t) => [t.name.trim(), t.value])),
+            // The site's design is the Design workspace's to save: this form leaves it as the platform holds it.
+            skin: undefined,
+            design_tokens: undefined,
             banned_patterns: bans.filter(([name, pattern]) => name.trim() || pattern.trim()).map(([name, pattern]) => ({ name: name.trim(), pattern })),
           },
         }),
@@ -357,8 +361,7 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
           <Stack gap="xs">
             <Title order={5}>Voice and design</Title>
             <Textarea label="Brand voice" description="How the site writes; agents that call brand.rules read it — the Voice tab shows who reads what" autosize minRows={3} disabled={!editable} value={form.brand_voice ?? ''} onChange={(e) => set({ brand_voice: e.currentTarget.value })} />
-            {text('skin', 'Skin')}
-            <Pairs label="Design tokens" left="Token" right="Value" rows={tokens.map((t) => [t.name, t.value])} editable={editable} onChange={(rows) => setTokens(rows.map(([name, value]) => ({ name, value })))} />
+            <DesignSummary siteId={siteId} stored={initial} />
             <Pairs label="Banned phrases (the brand guard refuses them on this site's pages, as regular expressions, any case)" left="Phrase" right="Pattern" rows={bans} editable={editable} onChange={setBans} />
             {fieldError(save.error, 'banned_patterns') ? <Text size="sm" c="red">{fieldError(save.error, 'banned_patterns')}</Text> : null}
             <Switch
@@ -391,7 +394,7 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
   );
 }
 
-/** Rows of two strings — a menu's items, a design's tokens — added, edited and removed in place. */
+/** Rows of two strings — a menu's items, the banned phrases — added, edited and removed in place. */
 function Pairs({
   label,
   left,

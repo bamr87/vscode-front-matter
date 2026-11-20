@@ -458,6 +458,7 @@ platform:
     # G10 (merge): the extension's Sites workspace renders the same registry and site page; registering a checkout, the registry fields and the settings each go through its host (web/packages/webview/test/host.test.tsx).
     # P4 (G2's BrandRules per site): the settings carry the site's brand rules — its voice and its banned phrases, which the brand guard refuses on its pages (content/tests/suggestions/test_suggestions.py::test_a_sites_own_brand_rules_hold_on_its_pages_and_nowhere_else).
     # P-D7 (2026-10-28): and whether the built-in bans hold on its books' chapters (content/tests/books/test_ai.py::test_a_site_may_switch_the_built_in_bans_off_for_every_books_chapters, sites.test.tsx).
+    # ADR 0011 (2026-11-20): the skin and tokens are no longer free text on the settings form — the form shows the design in a line and links to the Design area (sites.design), and its save sends neither field (sites.test.tsx).
     surfaces: {api: done, studio: done, extension: done}
     proof:
       api: content/tests/sites/test_sites.py
@@ -476,6 +477,30 @@ platform:
     proof:
       api: content/tests/voice/test_voice.py
       studio: web/packages/ui/test/voice.test.tsx
+  - id: sites.design
+    what: A site's design and theme from the design system — pick a skin, override tokens for every mode or for dark only, make a brand skin from a few colours, see it on a specimen in light and dark, read its contrast, and take the files a site needs.
+    # ADR 0011 (proposed: the owner's direction of 2026-11-20). The design system is the token package of zer0-mistakes,
+    # vendored as stamped files (web/packages/design, @zer0/design; the two that name the theme are in theme_allowed:
+    # above) and never edited; @zer0/tokens is generated from it, value for value (web/packages/tokens/test/tokens.test.ts).
+    # Studio: the Design area (web/packages/ui/src/design/) — the skins as radio cards with their swatches and their
+    # contrast verdict in words; tokens by category, an override for every mode and one for dark only, a colour as a colour
+    # input, any other value tried against the builder as it is typed and its reason said under the field, derived tokens
+    # read-only; a custom skin from brand, accent and link colours (skinFromRecipe); a specimen in a sandboxed frame styled
+    # only by the stylesheet the builder generated in the page, under the page's CSP nonce, in light or dark; the contrast
+    # report for both modes; Output — zer0.design.json, the token stylesheet, a Jekyll site's theme_skin line and
+    # user-overrides.css — to copy or download. Loaded from and saved to SiteSettings.skin and design_tokens through
+    # /api/v2/sites/<id>/settings/ as it was (no model or API change: `dark:<path>` and `recipe:<name>` keys in the
+    # {name: text} map; an entry that is neither is kept and shown); the site's page shows a summary and links here.
+    # Partial, each an open decision of ADR 0011: api — the settings keep the design as text and nothing server-side
+    # checks a token or builds a stylesheet (DS2); site and ops — nothing renders a site from its design, and no job
+    # writes zer0.design.json or the Jekyll lines into a site's files: the workspace copies and downloads (DS3, DS4).
+    # Extension: the same workspace through WORKSPACES; a skin picked and saved through its host (host.test.tsx). Partial
+    # for one gap: Output's download links are links, and the host opens only platform paths and http(s) addresses
+    # (linkTarget), so in the extension a file is copied, not saved.
+    surfaces: {api: partial, studio: done, extension: partial, site: missing, ops: missing}
+    proof:
+      studio: web/packages/ui/test/design.test.tsx
+      extension: web/packages/webview/test/host.test.tsx
   - id: sites.sync
     what: Sync a site's files with the platform — the exact Jekyll reader, line-level front-matter surgery, the confined writer, write-back with a stale-write guard.
     # G4: sites/catalog.py (Jekyll 4.4's reader, byte for byte against Jekyll's own lists; the importer reads through it),
@@ -921,7 +946,7 @@ sources:
       - {id: imagegen.file-serving, what: "[Ruby] Serve generated images only from allow-listed roots.", target: media.library, status: missing}
       - {id: imagegen.abc-art-styles, what: "[Ruby] The ABC art-style catalog — one text-free raster prompt per letter for a style.", target: books.abc, status: missing}
       - {id: imagegen.jekyll-command, what: "[Ruby] jekyll preview-images and the facade the Rails CMS calls — replaced by the platform's commands and API.", target: media.generate, status: missing}
-      - {id: imagegen.tokens, what: "The zer0 UI design tokens shared with the other UIs — the seed of the platform's design system.", target: sites.render, status: partial}
+      - {id: imagegen.tokens, what: "The zer0 UI design tokens shared with the other UIs — the seed of the platform's design system.", target: sites.render, status: partial, note: "ADR 0011 (2026-11-20): the kit's values now reach the studio from their source — the design-system token package's `primer` skin, vendored as a stamped stylesheet that @zer0/tokens imports (web/packages/tokens/test/tokens.test.ts holds every value to the kit's). Open: the React renderer building a site's stylesheet from them (P6; ADR 0011 DS4)"}
 
   - id: site-1987
     path: sites/1987

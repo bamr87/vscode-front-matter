@@ -244,6 +244,26 @@ describe('the shell and its routes', () => {
     expect(pathFor({ to: 'aieo' })).toBe('/sites/aieo');
     expect(pathFor({ to: 'aieo', section: 'audit' })).toBe('/sites/aieo');
     expect(pathFor({ to: 'aieo', section: 'citations' })).toBe('/sites/aieo/citations');
+    expect(pathFor({ to: 'design' })).toBe('/design');
+    expect(pathFor({ to: 'design', site: 3 })).toBe('/design/3');
+  });
+
+  it('opens the Design workspace at /design as a sketchpad, and a site’s design at /design/:site', async () => {
+    renderStudio('/design');
+    expect(await screen.findByRole('heading', { name: 'Design' })).toBeInTheDocument();
+    expect(await screen.findByText('No site chosen')).toBeInTheDocument();
+    expect(within(await screen.findByRole('navigation', { name: 'Areas' })).getByText('Design').closest('a')).toHaveAttribute('data-active', 'true');
+    cleanup();
+    const managed = { key: 'demo', checkout: 'sites/demo', content_source: 'files', render: 'react', theme_tag: '', server: '', domains: [], deploy_target: '', last_synced_at: null, last_exported_at: null, last_doctor_at: null, errors: 0, warnings: 0 };
+    renderStudio(
+      '/design/1',
+      platformFor({
+        'GET /api/v2/sites/1/': () => ({ id: 1, name: 'Demo site', hostname: 'demo.localhost', port: 80, is_default: false, root_page_id: 3, can_manage: true, managed, pages: { total: 1, live: 1, drafts: 0 }, files: 1, jobs: [] }),
+        'GET /api/v2/sites/1/settings/': () => ({ navigation: [], banned_patterns: [], skin: 'plum', design_tokens: {} }),
+      }),
+    );
+    expect(await screen.findByRole('heading', { name: 'The design of Demo site' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'This design' })).toHaveTextContent('Plum skin · no token overrides');
   });
 
   it('opens the Outbox desk on its tabs, and a trial and a claim check at their addresses', async () => {

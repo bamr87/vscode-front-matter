@@ -265,7 +265,8 @@ describe('<SiteView>', () => {
     renderUi(<SiteView siteId={3} />, { api });
     await userEvent.click(await screen.findByRole('tab', { name: 'Settings' }));
     await screen.findByRole('textbox', { name: 'Brand voice' });
-    const adds = screen.getAllByRole('button', { name: 'Add' }); // the design tokens', the banned phrases', then the menu's
+    const adds = screen.getAllByRole('button', { name: 'Add' }); // the banned phrases', then the menu's
+    expect(adds).toHaveLength(2);
     await userEvent.click(nth(adds, adds.length - 1));
     await userEvent.type(screen.getByRole('textbox', { name: 'Label 2' }), 'About');
     await userEvent.type(screen.getByRole('textbox', { name: 'Link 2' }), '/about/');
@@ -280,6 +281,35 @@ describe('<SiteView>', () => {
     expect(body.brand_voice).toBe('Plain and warm.');
     expect(body.banned_patterns).toEqual([{ name: 'synergy', pattern: '\\bsynerg\\w*' }]);
     expect(body.chapter_builtin_bans).toBe(false);
+    // The site's design is the Design workspace's to save: the settings form sends neither field.
+    expect(body).not.toHaveProperty('skin');
+    expect(body).not.toHaveProperty('design_tokens');
+  });
+
+  it('shows the site’s design as a summary, with the way into the Design workspace for that site', async () => {
+    const { api } = fakePlatform({
+      'GET /api/v2/sites/3/': () => detail(),
+      'GET /api/v2/sites/3/settings/': () => ({ ...SETTINGS, skin: 'aqua', design_tokens: { radius: '8px', 'dark:color.bg': '#0b0a1e', 'color.link': '#0b5c7d' } }),
+    });
+    const { go } = renderUi(<SiteView siteId={3} />, { api });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByText('Aqua skin · 3 token overrides, 1 in dark only')).toBeInTheDocument();
+    // No free-text skin or token fields are left on the form.
+    expect(screen.queryByRole('textbox', { name: 'Skin' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Token 1' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Open in Design' }));
+    expect(go).toHaveBeenCalledWith({ to: 'design', site: 3 });
+  });
+
+  it('says when the stored skin is not one of the design system’s', async () => {
+    const { api } = fakePlatform({
+      'GET /api/v2/sites/3/': () => detail(),
+      'GET /api/v2/sites/3/settings/': () => ({ ...SETTINGS, skin: 'dark', design_tokens: { accent: '#0af' } }),
+    });
+    renderUi(<SiteView siteId={3} />, { api });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByText('No skin (the base tokens) · no token overrides')).toBeInTheDocument();
+    expect(screen.getByText(/The stored skin “dark” is not one of the design system’s/)).toBeInTheDocument();
   });
 
   it('adds a banned phrase to the site’s brand rules and shows the platform’s refusal of a broken pattern', async () => {
@@ -295,7 +325,7 @@ describe('<SiteView>', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Settings' }));
     expect(await screen.findByRole('textbox', { name: 'Pattern 1' })).toHaveValue('\\bsynerg\\w*');
     const adds = screen.getAllByRole('button', { name: 'Add' });
-    await userEvent.click(nth(adds, 1));
+    await userEvent.click(nth(adds, 0));
     await userEvent.type(screen.getByRole('textbox', { name: 'Phrase 2' }), 'disrupt');
     await userEvent.type(screen.getByRole('textbox', { name: 'Pattern 2' }), 'disrupt(');
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));

@@ -978,6 +978,25 @@ const ROWS: Row[] = [
     shows: 'Saved.',
   },
   {
+    title: "sites.design: picks a skin for a site and saves it with the site's settings, through the real host",
+    view: 'dashboard',
+    at: { to: 'design', site: 3 },
+    routes: {
+      ...SITE,
+      'GET /api/v2/sites/3/settings/': () => SITE_SETTINGS,
+      'PATCH /api/v2/sites/3/settings/': ({ body }) => ({ ...SITE_SETTINGS, ...(body as object) }),
+    },
+    act: async () => {
+      await userEvent.click(await screen.findByRole('radio', { name: /^Aqua: Cyan and teal/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save design' }));
+    },
+    method: 'PATCH',
+    path: '/api/v2/sites/3/settings/',
+    live: false,
+    within: 'This design',
+    shows: 'Aqua skin · no token overrides · Saved.',
+  },
+  {
     title: 'sites.doctor: runs the doctor as a job with an Idempotency-Key and shows its log, through the real host',
     view: 'dashboard',
     at: { to: 'site', id: 3 },

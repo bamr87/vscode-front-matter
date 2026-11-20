@@ -44,6 +44,7 @@ export {
 } from './context';
 export type { DistributionTab } from './context';
 export { CreatePage } from './CreatePage';
+export { DesignSummary, DesignWorkspace } from './design';
 export { DiffView } from './DiffView';
 export { Distribute } from './distribution/Compose';
 export { Distribution } from './distribution/Distribution';
