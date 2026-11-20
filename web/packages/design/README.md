@@ -8,7 +8,7 @@ The decision is [ADR 0011](../../../docs/adr/0011-design-system-tokens.md) (prop
 
 | Path | What it is |
 |---|---|
-| `vendor/zer0-tokens.mjs` | The whole builder as one ES module with no dependency and no Node API, so it runs in the studio and in the extension's webviews: `emitCss`, `resolveTheme`, `checkContrast`, `skinFromRecipe`, `treeFromFlat` and the rest. Stamped. |
+| `vendor/zer0-tokens.mjs` | The whole builder as one ES module with no dependency and no Node API, so it runs in the studio and in the extension's webviews: `emitCss` (every token, or with `emit: "changes"` only what differs from a skin a page already has), `resolveTheme`, `checkContrast`, `skinFromRecipe`, `treeFromFlat` and the rest. Stamped. |
 | `vendor/zer0-tokens.d.ts` | Its types. |
 | `vendor/source.json` | The token source: the base tokens, the dark mode, the shared sets and the nine built-in skins, in the W3C Design Tokens format. |
 | `vendor/catalog.json` | What a design UI lists without resolving anything: every public token by category with its light and dark value and whether it is derived, and every skin with swatches and its contrast report. |
@@ -21,7 +21,7 @@ Other packages import `@zer0/design` (the builder and the data) or `@zer0/design
 
 ## Where it came from
 
-`packages/tokens/dist/` of [bamr87/zer0-mistakes](https://github.com/bamr87/zer0-mistakes), package `@bamr87/zer0-tokens` 0.1.0, written by that repository's `zer0-design vendor`. It was read from the theme's local branch `feat/universal-design-system` at commit `02a80f42a095`, which is not merged there yet, and the package is not in a registry (ADR 0011, open decision DS1). The contract is the package's own `README.md`.
+`packages/tokens/dist/` of [bamr87/zer0-mistakes](https://github.com/bamr87/zer0-mistakes), package `@bamr87/zer0-tokens` 0.1.0, written by that repository's `zer0-design vendor`. It was read from the theme's local branch `feat/universal-design-system` at commit `b672d297644f` (first at `02a80f42a095`; vendored again the same day, 2026-11-20, when the package gained its changes-only build — the builder and its types changed, the token source, the catalogue and the compatibility stylesheet did not). The branch is not merged there yet, the package is not in a registry, and both builds call themselves 0.1.0, so the lock file's checksums, not the version, say which one this is (ADR 0011, open decision DS1). The contract is the package's own `README.md`.
 
 ## Updating it
 
@@ -30,7 +30,7 @@ Never edit a file under `vendor/`: a stamped file that changed after it was gene
 ```bash
 cd web/packages/design
 node <zer0-mistakes>/packages/cli/zer0-design.mjs vendor vendor zer0-tokens.mjs zer0-tokens.d.ts source.json catalog.json compat/zer0-cms-tokens.css
-node <zer0-mistakes>/packages/cli/zer0-design.mjs check vendor      # stamps and the lock agree
+node <zer0-mistakes>/packages/cli/zer0-design.mjs check --no-contrast vendor      # stamps and the lock agree
 cd ../.. && npm run typecheck && npx vitest run packages/design packages/tokens packages/ui/test/design.test.tsx packages/ui/test/design-state.test.ts
 ```
 
