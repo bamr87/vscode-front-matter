@@ -359,8 +359,13 @@ features:
       - web/packages/ui/test/sites.test.tsx
       - web/packages/webview/test/host.test.tsx
       - web/studio/test/app.test.tsx
-    scenarios: []
-    evidence: []
+    scenarios:
+      - verify/scenarios/studio-design.yml
+    evidence:
+      - test/evidence/studio-design/
+    verified:
+      date: 2026-11-20
+      by: agent
 
   # ── The VS Code extension (the platform's editor client) ──────────────────
   - id: ZER0-030

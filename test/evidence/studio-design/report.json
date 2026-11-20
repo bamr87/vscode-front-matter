@@ -1,0 +1,684 @@
+{
+  "id": "studio-design",
+  "title": "Choose a site's skin, override a token and see it on a specimen",
+  "features": [
+    "ZER0-049"
+  ],
+  "path": "verify/scenarios/studio-design.yml",
+  "started": "2026-11-20T23:23:26.730Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/studio/",
+          "ok": true,
+          "ms": 632
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=username]",
+            "value": "editor"
+          },
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=password]",
+            "value": "zer0-demo"
+          },
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "click",
+          "arg": "button[type=submit]",
+          "ok": true,
+          "ms": 27
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Home']"
+          },
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/sites",
+          "ok": true,
+          "ms": 603
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Demo site']",
+          "ok": true,
+          "ms": 47
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Settings']",
+          "ok": true,
+          "ms": 99
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=No skin (the base tokens) · no token overrides"
+          },
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Open in Design']",
+          "ok": true,
+          "ms": 39
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='The design of Demo site']"
+          },
+          "ok": true,
+          "ms": 81
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/studio/design/"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "You can try a design here; saving it for this site needs the right to manage the site."
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Contrast — Light: 3 of 10 pairs fail — on-primary on primary is 3.98:1, needs 4.5:1"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": "role=radio[name=/^Aqua: Cyan and teal Contrast passes in light and dark/]",
+          "ok": true,
+          "ms": 44
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Aqua skin · no token overrides"
+          },
+          "ok": true,
+          "ms": 6
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Contrast — Light: all 10 pairs pass."
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "iframe[title='A specimen in this design, light'] >> internal:control=enter-frame >> text=The quick brown fox"
+          },
+          "ok": true,
+          "ms": 17
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "skins",
+          "ok": true,
+          "file": "test/evidence/studio-design/desktop-skins.png",
+          "ms": 71
+        },
+        {
+          "step": "click",
+          "arg": ".mantine-SegmentedControl-label:has-text('Dark')",
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "iframe[title='A specimen in this design, dark'] >> internal:control=enter-frame >> text=A focused field"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "hover",
+          "arg": "iframe[title='A specimen in this design, dark']",
+          "ok": true,
+          "ms": 46
+        },
+        {
+          "step": "screenshot",
+          "arg": "preview",
+          "ok": true,
+          "file": "test/evidence/studio-design/desktop-preview.png",
+          "ms": 46
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Tokens']",
+          "ok": true,
+          "ms": 99
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name=/Corner radii/]",
+          "ok": true,
+          "ms": 47
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=textbox[name='radius, in every mode']",
+            "value": "8"
+          },
+          "ok": true,
+          "ms": 38
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Not applied: radius: not a dimension"
+          },
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=textbox[name='radius, in every mode']",
+            "value": "8px"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Aqua skin · 1 token override"
+          },
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "text=Not applied"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "tokens",
+          "ok": true,
+          "file": "test/evidence/studio-design/desktop-tokens.png",
+          "ms": 98
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Contrast']",
+          "ok": true,
+          "ms": 37
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=table[name='Contrast in dark']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Output']",
+          "ok": true,
+          "ms": 29
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=region[name='zer0.design.json']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "theme_skin: \"aqua\""
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "--zer0-radius: 8px;"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=link[name='Download zer0.design.json']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_console_errors": true
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "output",
+          "ok": true,
+          "file": "test/evidence/studio-design/desktop-output.png",
+          "ms": 73
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/studio-design/desktop-skins.png",
+        "test/evidence/studio-design/desktop-preview.png",
+        "test/evidence/studio-design/desktop-tokens.png",
+        "test/evidence/studio-design/desktop-output.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:8791/studio/design/2"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/studio/",
+          "ok": true,
+          "ms": 619
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=username]",
+            "value": "editor"
+          },
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=password]",
+            "value": "zer0-demo"
+          },
+          "ok": true,
+          "ms": 35
+        },
+        {
+          "step": "click",
+          "arg": "button[type=submit]",
+          "ok": true,
+          "ms": 37
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Home']"
+          },
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/sites",
+          "ok": true,
+          "ms": 606
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Demo site']",
+          "ok": true,
+          "ms": 49
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Settings']",
+          "ok": true,
+          "ms": 99
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=No skin (the base tokens) · no token overrides"
+          },
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Open in Design']",
+          "ok": true,
+          "ms": 22
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='The design of Demo site']"
+          },
+          "ok": true,
+          "ms": 79
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "url": "/studio/design/"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "You can try a design here; saving it for this site needs the right to manage the site."
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Contrast — Light: 3 of 10 pairs fail — on-primary on primary is 3.98:1, needs 4.5:1"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "click",
+          "arg": "role=radio[name=/^Aqua: Cyan and teal Contrast passes in light and dark/]",
+          "ok": true,
+          "ms": 48
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Aqua skin · no token overrides"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "Contrast — Light: all 10 pairs pass."
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "iframe[title='A specimen in this design, light'] >> internal:control=enter-frame >> text=The quick brown fox"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "skins",
+          "ok": true,
+          "file": "test/evidence/studio-design/mobile-skins.png",
+          "ms": 63
+        },
+        {
+          "step": "click",
+          "arg": ".mantine-SegmentedControl-label:has-text('Dark')",
+          "ok": true,
+          "ms": 48
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "iframe[title='A specimen in this design, dark'] >> internal:control=enter-frame >> text=A focused field"
+          },
+          "ok": true,
+          "ms": 29
+        },
+        {
+          "step": "hover",
+          "arg": "iframe[title='A specimen in this design, dark']",
+          "ok": true,
+          "ms": 45
+        },
+        {
+          "step": "screenshot",
+          "arg": "preview",
+          "ok": true,
+          "file": "test/evidence/studio-design/mobile-preview.png",
+          "ms": 24
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Tokens']",
+          "ok": true,
+          "ms": 56
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name=/Corner radii/]",
+          "ok": true,
+          "ms": 43
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=textbox[name='radius, in every mode']",
+            "value": "8"
+          },
+          "ok": true,
+          "ms": 37
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Not applied: radius: not a dimension"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=textbox[name='radius, in every mode']",
+            "value": "8px"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "text=Aqua skin · 1 token override"
+          },
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "text=Not applied"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "screenshot",
+          "arg": "tokens",
+          "ok": true,
+          "file": "test/evidence/studio-design/mobile-tokens.png",
+          "ms": 76
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Contrast']",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=table[name='Contrast in dark']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Output']",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=region[name='zer0.design.json']"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "theme_skin: \"aqua\""
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "text": "--zer0-radius: 8px;"
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=link[name='Download zer0.design.json']"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_console_errors": true
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "output",
+          "ok": true,
+          "file": "test/evidence/studio-design/mobile-output.png",
+          "ms": 52
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/studio-design/mobile-skins.png",
+        "test/evidence/studio-design/mobile-preview.png",
+        "test/evidence/studio-design/mobile-tokens.png",
+        "test/evidence/studio-design/mobile-output.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:8791/studio/design/2"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-11-20T23:23:31.759Z",
+  "base": "http://127.0.0.1:8791"
+}

@@ -1,0 +1,71 @@
+# =============================================================================
+# verify/scenarios/studio-design.yml — a USER SCENARIO (scenario/v1)
+# =============================================================================
+# A site's design (ADR 0011): from the demo site's settings the editor reads
+# its design in a line and follows the link into the Design workspace; picks a
+# skin from the gallery, whose contrast verdict is in words; sees it on the
+# specimen, in light and then in dark; overrides a token — a value the builder
+# refuses is said in words, a good one is applied; reads the contrast report
+# and takes the files a site needs from Output.
+#
+# The specimen is a sandboxed frame whose styles carry the page's CSP nonce: a
+# refused style would be a console error, and the scenario fails on any. On a
+# fresh seed the editor may not manage the demo site, so the workspace says so
+# and offers no save; saving is pinned by web/packages/ui/test/design.test.tsx
+# and, through the extension's host, web/packages/webview/test/host.test.tsx.
+# Sites is reached by its address, because the navigation folds away at a
+# phone's width.
+# =============================================================================
+id: studio-design
+feature: ZER0-049
+title: "Choose a site's skin, override a token and see it on a specimen"
+description: "An editor follows the link from a site's settings into the Design workspace, picks a skin whose contrast verdict is in words, sees it on an isolated specimen in light and dark, overrides a token (a refused value is said in words), reads the contrast report and takes the files a site needs."
+viewports: [desktop, mobile]
+# Before the sign-in form the studio asks allauth whether anyone is signed in;
+# signed out, that answer is a 401, which Chromium logs as a console error.
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
+steps:
+  - goto: /studio/
+  - fill: { selector: "input[name=username]", value: editor }
+  - fill: { selector: "input[name=password]", value: zer0-demo }
+  - click: "button[type=submit]"
+  - wait: { selector: "role=heading[name='Home']" }
+  - goto: /studio/sites
+  - click: "role=button[name='Demo site']"
+  - click: "role=tab[name='Settings']"
+  - wait: { selector: "text=No skin (the base tokens) · no token overrides" }
+  - click: "role=button[name='Open in Design']"
+  - wait: { selector: "role=heading[name='The design of Demo site']" }
+  - expect: { url: "/studio/design/" }
+  - expect: { text: "You can try a design here; saving it for this site needs the right to manage the site." }
+  - expect: { text: "Contrast — Light: 3 of 10 pairs fail — on-primary on primary is 3.98:1, needs 4.5:1" }
+  - click: "role=radio[name=/^Aqua: Cyan and teal Contrast passes in light and dark/]"
+  - wait: { selector: "text=Aqua skin · no token overrides" }
+  - expect: { text: "Contrast — Light: all 10 pairs pass." }
+  - expect: { visible: "iframe[title='A specimen in this design, light'] >> internal:control=enter-frame >> text=The quick brown fox" }
+  - expect: { no_horizontal_scroll: true }
+  - { screenshot: skins, full_page: true }
+  - click: ".mantine-SegmentedControl-label:has-text('Dark')"
+  - expect: { visible: "iframe[title='A specimen in this design, dark'] >> internal:control=enter-frame >> text=A focused field" }
+  # The frame is of another origin, and Chromium does not paint such a frame while it is off screen — a full-page
+  # capture at a phone's width shows it blank. Bring it into view (a hover scrolls to it) and capture the viewport.
+  - hover: "iframe[title='A specimen in this design, dark']"
+  - screenshot: preview
+  - click: "role=tab[name='Tokens']"
+  - click: "role=button[name=/Corner radii/]"
+  - fill: { selector: "role=textbox[name='radius, in every mode']", value: "8" }
+  - wait: { selector: "text=Not applied: radius: not a dimension" }
+  - fill: { selector: "role=textbox[name='radius, in every mode']", value: "8px" }
+  - wait: { selector: "text=Aqua skin · 1 token override" }
+  - expect: { hidden: "text=Not applied" }
+  - { screenshot: tokens, full_page: true }
+  - click: "role=tab[name='Contrast']"
+  - expect: { visible: "role=table[name='Contrast in dark']" }
+  - click: "role=tab[name='Output']"
+  - expect: { visible: "role=region[name='zer0.design.json']" }
+  - expect: { text: "theme_skin: \"aqua\"" }
+  - expect: { text: "--zer0-radius: 8px;" }
+  - expect: { visible: "role=link[name='Download zer0.design.json']" }
+  - expect: { no_horizontal_scroll: true }
+  - expect: { no_console_errors: true }
+  - { screenshot: output, full_page: true }

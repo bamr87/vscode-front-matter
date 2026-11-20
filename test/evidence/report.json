@@ -1,11 +1,11 @@
 {
   "schema": "verify-report/v1",
-  "base": "http://127.0.0.1:8000",
-  "generated": "2026-10-31T04:40:12.673Z",
+  "base": "http://127.0.0.1:8791",
+  "generated": "2026-11-20T23:23:31.783Z",
   "by": "agent",
   "run": null,
-  "total": 4,
-  "passed": 4,
+  "total": 5,
+  "passed": 5,
   "failed": 0,
   "scenarios": [
     {
@@ -32,6 +32,25 @@
       "screenshots": [
         "test/evidence/studio-create-page/desktop-create-form.png",
         "test/evidence/studio-create-page/desktop-created-draft.png"
+      ]
+    },
+    {
+      "id": "studio-design",
+      "title": "Choose a site's skin, override a token and see it on a specimen",
+      "features": [
+        "ZER0-049"
+      ],
+      "ok": true,
+      "dir": "test/evidence/studio-design",
+      "screenshots": [
+        "test/evidence/studio-design/desktop-skins.png",
+        "test/evidence/studio-design/desktop-preview.png",
+        "test/evidence/studio-design/desktop-tokens.png",
+        "test/evidence/studio-design/desktop-output.png",
+        "test/evidence/studio-design/mobile-skins.png",
+        "test/evidence/studio-design/mobile-preview.png",
+        "test/evidence/studio-design/mobile-tokens.png",
+        "test/evidence/studio-design/mobile-output.png"
       ]
     },
     {

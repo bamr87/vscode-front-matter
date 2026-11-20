@@ -491,6 +491,7 @@ platform:
     # user-overrides.css — to copy or download. Loaded from and saved to SiteSettings.skin and design_tokens through
     # /api/v2/sites/<id>/settings/ as it was (no model or API change: `dark:<path>` and `recipe:<name>` keys in the
     # {name: text} map; an entry that is neither is kept and shown); the site's page shows a summary and links here.
+    # In a browser: verify/scenarios/studio-design.yml (desktop and phone; evidence test/evidence/studio-design/).
     # Partial, each an open decision of ADR 0011: api — the settings keep the design as text and nothing server-side
     # checks a token or builds a stylesheet (DS2); site and ops — nothing renders a site from its design, and no job
     # writes zer0.design.json or the Jekyll lines into a site's files: the workspace copies and downloads (DS3, DS4).
