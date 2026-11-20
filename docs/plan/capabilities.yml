@@ -4,7 +4,8 @@
 # Four parts:
 #
 #   theme_ratchet / theme_allowed — the zer0-mistakes burn-down: code and config
-#     that names the theme, per prefix, until only the Jekyll-theme option does.
+#     that names the theme, per prefix, until only the Jekyll-theme option and
+#     the vendored design-system token package do (ADR 0011).
 #
 #   ruby_ratchet / ruby_fixtures — the Ruby burn-down. Each prefix may hold at
 #     most its ceiling of Ruby files; Ruby anywhere else fails. Ceilings only go
@@ -65,6 +66,13 @@ theme_allowed:
   - tools/jekyll/Dockerfile
   - tools/check_absorption.py
   - tools/tests/test_check_absorption.py
+  # The design-system token package (ADR 0011, proposed: the owner's direction of 2026-11-20): stamped files
+  # `zer0-design vendor` wrote into web/packages/design/vendor/, never edited. These two name the theme in the
+  # package's extension key (`com.zer0-mistakes`); the gate passes them only while each is in the lock file there
+  # with the checksum it was vendored at, and web/packages/design/test/vendor.test.ts holds the whole directory to it.
+  # Nothing else under web/ may name the theme.
+  - web/packages/design/vendor/source.json
+  - web/packages/design/vendor/zer0-tokens.mjs
 
 ruby_fixtures:
   # The extension detects a Jekyll site by its Gemfile (src/core/platform/detect.ts);

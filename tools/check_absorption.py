@@ -26,7 +26,11 @@ It asserts:
     4): every tracked code or configuration file that names the theme
     (`zer0-mistakes`, `jekyll-theme-zer0`, `ZER0_THEME_*`) lies under a
     `theme_ratchet:` prefix within its ceiling, or is listed in `theme_allowed:`
-    (the Jekyll-theme option's own files, and this gate). Content that merely talks
+    (the Jekyll-theme option's own files, this gate, and — ADR 0011 — the
+    vendored files of the design-system token package that name the theme:
+    each listed file exists, and one under `web/packages/design/vendor/` is in
+    the lock file there with the checksum it was vendored at, so an edited
+    copy is a new dependency again, not the package). Content that merely talks
     about the theme (Markdown, a site's `_posts`/`_docs`/`_data`, `docs/`, test
     fixtures that model outside repositories, the workspace tool's and the
     distribution lane's golden recordings of what their Ruby predecessors
@@ -61,6 +65,8 @@ Run it from anywhere (`python3 tools/check_absorption.py`); CI runs it in
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -86,6 +92,9 @@ THEME_SKIP_PREFIXES = (
     "content/tests/distribution/golden/",
     "web/site/fixtures/",
 )
+# The design-system token package (ADR 0011): stamped files `zer0-design vendor` wrote, and their lock file.
+DESIGN_VENDOR = "web/packages/design/vendor/"
+DESIGN_LOCK = DESIGN_VENDOR + "zer0-design.lock.json"
 # A proof is a test: a test file (under tests/ or test/, test_*, *.test.ts, *_test.py), optionally
 # followed by `::` and a test id in it (`test_x`, `SomeTest`, `SomeTest::test_x`, `test_x[case]`).
 TEST_FILE = re.compile(r"(^|/)tests?/|(^|/)test_[^/]*$|[._]test\.[a-z]+$")
@@ -135,6 +144,30 @@ def owning_prefix(path: str, prefixes: Iterable[str]) -> str | None:
 
 def check_fixtures(fixtures: list[str], exists: Callable[[str], bool]) -> list[str]:
     return [f"ruby_fixtures: {f} is listed but does not exist" for f in fixtures if not exists(f)]
+
+
+def check_allowed(allowed: list[str], exists: Callable[[str], bool], read: Callable[[str], bytes]) -> list[str]:
+    """What is wrong with `theme_allowed:`: a listed file that does not exist, or — under the design-system
+    vendor directory (ADR 0011) — one that is not the file the package shipped: absent from the lock file, or no
+    longer the checksum it was vendored at. The allow-list is for stamped copies, never for an edited one."""
+    errors = [f"theme_allowed: {f} is listed but does not exist" for f in allowed if not exists(f)]
+    vendored = [f for f in allowed if f.startswith(DESIGN_VENDOR) and exists(f)]
+    if not vendored:
+        return errors
+    try:
+        lock = json.loads(read(DESIGN_LOCK) or b"{}")
+    except ValueError:
+        lock = None
+    locked = lock.get("files") if isinstance(lock, dict) else None
+    if not isinstance(locked, dict):
+        return errors + [f"theme_allowed: {DESIGN_LOCK} is not a lock file ({{kit, version, files}})"]
+    for f in vendored:
+        want = locked.get(f[len(DESIGN_VENDOR) :])
+        if want is None:
+            errors.append(f"theme_allowed: {f} is not in {DESIGN_LOCK} (vendor it with `zer0-design vendor`)")
+        elif hashlib.sha256(read(f)).hexdigest() != want:
+            errors.append(f"theme_allowed: {f} no longer matches {DESIGN_LOCK} (a vendored file is never edited — ADR 0011)")
+    return errors
 
 
 def check_ratchet(
@@ -329,9 +362,13 @@ def main(argv: list[str] | None = None) -> int:
     read = read_all(ROOT)
     themed = [p for p in tracked if p not in theme_allowed and is_theme_dependency(p, read)]
     theme_errors, theme_counts = check_ratchet(
-        themed, theme_ratchet, "zer0-mistakes dependency", "only the Jekyll-theme option names the theme (theme_allowed:)"
+        themed,
+        theme_ratchet,
+        "zer0-mistakes dependency",
+        "only the Jekyll-theme option and the vendored design-system token package name the theme (theme_allowed:, ADR 0011)",
     )
     errors += theme_errors
+    errors += check_allowed(theme_allowed, exists, read)
     platform = ledger.get("platform") or []
     errors += check_platform(platform, exists)
     sources = ledger.get("sources") or []

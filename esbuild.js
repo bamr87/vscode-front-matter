@@ -308,6 +308,8 @@ const NODE_MAIN_FIELDS = ['module', 'main'];
  */
 const STUDIO_LIBRARIES = [
   '@zer0/api',
+  // The vendored design-system token package (ADR 0011): the builder, its data, and the stylesheet @zer0/tokens imports.
+  '@zer0/design',
   '@zer0/tokens',
   '@zer0/ui',
   'react',

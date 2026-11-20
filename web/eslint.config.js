@@ -14,7 +14,8 @@ const HOST_GLOBALS = ['fetch', 'EventSource', 'XMLHttpRequest', 'WebSocket', 'lo
 );
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'packages/api/src/schema.d.ts'] },
+  // Generated or vendored, so not this repository's to restyle: the API types, and the stamped design-system files (ADR 0011).
+  { ignores: ['**/dist/**', '**/node_modules/**', 'packages/api/src/schema.d.ts', 'packages/design/vendor/**'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   reactHooks.configs.flat['recommended-latest'],

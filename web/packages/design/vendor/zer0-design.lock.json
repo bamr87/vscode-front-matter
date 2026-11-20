@@ -1,0 +1,11 @@
+{
+  "kit": "zer0-tokens",
+  "files": {
+    "zer0-tokens.mjs": "31a649c0b08b2bb3a605a5371bd46dcdc7056614875d2038fd3f9ae1065802f1",
+    "zer0-tokens.d.ts": "d3fce711cc84ef8b4c80f0c6b88123e91b6c1f43bdd75f6b2a49bf1e3f1cf5c3",
+    "source.json": "ae219358480c3212d530bff6912c014ac10b1f24a5187ef8079d70f243a93790",
+    "catalog.json": "df60a42f94cd99a2c42866de7f27da85dfaba92415499dc9104c9d947fb7b2bb",
+    "compat/zer0-cms-tokens.css": "07fe0c5d33d667b42bfe81b388542a5255cf00e1483764f311705ae0ed631a24"
+  },
+  "version": "0.1.0"
+}

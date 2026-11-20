@@ -212,6 +212,53 @@ class ThemeDependencyTest(unittest.TestCase):
             self.assertEqual(p.read_text(), "theme_ratchet:\n  # why it exists\n  b/: 2\nsources: []\n")
 
 
+class AllowedTest(unittest.TestCase):
+    """`theme_allowed:` lets a file name the theme; ADR 0011 lets the design-system token package's vendored files in,
+    and only as the package shipped them."""
+
+    VENDOR = "web/packages/design/vendor/"
+
+    SHIPPED = b'{"$extensions": {"com.zer0-mistakes": {}}}'
+
+    def files(self, source: bytes = SHIPPED, lock: bytes | None = None):
+        digest = ca.hashlib.sha256(self.SHIPPED).hexdigest()
+        locked = ca.json.dumps({"kit": "zer0-tokens", "version": "0.1.0", "files": {"source.json": digest}}).encode()
+        return {self.VENDOR + "source.json": source, self.VENDOR + "zer0-design.lock.json": locked if lock is None else lock}
+
+    def check(self, allowed: list[str], files: dict[str, bytes]) -> list[str]:
+        return ca.check_allowed(allowed, lambda p: p in files or p.startswith("tools/"), heads(files))
+
+    def test_a_vendored_file_at_its_locked_checksum_passes(self):
+        self.assertEqual(self.check(["tools/jekyll_theme.py", self.VENDOR + "source.json"], self.files()), [])
+
+    def test_an_edited_vendored_file_fails(self):
+        errors = self.check([self.VENDOR + "source.json"], self.files(source=b'{"edited": "zer0-mistakes"}'))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("no longer matches", errors[0])
+
+    def test_a_vendored_file_the_lock_does_not_name_fails(self):
+        files = dict(self.files(), **{self.VENDOR + "extra.mjs": b"// zer0-mistakes"})
+        errors = self.check([self.VENDOR + "source.json", self.VENDOR + "extra.mjs"], files)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("extra.mjs is not in", errors[0])
+
+    def test_no_lock_file_or_a_broken_one_fails(self):
+        for lock in (b"", b"not json", b"[]", b'{"files": []}'):
+            errors = self.check([self.VENDOR + "source.json"], self.files(lock=lock))
+            self.assertEqual(len(errors), 1, lock)
+
+    def test_a_listed_file_that_is_gone_fails(self):
+        errors = self.check(["web/site/render.ts"], {})
+        self.assertEqual(errors, ["theme_allowed: web/site/render.ts is listed but does not exist"])
+
+    def test_the_allow_list_is_by_file_so_a_new_file_beside_the_vendored_ones_still_counts(self):
+        read = heads({"web/packages/design/src/index.ts": b"// from zer0-mistakes", self.VENDOR + "new.mjs": b"// zer0-mistakes"})
+        for path in ("web/packages/design/src/index.ts", self.VENDOR + "new.mjs"):
+            self.assertTrue(ca.is_theme_dependency(path, read), path)
+        errors, _ = ca.check_ratchet([self.VENDOR + "new.mjs"], {"src/": 3}, "zer0-mistakes dependency", "x")
+        self.assertIn("outside the ratchet", errors[0])
+
+
 class FixtureTest(unittest.TestCase):
     def test_listed_fixture_must_exist(self):
         self.assertEqual(ca.check_fixtures(["a/Gemfile"], lambda p: True), [])

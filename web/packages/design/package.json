@@ -1,0 +1,16 @@
+{
+  "name": "@zer0/design",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The fleet's design-system token package, vendored as stamped files (ADR 0011): the token source, the catalogue of tokens and skins, and the builder that turns them into CSS — in the browser too.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./builder": {
+      "types": "./vendor/zer0-tokens.d.ts",
+      "default": "./vendor/zer0-tokens.mjs"
+    },
+    "./cms-tokens.css": "./vendor/compat/zer0-cms-tokens.css"
+  }
+}

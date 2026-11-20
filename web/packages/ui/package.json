@@ -25,6 +25,7 @@
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
     "@zer0/api": "*",
+    "@zer0/design": "*",
     "@zer0/tokens": "*",
     "diff": "^9.0.0",
     "react": "^19.3.1",
