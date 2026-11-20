@@ -1,0 +1,15 @@
+/*
+ * The colour scheme, from Mantine: the generated tokens declare
+ * `color-scheme: light dark` and one light-dark() pair per colour, so the
+ * system's preference picks the side until `data-mantine-color-scheme` on
+ * <html> says which. These two rules are all of @zer0/tokens that is written
+ * here; they name Mantine's attribute, which the design-system package does
+ * not know about.
+ */
+:root[data-mantine-color-scheme='light'] {
+  color-scheme: light;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  color-scheme: dark;
+}
