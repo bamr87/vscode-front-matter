@@ -15,7 +15,7 @@ import type { Built, Design } from './state';
 
 /** How to write a value of each type, shown with the token. */
 const HOW: Record<string, string> = {
-  dimension: 'a length in px or rem',
+  dimension: 'a length in px or rem, or CSS such as clamp() or a percentage',
   duration: 'a time, such as 120ms',
   number: 'a number',
   fontWeight: 'a weight, such as 600',
@@ -23,9 +23,6 @@ const HOW: Record<string, string> = {
   cubicBezier: 'four numbers, such as 0.2, 0, 0, 1',
   shadow: 'x y blur spread colour; commas between layers',
 };
-/** A length the design system writes as a CSS function or a percentage: an override can only fix it. */
-const fluid = (token: CatalogToken) => token.type === 'dimension' && !/^(0|-?[\d.]+(px|rem))$/.test(token.light);
-
 type Slot = 'tokens' | 'darkTokens';
 const SLOTS: readonly { slot: Slot; mode: Mode; heading: string; says: string }[] = [
   { slot: 'tokens', mode: 'light', heading: 'In every mode', says: 'in every mode' },
@@ -90,7 +87,7 @@ function Category({ design, values, problems, onChange, label, tokens }: Props &
                   {token.path}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {[token.description, token.derived ? '' : HOW[token.type], fluid(token) ? 'fluid: an override makes it one fixed length' : ''].filter(Boolean).join(' — ')}
+                  {[token.description, token.derived ? '' : HOW[token.type]].filter(Boolean).join(' — ')}
                 </Text>
               </Table.Th>
               {token.derived ? (

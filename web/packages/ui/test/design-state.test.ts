@@ -2,7 +2,7 @@
 // The Design workspace's rules, each as the function that keeps it
 // (src/design/state.ts, src/design/specimen.ts): a site's stored `skin` and
 // `design_tokens` read into a design and written back with nothing lost; the
-// text typed for a token as the value the design-system builder takes; a
+// text typed for a token as the builder takes it and checks it; a
 // design built into its stylesheet, values and contrast report, and the
 // builder's reason when it cannot be; what a site takes away — zer0.design.json
 // and a Jekyll site's lines and overrides — and the specimen, which names only
@@ -21,6 +21,7 @@ import {
   EMPTY,
   fromSettings,
   jekyll,
+  overrideValue,
   problems,
   problemWith,
   sameStored,
@@ -28,7 +29,6 @@ import {
   summary,
   TOKENS,
   toSettings,
-  typed,
   type Design,
 } from '../src/design/state';
 
@@ -97,42 +97,51 @@ describe('a site’s stored design', () => {
 });
 
 describe('the text typed for a token', () => {
-  it('becomes the value the builder takes for the token’s type', () => {
-    expect(typed('color', ' #0E304F ')).toBe('#0E304F');
-    expect(typed('dimension', '0.5rem')).toBe('0.5rem');
-    expect(typed('number', '1055')).toBe(1055);
-    expect(typed('number', 'high')).toBe('high'); // the builder refuses it
-    expect(typed('fontWeight', '600')).toBe(600);
-    expect(typed('fontWeight', 'bold')).toBe('bold');
-    expect(typed('fontFamily', 'Inter, "Segoe UI", \'Helvetica Neue\', sans-serif')).toEqual(['Inter', 'Segoe UI', 'Helvetica Neue', 'sans-serif']);
-    expect(typed('cubicBezier', 'cubic-bezier(0.3, 0, -.5, 1)')).toEqual([0.3, 0, -0.5, 1]);
-    expect(typed('shadow', '0 0.5rem 1rem rgba(0, 0, 0, 0.3), inset 0 1px 0 0 #fff')).toEqual([
+  it('goes to the builder as typed, which reads a number, a weight, a font stack and an easing curve itself', () => {
+    expect(overrideValue('color.primary', ' #0E304F ')).toBe('#0E304F');
+    expect(overrideValue('space.3', '0.5rem')).toBe('0.5rem');
+    expect(overrideValue('layer.modal', '1055')).toBe('1055');
+    expect(overrideValue('font.weight.bold', 'bold')).toBe('bold');
+    expect(overrideValue('font.sans', 'Inter, "Segoe UI", sans-serif')).toBe('Inter, "Segoe UI", sans-serif');
+    expect(overrideValue('motion.ease.standard', 'cubic-bezier(0.3, 0, -.5, 1)')).toBe('cubic-bezier(0.3, 0, -.5, 1)');
+    const built = build({ ...EMPTY, tokens: { 'layer.modal': '1055', 'font.weight.bold': '800', 'font.sans': 'Inter, "Segoe UI", sans-serif', 'motion.ease.standard': 'cubic-bezier(0.3, 0, -.5, 1)' } });
+    expect(built.values.light).toMatchObject({ 'layer.modal': '1055', 'font.weight.bold': '800', 'font.sans': 'Inter, "Segoe UI", sans-serif', 'motion.ease.standard': 'cubic-bezier(0.3, 0, -0.5, 1)' });
+  });
+
+  it('is made into the two forms the builder does not read as text: a shadow’s layers, and CSS-only text for a length', () => {
+    expect(overrideValue('shadow.md', '0 0.5rem 1rem rgba(0, 0, 0, 0.3), inset 0 1px 0 0 #fff')).toEqual([
       { color: 'rgba(0, 0, 0, 0.3)', offsetX: '0', offsetY: '0.5rem', blur: '1rem', spread: '0' },
       { color: '#fff', offsetX: '0', offsetY: '1px', blur: '0', spread: '0', inset: true },
     ]);
-    expect(() => typed('shadow', 'soft')).toThrow(/a shadow is/);
+    expect(() => overrideValue('shadow.md', 'soft')).toThrow(/a shadow is/);
+    // clamp() or a percentage is CSS a length cannot hold: it goes beside the token's own portable value.
+    expect(overrideValue('text.h1', 'clamp(2.5rem, 5vw + 1rem, 4rem)')).toEqual({ value: '3rem', css: 'clamp(2.5rem, 5vw + 1rem, 4rem)' });
+    expect(overrideValue('radius.circle', '40%')).toEqual({ value: '9999px', css: '40%' });
+    expect(overrideValue('radius', 'calc(1rem - 2px)')).toEqual({ value: '0.375rem', css: 'calc(1rem - 2px)' });
+    expect(build({ ...EMPTY, tokens: { 'text.h1': 'clamp(2.5rem, 5vw + 1rem, 4rem)' } }).css).toContain('--zer0-text-h1: clamp(2.5rem, 5vw + 1rem, 4rem);');
+    // Anything else stays text for the builder to judge: a bare number is not a length, and is not passed off as CSS.
+    expect(overrideValue('radius', '8')).toBe('8');
+    expect(overrideValue('color.primary', 'rgb(1 2 3)')).toBe('rgb(1 2 3)'); // a function, but not a length's
   });
 
   it('is built by the design system for every type the catalogue has, as the catalogue itself prints it', () => {
-    // Each editable token's own value, typed back in, builds to that value again — save the fluid ones, which only a fixed length replaces.
+    // Each editable token's own value, typed back in, builds to that value again — the fluid lengths included.
     const types = new Set<string>();
     for (const token of TOKENS.values()) {
       if (token.derived) continue;
       types.add(token.type);
-      const fluid = token.type === 'dimension' && !/^(0|-?[\d.]+(px|rem))$/.test(token.light);
-      if (fluid) expect(problemWith(token.path, token.light), token.path).toMatch(/not a dimension/);
-      else {
-        expect(problemWith(token.path, token.light), token.path).toBeNull();
-        expect(build({ ...EMPTY, tokens: { [token.path]: token.light } }).values.light[token.path], token.path).toBe(token.light);
-      }
+      expect(problemWith(token.path, token.light), token.path).toBeNull();
+      expect(build({ ...EMPTY, tokens: { [token.path]: token.light } }).values.light[token.path], token.path).toBe(token.light);
     }
     expect([...types].sort()).toEqual(['color', 'cubicBezier', 'dimension', 'duration', 'fontFamily', 'fontWeight', 'number', 'shadow']);
   });
 
-  it('is refused with the builder’s reason, by where it was typed', () => {
-    expect(problemWith('radius', '8')).toMatch(/radius: not a dimension: "8"/);
+  it('is refused in the builder’s own words, by where it was typed', () => {
+    expect(problemWith('radius', '8')).toMatch(/^not a dimension: "8"\. Use px or rem/);
     expect(problemWith('color.primary', '#12')).toBe('not a colour: #12');
-    expect(problemWith('layer.modal', 'top')).toBe('layer.modal: number expected, got "top"');
+    expect(problemWith('layer.modal', 'top')).toBe('number expected, got "top"');
+    expect(problemWith('motion.ease.standard', '0.2, 0, 1')).toBe('cubicBezier needs four numbers');
+    expect(problemWith('shadow.md', 'soft')).toMatch(/^a shadow is "x y blur spread colour"/);
     expect(problemWith('radius', '   ')).toBeNull(); // empty is no override
     expect(problems({ ...EMPTY, tokens: { radius: '8', 'space.3': '1rem' }, darkTokens: { 'color.bg': 'navy' } })).toEqual({
       'tokens:radius': expect.stringContaining('not a dimension') as string,
@@ -198,13 +207,18 @@ describe('what a site takes away', () => {
       modes: ['light', 'dark'],
       defaultMode: 'auto',
       prefix: 'zer0',
-      tokens: { radius: '8px', 'layer.modal': 2000, 'font.sans': ['Inter', 'sans-serif'] },
+      tokens: { radius: '8px', 'layer.modal': '2000', 'font.sans': 'Inter, sans-serif' }, // text: the tool reads it as the builder does
       darkTokens: { 'color.bg': '#0b0a1e' },
       outputs: { css: 'assets/css/site-tokens.css' }, // never a path the theme might ship
     });
     const plain = JSON.parse(designJson(EMPTY)) as Record<string, unknown>;
     expect(plain).not.toHaveProperty('skin');
     expect(plain).not.toHaveProperty('darkTokens');
+    // The two forms made here go in as the builder takes them: a shadow's layers, and CSS-only text beside its portable value.
+    expect((JSON.parse(designJson({ ...EMPTY, tokens: { 'text.h1': 'clamp(2rem, 5vw, 4rem)', 'shadow.md': '0 1px 2px #000' } })) as { tokens: unknown }).tokens).toEqual({
+      'text.h1': { value: '3rem', css: 'clamp(2rem, 5vw, 4rem)' },
+      'shadow.md': [{ color: '#000', offsetX: '0', offsetY: '1px', blur: '2px', spread: '0' }],
+    });
     // A custom skin goes in whole, as the builder made it from the recipe.
     expect(JSON.parse(designJson(custom())) as { skin: unknown }).toMatchObject({ skin: { id: 'custom', extends: ['tint'], light: { color: { primary: { $value: { hex: '#0e304f' } } } } } });
   });

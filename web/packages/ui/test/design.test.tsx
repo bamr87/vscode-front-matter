@@ -116,7 +116,7 @@ describe('<DesignWorkspace>', () => {
     expect(radius).toHaveAttribute('placeholder', '0.375rem'); // what the design resolves to, until it is overridden
     await userEvent.type(radius, '8');
     expect(radius).toBeInvalid();
-    expect(radius).toHaveAccessibleDescription(/radius: not a dimension: "8"/); // under the field, and in the status line
+    expect(radius).toHaveAccessibleDescription(/^not a dimension: "8"\. Use px or rem/); // the builder's own check, under the field; the build's, in the status line
     expect(status()).toHaveTextContent('Not applied: radius: not a dimension: "8"');
     expect(status()).toHaveTextContent('Saving waits until the value marked below is fixed.');
     expect(screen.getByRole('button', { name: 'Save design' })).toBeDisabled();

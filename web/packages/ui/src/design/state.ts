@@ -5,7 +5,8 @@
 //   - the stored shape: a site's `skin` and `design_tokens` (the platform's
 //     {name: text} map) read into a Design and written back, losing nothing;
 //   - the text a person types for a token, as the value the design-system
-//     builder takes for a token of that type;
+//     builder takes (it parses text itself; a shadow and CSS-only text for a
+//     length are the two forms made here), and the builder's check of it;
 //   - the build: the token stylesheet, each token's value and the contrast
 //     report in light and dark, or the builder's reason it could not;
 //   - what a site takes away: zer0.design.json, and a Jekyll site's
@@ -20,10 +21,12 @@ import {
   DEFAULT_PREFIX,
   emitCss,
   flatValues,
+  formatCss,
   resolveTheme,
   skinFromRecipe,
   source,
   treeFromFlat,
+  validateOverride,
   type CatalogToken,
   type ContrastResult,
   type Mode,
@@ -111,8 +114,13 @@ export const sameStored = (a: Design, b: Design) => JSON.stringify(sorted(toSett
 const sorted = (stored: { skin: string; design_tokens: Flat }) => [stored.skin, Object.entries(stored.design_tokens).sort(([a], [b]) => a.localeCompare(b))];
 
 // ── The text a person types, as the value the builder takes ──────────────────
+// The builder reads text itself wherever it is unambiguous — a colour, a
+// length, a time, a number, a weight, a font stack, an easing curve — so text
+// goes to it as typed. Two things it takes in another form are made here: a
+// shadow, which it takes as layers, and CSS-only text for a length (clamp(),
+// a percentage), which it takes beside a portable value.
 
-/** Split on a separator outside parentheses and quotes, so the commas inside a colour function or a quoted family do not split a shadow's layers or a font stack. */
+/** Split on a separator outside parentheses and quotes, so the commas inside a colour function do not split a shadow's layers. */
 function split(text: string, separator: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -142,37 +150,33 @@ function shadowLayer(text: string) {
   return { color, offsetX, offsetY, blur, spread, ...(inset ? { inset } : {}) };
 }
 
+/** Text a length cannot hold as a plain value: a CSS function, or a percentage. */
+const cssOnly = (text: string) => /^[a-z-]+\(.*\)$/is.test(text) || /^-?[\d.]+%$/.test(text);
+
+/** The design system's own tokens, resolved once: where a token's portable value is read from. */
+const BASE = resolveTheme(source);
+
 /**
- * The value the builder takes for a token of `type`, from the text typed for
- * it: a number for a number, a list of families for a font stack, four numbers
- * for an easing curve, layers for a shadow; a colour, a length and a duration
- * stay text, which the builder parses. Text a type cannot be made from is
- * handed on as it is, so the builder is what refuses it.
+ * The value the builder takes for the text typed for a token. A shadow is its
+ * layers. CSS-only text for a length goes beside a portable value, which a
+ * person typing CSS does not give: the token's own, as the design system holds
+ * it for a platform without CSS. Everything else is the text.
  */
-export function typed(type: string, text: string): unknown {
+export function overrideValue(path: string, text: string): unknown {
   const value = text.trim();
-  switch (type) {
-    case 'number':
-    case 'fontWeight':
-      return value !== '' && Number.isFinite(Number(value)) ? Number(value) : value;
-    case 'fontFamily':
-      return split(value, ',').map((family) => family.replace(/^(["'])(.*)\1$/, '$2'));
-    case 'cubicBezier':
-      return (value.match(/-?\d*\.?\d+/g) ?? []).map(Number);
-    case 'shadow':
-      return split(value, ',').map(shadowLayer);
-    default:
-      return value;
-  }
+  const type = TOKENS.get(path)?.type;
+  if (type === 'shadow') return split(value, ',').map(shadowLayer);
+  if (type === 'dimension' && cssOnly(value)) return { value: formatCss(type, BASE.get(path)?.value), css: value };
+  return value;
 }
 
-const typedMap = (flat: Flat): Record<string, unknown> =>
+const valueMap = (flat: Flat): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(flat)
       .filter(([, text]) => text.trim())
-      .map(([path, text]) => [path, typed(TOKENS.get(path)?.type ?? '', text)]),
+      .map(([path, text]) => [path, overrideValue(path, text)]),
   );
-const tree = (flat: Flat): TokenTree => treeFromFlat(typedMap(flat));
+const tree = (flat: Flat): TokenTree => treeFromFlat(valueMap(flat));
 
 // ── The build ────────────────────────────────────────────────────────────────
 
@@ -219,14 +223,14 @@ export function attempt(design: Design): { built: Built; error?: undefined } | {
   }
 }
 
-/** Why the text typed for one token cannot be built, or null: the builder is tried with that override alone. */
+/** Why the text typed for one token cannot be built, or null: the builder's own check of that one override. */
 export function problemWith(path: string, text: string): string | null {
   if (!text.trim()) return null;
   try {
-    resolveTheme(source, { tokens: tree({ [path]: text }) });
-    return null;
+    const checked = validateOverride(source, path, overrideValue(path, text));
+    return checked.ok ? null : checked.error;
   } catch (error) {
-    return reason(error);
+    return reason(error); // a shadow that is not layers: said here, before the builder sees it
   }
 }
 
@@ -285,13 +289,13 @@ export function contrastSentence(mode: Mode, results: ContrastResult[]): string 
 /** `zer0.design.json`: the design as the design system's own tool builds it (`zer0-design build`). */
 export function designJson(design: Design): string {
   const skin = skinOf(design);
-  const dark = typedMap(design.darkTokens);
+  const dark = valueMap(design.darkTokens);
   const config = {
     ...(skin ? { skin } : {}),
     modes: MODES,
     defaultMode: 'auto',
     prefix: DEFAULT_PREFIX,
-    tokens: typedMap(design.tokens),
+    tokens: valueMap(design.tokens),
     ...(Object.keys(dark).length ? { darkTokens: dark } : {}),
     // Not `zer0-tokens.css`: a site file at a path the theme might ship one day would shadow the theme's.
     outputs: { css: 'assets/css/site-tokens.css' },
