@@ -66,6 +66,9 @@ export const EMPTY: Design = { skin: '', recipe: { brand: '', accent: '', linkLi
 export const TOKENS: ReadonlyMap<string, CatalogToken> = new Map(catalog.categories.flatMap((category) => category.tokens).map((token) => [token.path, token]));
 const BUILT_IN: readonly string[] = catalog.skins.map((skin) => skin.id);
 export const isBuiltIn = (skin: string) => BUILT_IN.includes(skin);
+/** The design system's skins the Jekyll theme ships, so `theme_skin: <id>` works on a theme site. */
+const THEME_SHIPS: readonly string[] = catalog.skins.filter((skin) => skin.jekyll).map((skin) => skin.id);
+export const themeShips = (skin: string) => THEME_SHIPS.includes(skin);
 /** A token a person may override: a public one that is not derived from others. */
 const editable = (path: string) => TOKENS.get(path)?.derived === false;
 
@@ -308,11 +311,12 @@ export function designJson(design: Design): string {
  * of `assets/css/user-overrides.css`, which the theme loads last when
  * `user_overrides` is on. The theme's own stylesheet declares every token
  * already, so the file is the design system's build of only what this design
- * changes (`emit: "changes"`): against the skin `theme_skin` names when it is
- * a built-in one, and against the bare base for a custom skin, which the theme
- * does not have — its colours are then in the file too, and the site keeps its
- * `theme_skin`. Unlayered and with every value in full, as the package asks of
- * a file that sits over the theme's.
+ * changes (`emit: "changes"`): against the skin `theme_skin` names when the
+ * theme ships it, and against the bare base for any other skin (a custom one,
+ * or a design-system skin such as primer the theme does not have) — its
+ * colours are then in the file too, and the site keeps its `theme_skin`.
+ * Unlayered and with every value in full, as the package asks of a file that
+ * sits over the theme's.
  *
  * One thing the build does not do: the theme sets a skin's dark values under
  * the skin and the mode together, which outranks a plain dark rule, so the
@@ -320,8 +324,8 @@ export function designJson(design: Design): string {
  */
 export function jekyll(design: Design): { config: string; css: string } {
   const options = optionsOf(design);
-  const builtIn = isBuiltIn(design.skin);
-  const against = builtIn ? design.skin : null;
+  const ships = themeShips(design.skin);
+  const against = ships ? design.skin : null;
   let css = emitCss(source, { ...options, emit: 'changes', against, literal: true, layer: false, colorScheme: false });
   if (css) {
     const inDark = (opts: { skin: string | Skin | null; tokens?: TokenTree; darkTokens?: TokenTree }) =>
@@ -335,8 +339,11 @@ export function jekyll(design: Design): { config: string; css: string } {
     }
   }
   const lines = [
-    builtIn ? `theme_skin: "${design.skin}"` : '',
+    ships ? `theme_skin: "${design.skin}"` : '',
     design.skin === CUSTOM ? '# A custom skin is not one of the theme’s: keep the site’s theme_skin; user-overrides.css sets its colours over it.' : '',
+    design.skin && design.skin !== CUSTOM && !ships
+      ? `# The theme does not ship the ${skinLabel(design.skin)} skin: keep the site’s theme_skin; user-overrides.css sets its colours over it.`
+      : '',
     css ? 'user_overrides: true' : '',
   ].filter(Boolean);
   return { config: lines.length ? `${lines.join('\n')}\n` : '', css };

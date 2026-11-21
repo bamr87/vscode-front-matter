@@ -234,8 +234,8 @@ describe('what a site takes away', () => {
     // outranks the theme's stylesheet; every value in full; no color-scheme of its own.
     const theirs = emitCss(source, { skin: 'aqua', against: 'aqua', emit: 'changes', literal: true, layer: false, colorScheme: false, tokens: treeFromFlat(tokens), darkTokens: treeFromFlat(darkTokens) });
     expect(css.startsWith(theirs)).toBe(true);
-    // What the design states is written even where it equals the skin's own: the page colour it overrides for dark is said for light too.
-    expect(css).toMatch(/^:root, \[data-theme="light"\], \[data-bs-theme="light"\] \{\n {2}--zer0-color-bg: #ffffff;\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}/);
+    // A dark-only override stays out of the light block: there the page colour is the theme's.
+    expect(css).toMatch(/^:root, \[data-theme="light"\], \[data-bs-theme="light"\] \{\n {2}--zer0-color-link: #123456;\n {2}--zer0-radius: 8px;\n\}/);
     expect(css).not.toContain('@layer');
     expect(css).not.toContain('var(');
     expect(css).not.toMatch(/^\s*color-scheme:/m);
@@ -248,6 +248,17 @@ describe('what a site takes away', () => {
         '[data-theme-skin][data-theme="dark"], [data-theme-skin][data-bs-theme="dark"] {\n' +
         '  --zer0-color-bg: #0b0a1e;\n  --zer0-color-bg-elevated: color-mix(in srgb, #00b4d8 10%, #0b0a1e);\n  --zer0-color-link: #123456;\n  --zer0-radius: 8px;\n}\n',
     );
+  });
+
+  it('a Jekyll site on a design-system skin the theme does not ship: no theme_skin line, and the skin’s colours in the file', () => {
+    for (const skin of ['primer', 'bashos']) {
+      const { config, css } = jekyll({ ...EMPTY, skin });
+      expect(config, skin).not.toMatch(/^theme_skin:/m);
+      expect(config, skin).toMatch(/^# The theme does not ship the .+ skin/m);
+      expect(config, skin).toMatch(/^user_overrides: true$/m);
+      expect(css, skin).toContain('--zer0-color-primary:');
+    }
+    expect(jekyll({ ...EMPTY, skin: 'aqua' }).config).toBe('theme_skin: "aqua"\n');
   });
 
   it('a Jekyll site with a custom skin: no theme_skin line, and the skin’s colours in the file', () => {

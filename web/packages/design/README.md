@@ -21,7 +21,7 @@ Other packages import `@zer0/design` (the builder and the data) or `@zer0/design
 
 ## Where it came from
 
-`packages/tokens/dist/` of [bamr87/zer0-mistakes](https://github.com/bamr87/zer0-mistakes), package `@bamr87/zer0-tokens` 0.2.0, written by that repository's `zer0-design vendor`. It was read from the theme's local branch `feat/universal-design-system` at commit `5165604bb267` on 2026-11-20 — the third vendoring that day: 0.1.0 at `02a80f42a095` and at `b672d297644f`, then 0.2.0, which named the declaration file for its module, parses overrides given as text, validates one override, marks the skins the Jekyll theme ships and writes a site's dark values at the weight of the theme's skin rule. The branch is not merged there yet and the package is not in a registry (ADR 0011, open decision DS1). The contract is the package's own `README.md`.
+`packages/tokens/dist/` of [bamr87/zer0-mistakes](https://github.com/bamr87/zer0-mistakes), package `@bamr87/zer0-tokens` 0.2.0, written by that repository's `zer0-design vendor`. It was read from the theme's local branch `feat/universal-design-system` at commit `30dcec14` on 2026-11-20 — the fourth vendoring that day: 0.1.0 at `02a80f42a095` and at `b672d297644f`, then 0.2.0 at `5165604bb267`, which named the declaration file for its module, parses overrides given as text, validates one override, marks the skins the Jekyll theme ships and writes a site's dark values at the weight of the theme's skin rule, and 0.2.0 again at `30dcec14`, where a dark-only override is written in the dark block only. The branch is not merged there yet and the package is not in a registry (ADR 0011, open decision DS1). The contract is the package's own `README.md`.
 
 ## Updating it
 
