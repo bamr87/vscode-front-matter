@@ -352,7 +352,7 @@ describe('<IdeaDrawer> to a brief', () => {
     const { go } = renderUi(<IdeaDrawer ideaId="i1" boards={[]} onClose={() => undefined} />, {
       api,
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Promote' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Promote to a brief' }));
     await waitFor(() =>
       expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
         into: 'brief',
@@ -463,10 +463,10 @@ describe('<IdeaDrawer>', () => {
     });
     expect(await screen.findByDisplayValue('Restore drills')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'An article draft' }));
-    expect(screen.getByRole('button', { name: 'Promote' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Promote to an article draft' })).toBeDisabled();
     await userEvent.click(screen.getByLabelText('Where the draft goes', { selector: 'input' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Posts (Collection page)' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Promote' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Promote to an article draft' }));
     await waitFor(() => expect(go).toHaveBeenCalledWith({ to: 'page', id: 12 }));
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       into: 'article',

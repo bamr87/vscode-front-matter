@@ -39,6 +39,13 @@ export const STATUSES: { value: IdeaStatus; label: string }[] = [
   { value: 'archived', label: 'Archived' },
 ];
 
+/** What an idea can become. The button names it too: an idea is promoted once. */
+const INTO = [
+  { value: 'brief', label: 'A brief', promote: 'Promote to a brief' },
+  { value: 'article', label: 'An article draft', promote: 'Promote to an article draft' },
+  { value: 'book', label: 'A book draft', promote: 'Promote to a book draft' },
+] as const;
+
 export function IdeaDrawer({
   ideaId,
   boards,
@@ -65,7 +72,7 @@ export function IdeaDrawer({
 
 /** What a person set up to promote the idea to. */
 interface Plan {
-  into: 'brief' | 'article' | 'book';
+  into: (typeof INTO)[number]['value'];
   parent: number | null;
   /** For a brief: have it written at once. */
   now: boolean;
@@ -249,11 +256,8 @@ function IdeaForm({
           <SegmentedControl
             value={into}
             onChange={(value) => setPlan({ into: value as typeof into })}
-            data={[
-              { value: 'brief', label: 'A brief' },
-              { value: 'article', label: 'An article draft' },
-              { value: 'book', label: 'A book draft' },
-            ]}
+            aria-label="Turn it into"
+            data={INTO.map(({ value, label }) => ({ value, label }))}
           />
           {into === 'brief' ? (
             <Switch
@@ -273,7 +277,7 @@ function IdeaForm({
             disabled={edited || (into !== 'brief' && !parent)}
             onClick={() => promote.mutate()}
           >
-            Promote
+            {INTO.find((kind) => kind.value === into)?.promote}
           </Button>
           {edited ? (
             <Text size="sm" c="dimmed">

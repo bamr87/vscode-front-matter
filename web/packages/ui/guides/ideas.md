@@ -26,11 +26,13 @@ You can also capture an idea while you write, from the **Research** tab of the p
 ## Turn an idea into a draft
 
 1. Choose the idea's title to open it.
-2. Link any sources under **Research it rests on**, then choose **Save**. Promoting uses the saved idea, not your unsaved edits.
-3. Under **Turn it into**, pick **A brief**, **An article draft** or **A book draft**, and where the draft goes.
-4. Choose **Promote**.
+2. Under **Turn it into**, choose **A brief**, **An article draft** or **A book draft**. It starts on **A brief**.
+3. For an article or book draft, choose the section under **Where the draft goes**.
+4. Choose the **Promote to** button. It names what you are about to make, for example **Promote to an article draft**. You can promote an idea once.
 
-An article or book draft starts with your notes as its text. A brief is written by an assistant, straight away if **Have the Article writer write it now** is on. Read the result, then choose **Make it a draft**: its text arrives on the new page as suggestions to accept or reject. You can promote an idea once.
+An article or book draft starts with your notes as its text. A brief is written by an assistant, straight away if **Have the Article writer write it now** is on. Read the result, then choose **Make it a draft**: its text arrives on the new page as suggestions to accept or reject.
+
+To cite sources, link them under **Research it rests on** first. Choose **Save** after any change to the idea: promoting uses the saved idea, not your unsaved edits.
 
 ## Merge duplicates
 
