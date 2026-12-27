@@ -28,7 +28,7 @@ Set `MODELS` if Ollama keeps its models somewhere other than `~/.ollama/models`.
 
 - **The guides.** Did the model reach the goal with the guide? Which controls does the guide name that were never on screen?
 - **The studio's own Help.** One task can only be done by finding the answer in Help, and the answer counts only if the text was on screen.
-- **The screens.** Did it reach the goal and not notice? Then the screen did not say so. On eight screens, [axe](https://github.com/dequelabs/axe-core) measures contrast, names and labels, and a vision model answers a few fixed questions.
+- **The screens.** Did it reach the goal and carry on without saying so? Then look at whether the screen made it plain, or the guide had more to do. On eight screens, [axe](https://github.com/dequelabs/axe-core) measures contrast, names and labels, and a vision model answers a few fixed questions.
 - **The platform.** Failed requests and script errors during the run are listed.
 
 The platform's API decides whether a goal was reached. The model's word is never enough: an attempt where it says "done" and is wrong is reported as exactly that.

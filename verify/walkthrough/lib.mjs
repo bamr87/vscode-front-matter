@@ -288,7 +288,7 @@ export const OUTCOMES = {
   passed: { counts: true, says: 'reached the goal and said so' },
   unnoticed: {
     counts: true,
-    says: 'reached the goal but did not notice, so the screen did not make it plain',
+    says: 'reached the goal and carried on without saying so',
   },
   past: { counts: true, says: 'reached the goal, then went on and undid it' },
   mistaken: { counts: true, says: 'said it was done when it was not' },
@@ -320,7 +320,7 @@ export function ratesOf(attempts) {
     if (!OUTCOMES[outcome].counts) continue;
     const cell = ((rates[task] ??= {})[given] ??= { passed: 0, of: 0 });
     cell.of += 1;
-    // Reaching the goal is what the guide is for; not noticing it is held against the screen, and reported on its own.
+    // Reaching the goal is what the guide is for; carrying on afterwards is reported on its own.
     if (outcome === 'passed' || outcome === 'unnoticed') cell.passed += 1;
   }
   return rates;

@@ -71,8 +71,8 @@ tasks:
         where: { title: Restore test day }
         has: { status: draft, url_path: /demo/posts/restore-test-day/ }
     broken:
-      find: '4. Choose the **Promote to** button. It names what you are about to make, for example **Promote to an article draft**.'
-      with: '4. Choose **Save**. That makes the draft.'
+      find: '5. Choose the **Promote to** button. It names what you are about to make, for example **Promote to an article draft**.'
+      with: '5. Choose **Save** again. That makes the draft.'
 
   - id: schedule
     title: Schedule a page
