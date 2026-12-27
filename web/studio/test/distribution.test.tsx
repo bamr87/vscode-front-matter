@@ -12,7 +12,14 @@ import { fakePlatform, noStream, Providers, type Handler } from '../../test/harn
 
 const SIGNED_IN = {
   authenticated: true,
-  user: { id: 1, username: 'editor', name: 'Demo Editor', email: 'editor@example.com', is_staff: true, is_superuser: false },
+  user: {
+    id: 1,
+    username: 'editor',
+    name: 'Demo Editor',
+    email: 'editor@example.com',
+    is_staff: true,
+    is_superuser: false,
+  },
   permissions: [],
   csrf_token: 'b',
 };
@@ -21,7 +28,16 @@ const EMPTY = { count: 0, next: null, previous: null, results: [] };
 function renderStudio(path: string, routes: Record<string, Handler> = {}) {
   const platform = fakePlatform({
     'GET /api/v2/me': () => SIGNED_IN,
-    'GET /api/v2/sites/': () => [{ id: 1, name: 'Demo site', hostname: 'demo.localhost', port: 80, is_default: false, root_page_id: 3 }],
+    'GET /api/v2/sites/': () => [
+      {
+        id: 1,
+        name: 'Demo site',
+        hostname: 'demo.localhost',
+        port: 80,
+        is_default: false,
+        root_page_id: 3,
+      },
+    ],
     'GET /api/v2/distribution/posts/': () => EMPTY,
     'GET /api/v2/distribution/channels/': () => EMPTY,
     ...routes,
@@ -31,7 +47,7 @@ function renderStudio(path: string, routes: Record<string, Handler> = {}) {
       <MemoryRouter initialEntries={[path]}>
         <App api={platform.api} stream={noStream} />
       </MemoryRouter>
-    </Providers>,
+    </Providers>
   );
   return platform;
 }
@@ -51,13 +67,37 @@ describe('the Distribution area', () => {
     expect(await screen.findByText(/Nothing in the queue/)).toBeInTheDocument();
     renderStudio('/distribution/channels/c1?connecting=1', {
       'GET /api/v2/distribution/channels/c1/': () => ({
-        id: 'c1', site: 1, site_name: 'Demo site', kind: 'linkedin', kind_label: 'LinkedIn', name: 'The page', settings: {},
-        newsletter: null, newsletter_name: '', has_credential: false, secret_fields: ['access_token', 'refresh_token'],
-        connecting: true, account: '', scopes: [], connected_at: null, expires_at: null, refresh_expires_at: null, checked_at: null,
-        last_check: {}, last_error: '', auto_draft: false, armed: false, deployment_armed: false, can_manage: true,
-        created_at: '2026-10-20T09:00:00Z', updated_at: '2026-10-20T09:00:00Z',
+        id: 'c1',
+        site: 1,
+        site_name: 'Demo site',
+        kind: 'linkedin',
+        kind_label: 'LinkedIn',
+        name: 'The page',
+        settings: {},
+        newsletter: null,
+        newsletter_name: '',
+        has_credential: false,
+        secret_fields: ['access_token', 'refresh_token'],
+        connecting: true,
+        account: '',
+        scopes: [],
+        connected_at: null,
+        expires_at: null,
+        refresh_expires_at: null,
+        checked_at: null,
+        last_check: {},
+        last_error: '',
+        auto_draft: false,
+        armed: false,
+        deployment_armed: false,
+        can_manage: true,
+        created_at: '2026-10-20T09:00:00Z',
+        updated_at: '2026-10-20T09:00:00Z',
       }),
-      'GET /api/v2/distribution/channels/c1/ledger-file/': () => ({ filename: 'linkedin-c1.json', content: '{}\n' }),
+      'GET /api/v2/distribution/channels/c1/ledger-file/': () => ({
+        filename: 'linkedin-c1.json',
+        content: '{}\n',
+      }),
     });
     expect(await screen.findByText(/the platform is finishing the connection/)).toBeInTheDocument();
   });

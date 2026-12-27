@@ -4,7 +4,21 @@
 // repository's workspace.yml declares, a checkout under SITES_DIR, or a path
 // typed in — whose first sync starts at once, and the way to the content
 // outlets' switches. Opening a site goes to its view.
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ManagedSite, Site } from '@zer0/api';
 import { useState } from 'react';
@@ -18,10 +32,16 @@ export function rendersWith(managed: ManagedSite): string {
   return `Jekyll theme ${managed.theme_tag || '(no tag)'} · ${managed.server || 'no server'}`;
 }
 
-export const when = (at: string | null | undefined) => (at ? new Date(at).toLocaleString() : 'never');
+export const when = (at: string | null | undefined) =>
+  at ? new Date(at).toLocaleString() : 'never';
 
 export function DoctorBadges({ managed }: { managed: ManagedSite }) {
-  if (!managed.last_doctor_at) return <Text size="sm" c="dimmed">not checked</Text>;
+  if (!managed.last_doctor_at)
+    return (
+      <Text size="sm" c="dimmed">
+        not checked
+      </Text>
+    );
   return (
     <Group gap={4}>
       <Badge color={managed.errors ? 'red' : 'teal'} variant="light">
@@ -66,7 +86,12 @@ export function SitesWorkspace() {
             {sites.data.map((site: Site) => (
               <Table.Tr key={site.id}>
                 <Table.Td>
-                  <Anchor component="button" type="button" fw={600} onClick={() => go({ to: 'site', id: site.id })}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    fw={600}
+                    onClick={() => go({ to: 'site', id: site.id })}
+                  >
                     {site.name}
                   </Anchor>
                   <Text size="xs" c="dimmed">
@@ -79,7 +104,9 @@ export function SitesWorkspace() {
                     <Table.Td>
                       <Text size="sm">{site.managed.checkout}</Text>
                       <Text size="xs" c="dimmed">
-                        {site.managed.content_source === 'files' ? 'people edit the files' : 'generated from the platform'}
+                        {site.managed.content_source === 'files'
+                          ? 'people edit the files'
+                          : 'generated from the platform'}
                       </Text>
                     </Table.Td>
                     <Table.Td>{when(site.managed.last_synced_at)}</Table.Td>
@@ -114,7 +141,11 @@ export function RegisterSite() {
   const [typed, setTyped] = useState('');
   const [key, setKey] = useState('');
   const mayRegister = useMe().data?.permissions.includes('sites.manage_site') ?? false;
-  const candidates = useQuery({ queryKey: ['site-candidates'], queryFn: () => call(api.GET('/api/v2/sites/discover/')), enabled: mayRegister });
+  const candidates = useQuery({
+    queryKey: ['site-candidates'],
+    queryFn: () => call(api.GET('/api/v2/sites/discover/')),
+    enabled: mayRegister,
+  });
   const register = useMutation({
     mutationFn: (vars: { checkout: string; key: string }) =>
       call(api.POST('/api/v2/sites/', { body: { checkout: vars.checkout, key: vars.key } })),
@@ -124,7 +155,8 @@ export function RegisterSite() {
       go({ to: 'site', id: made.site.id });
     },
   });
-  if (!mayRegister || (candidates.error instanceof ApiError && candidates.error.status === 403)) return null;
+  if (!mayRegister || (candidates.error instanceof ApiError && candidates.error.status === 403))
+    return null;
   const chosen = typed.trim() || checkout || '';
   return (
     <Card withBorder>
@@ -138,7 +170,10 @@ export function RegisterSite() {
           <Select
             label="A known checkout"
             placeholder={candidates.data?.length ? 'Pick one' : 'None left to register'}
-            data={(candidates.data ?? []).map((c) => ({ value: c.checkout, label: `${c.key} — ${c.checkout}` }))}
+            data={(candidates.data ?? []).map((c) => ({
+              value: c.checkout,
+              label: `${c.key} — ${c.checkout}`,
+            }))}
             value={checkout}
             onChange={(value) => {
               setCheckout(value);
@@ -146,8 +181,18 @@ export function RegisterSite() {
             }}
             clearable
           />
-          <TextInput label="…or its path" placeholder="sites/drsai" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} />
-          <TextInput label="Key" description="Letters, digits and hyphens" value={key} onChange={(e) => setKey(e.currentTarget.value)} />
+          <TextInput
+            label="…or its path"
+            placeholder="sites/drsai"
+            value={typed}
+            onChange={(e) => setTyped(e.currentTarget.value)}
+          />
+          <TextInput
+            label="Key"
+            description="Letters, digits and hyphens"
+            value={key}
+            onChange={(e) => setKey(e.currentTarget.value)}
+          />
         </Group>
         {register.isError ? <Alert color="red">{errorText(register.error)}</Alert> : null}
         <Group>

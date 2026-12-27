@@ -4,7 +4,22 @@
 // reads is one click away); its writing arrives as suggestions on the chapter
 // to accept or reject, its continuity findings and critique are shown here, and
 // an outline is handed to the caller to offer. Nothing is written by running.
-import { Alert, Badge, Blockquote, Button, Card, Code, Group, Loader, Paper, ScrollArea, SegmentedControl, Stack, Text, Textarea } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Blockquote,
+  Button,
+  Card,
+  Code,
+  Group,
+  Loader,
+  Paper,
+  ScrollArea,
+  SegmentedControl,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -28,7 +43,10 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
   const api = useApi();
   const go = useGo();
   const qc = useQueryClient();
-  const tasks = useQuery({ queryKey: ['book-tasks'], queryFn: () => call(api.GET('/api/v2/books/tasks/')) });
+  const tasks = useQuery({
+    queryKey: ['book-tasks'],
+    queryFn: () => call(api.GET('/api/v2/books/tasks/')),
+  });
   const offered = (tasks.data ?? []).filter((t) => t.chapter === (chapterId !== undefined));
   const [task, setTask] = useState<BookTaskKey | null>(null);
   const chosen = offered.find((t) => t.key === task) ?? offered[0];
@@ -41,8 +59,13 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
       call(
         api.POST('/api/v2/books/{id}/assist/', {
           params: { path: { id: bookId } },
-          body: { task: chosen?.key ?? 'draft', chapter: chapterId, instruction, selection: chosen?.key === 'revise' ? selection : '' },
-        }),
+          body: {
+            task: chosen?.key ?? 'draft',
+            chapter: chapterId,
+            instruction,
+            selection: chosen?.key === 'revise' ? selection : '',
+          },
+        })
       ),
     onSuccess: (accepted) => setRunId(accepted.run.id),
   });
@@ -53,7 +76,11 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
     queryKey: ['book-context', bookId, chapterId, chosen?.key],
     enabled: showContext && chosen !== undefined,
     queryFn: () =>
-      call(api.GET('/api/v2/books/{id}/context/', { params: { path: { id: bookId }, query: { chapter: chapterId, task: chosen?.key } } })),
+      call(
+        api.GET('/api/v2/books/{id}/context/', {
+          params: { path: { id: bookId }, query: { chapter: chapterId, task: chosen?.key } },
+        })
+      ),
   });
 
   useEffect(() => {
@@ -79,7 +106,8 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
           />
         ) : null}
         <Text size="xs" c="dimmed">
-          {chosen.description} {chosen.suggests ? 'It arrives as suggestions to accept or reject.' : ''}
+          {chosen.description}{' '}
+          {chosen.suggests ? 'It arrives as suggestions to accept or reject.' : ''}
         </Text>
         {chosen.key === 'revise' ? (
           <Textarea
@@ -126,24 +154,43 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
               Run {shortId(run.data.id)}
             </Text>
             <RunStatus status={run.data.status} />
-            <Button size="compact-xs" variant="subtle" onClick={() => runId !== null && go({ to: 'run', id: runId })}>
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              onClick={() => runId !== null && go({ to: 'run', id: runId })}
+            >
               Steps
             </Button>
           </Group>
         ) : null}
         {run.data?.error ? <Alert color="red">{run.data.error}</Alert> : null}
-        {finished && runId !== null ? <Result output={output} runId={runId} onOutline={onOutline} /> : null}
+        {finished && runId !== null ? (
+          <Result output={output} runId={runId} onOutline={onOutline} />
+        ) : null}
       </Stack>
     </Card>
   );
 }
 
-function Result({ output, runId, onOutline }: { output: TaskOutput; runId: string; onOutline?: (markdown: string) => void }) {
+function Result({
+  output,
+  runId,
+  onOutline,
+}: {
+  output: TaskOutput;
+  runId: string;
+  onOutline?: (markdown: string) => void;
+}) {
   const go = useGo();
   if (output.suggestions) {
     return (
-      <Alert color="blue" title={`${output.suggestions.length} suggestion${output.suggestions.length === 1 ? '' : 's'} to review`}>
-        <Text size="sm">The chapter has not changed: accept them in its Suggestions tab, or in Review.</Text>
+      <Alert
+        color="blue"
+        title={`${output.suggestions.length} suggestion${output.suggestions.length === 1 ? '' : 's'} to review`}
+      >
+        <Text size="sm">
+          The chapter has not changed: accept them in its Suggestions tab, or in Review.
+        </Text>
         <Button size="xs" mt="xs" variant="light" onClick={() => go({ to: 'review', runId })}>
           Review this run
         </Button>
@@ -157,7 +204,11 @@ function Result({ output, runId, onOutline }: { output: TaskOutput; runId: strin
         <Text size="sm" fw={500}>
           {output.json?.summary}
         </Text>
-        {findings.length === 0 ? <Text size="sm" c="dimmed">No findings.</Text> : null}
+        {findings.length === 0 ? (
+          <Text size="sm" c="dimmed">
+            No findings.
+          </Text>
+        ) : null}
         {findings.map((finding, i) => (
           <FindingCard key={i} finding={finding} />
         ))}

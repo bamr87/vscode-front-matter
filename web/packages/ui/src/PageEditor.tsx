@@ -25,7 +25,22 @@
 // save is then refused, 409) or discard them and load the latest. While the
 // draft is dirty the browser asks before leaving, and the host is told
 // (useSetDirty) so it can ask before navigating away.
-import { Alert, Anchor, Badge, Button, Grid, Group, Loader, Paper, Popover, Stack, Tabs, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Grid,
+  Group,
+  Loader,
+  Paper,
+  Popover,
+  Stack,
+  Tabs,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Block, PageDetail } from '@zer0/api';
@@ -76,22 +91,45 @@ export function PageEditor({ pageId, tab }: { pageId: number; tab?: 'suggestions
   // The revision this editor's own last action made: the draft takes it as its new baseline.
   const [own, setOwn] = useState<number | null>(null);
   const act = useMutation({
-    mutationFn: async ({ action, changes, reviewed, at }: { action: PageAction; changes: Changes | null; reviewed: number | null; at?: Schedule }) => {
+    mutationFn: async ({
+      action,
+      changes,
+      reviewed,
+      at,
+    }: {
+      action: PageAction;
+      changes: Changes | null;
+      reviewed: number | null;
+      at?: Schedule;
+    }) => {
       let saved: PageDetail | undefined;
-      if (changes) saved = await call(api.PATCH('/api/v2/content/pages/{id}/', { params: path, body: changes }));
+      if (changes)
+        saved = await call(
+          api.PATCH('/api/v2/content/pages/{id}/', { params: path, body: changes })
+        );
       // What goes live is what the person reviewed: the revision their save just made, else the one they were shown.
       const base_revision_id = saved ? (saved.latest_revision?.id ?? null) : reviewed;
       switch (action) {
         case 'save':
           return saved ?? call(api.GET('/api/v2/content/pages/{id}/', { params: path }));
         case 'publish':
-          return call(api.POST('/api/v2/content/pages/{id}/publish/', { params: path, body: { base_revision_id } }));
+          return call(
+            api.POST('/api/v2/content/pages/{id}/publish/', {
+              params: path,
+              body: { base_revision_id },
+            })
+          );
         case 'unpublish':
           return call(api.POST('/api/v2/content/pages/{id}/unpublish/', { params: path }));
         case 'unschedule':
           return call(api.POST('/api/v2/content/pages/{id}/unschedule/', { params: path }));
         case 'schedule':
-          return call(api.POST('/api/v2/content/pages/{id}/schedule/', { params: path, body: { ...at, base_revision_id } }));
+          return call(
+            api.POST('/api/v2/content/pages/{id}/schedule/', {
+              params: path,
+              body: { ...at, base_revision_id },
+            })
+          );
       }
     },
     onSuccess: (data, { action }) => {
@@ -124,7 +162,12 @@ interface DraftProps {
   busy: boolean;
   failure: string | null;
   /** `reviewed`: the revision the editor shows, which a publish or a schedule without unsaved edits names. */
-  run: (action: PageAction, changes: Changes | null, reviewed: number | null, at?: Schedule) => void;
+  run: (
+    action: PageAction,
+    changes: Changes | null,
+    reviewed: number | null,
+    at?: Schedule
+  ) => void;
 }
 
 function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
@@ -140,12 +183,16 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
   const [comeDown, setComeDown] = useState('');
   const [tab, setTab] = useState<string | null>(firstTab ?? 'content');
   const [askingAi, setAskingAi] = useState(false);
-  const changed = Object.fromEntries(Object.entries(fields).filter(([name, value]) => !same(value, base.fields[name])));
+  const changed = Object.fromEntries(
+    Object.entries(fields).filter(([name, value]) => !same(value, base.fields[name]))
+  );
   const bodyChanged = !same(body, base.body);
   const dirty = Object.keys(changed).length > 0 || bodyChanged;
   // The revision these edits began from, and the one the editor shows: what a save and a publish name.
   const reviewed = base.latest_revision?.id ?? null;
-  const changes: Changes | null = dirty ? { base_revision_id: reviewed, fields: changed, ...(bodyChanged ? { body } : {}) } : null;
+  const changes: Changes | null = dirty
+    ? { base_revision_id: reviewed, fields: changed, ...(bodyChanged ? { body } : {}) }
+    : null;
 
   const latest = page.latest_revision?.id ?? null;
   const moved = latest !== (base.latest_revision?.id ?? null);
@@ -172,9 +219,14 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
   const can = page.permissions;
   const editable = can.edit && !page.lock;
   const hasFile = page.field_specs.some((spec) => spec.group === 'file');
-  const setField = (name: string, value: unknown) => setFields((current) => ({ ...current, [name]: value }));
+  const setField = (name: string, value: unknown) =>
+    setFields((current) => ({ ...current, [name]: value }));
   // Accepting a suggestion or reverting makes a new revision, which would replace these edits.
-  const hold = page.lock ?? (dirty ? 'You have unsaved edits: save them before accepting a suggestion or reverting.' : undefined);
+  const hold =
+    page.lock ??
+    (dirty
+      ? 'You have unsaved edits: save them before accepting a suggestion or reverting.'
+      : undefined);
 
   return (
     <Stack>
@@ -183,7 +235,11 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
           <Group gap="xs">
             <Title order={2}>{String(fields.title ?? page.title)}</Title>
             <StatusBadge status={page.status} />
-            {dirty ? <Badge color="orange" variant="dot">unsaved</Badge> : null}
+            {dirty ? (
+              <Badge color="orange" variant="dot">
+                unsaved
+              </Badge>
+            ) : null}
           </Group>
           <Text size="sm" c="dimmed">
             {page.type_label} · {page.url_path}
@@ -191,19 +247,33 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
           </Text>
         </Stack>
         <Group gap="xs">
-          <Button variant={askingAi ? 'filled' : 'light'} aria-expanded={askingAi} aria-controls="zer0-ai-panel" onClick={() => setAskingAi((open) => !open)}>
+          <Button
+            variant={askingAi ? 'filled' : 'light'}
+            aria-expanded={askingAi}
+            aria-controls="zer0-ai-panel"
+            onClick={() => setAskingAi((open) => !open)}
+          >
             AI
           </Button>
           <Anchor href={page.preview_url} target="_blank" rel="noreferrer" size="sm">
             Preview
           </Anchor>
           <Distribute pageId={page.id} siteId={page.site_id ?? undefined} disabled={!page.live} />
-          <Button variant="default" disabled={!dirty || !editable} loading={busy} onClick={() => run('save', changes, reviewed)}>
+          <Button
+            variant="default"
+            disabled={!dirty || !editable}
+            loading={busy}
+            onClick={() => run('save', changes, reviewed)}
+          >
             Save draft
           </Button>
           {can.publish ? (
             <>
-              <Button disabled={!!page.lock} loading={busy} onClick={() => run('publish', changes, reviewed)}>
+              <Button
+                disabled={!!page.lock}
+                loading={busy}
+                onClick={() => run('publish', changes, reviewed)}
+              >
                 Publish
               </Button>
               <Popover position="bottom-end" withArrow>
@@ -231,7 +301,12 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
                     <Button
                       size="xs"
                       disabled={!goLive && !comeDown}
-                      onClick={() => run('schedule', changes, reviewed, { go_live_at: fromLocalInput(goLive), expire_at: fromLocalInput(comeDown) })}
+                      onClick={() =>
+                        run('schedule', changes, reviewed, {
+                          go_live_at: fromLocalInput(goLive),
+                          expire_at: fromLocalInput(comeDown),
+                        })
+                      }
                     >
                       Schedule
                     </Button>
@@ -241,12 +316,21 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
             </>
           ) : null}
           {page.status === 'scheduled' && can.publish ? (
-            <Button variant="subtle" disabled={busy} onClick={() => run('unschedule', null, reviewed)}>
+            <Button
+              variant="subtle"
+              disabled={busy}
+              onClick={() => run('unschedule', null, reviewed)}
+            >
               Cancel schedule
             </Button>
           ) : null}
           {page.live && can.unpublish ? (
-            <Button variant="subtle" color="red" disabled={busy} onClick={() => run('unpublish', null, reviewed)}>
+            <Button
+              variant="subtle"
+              color="red"
+              disabled={busy}
+              onClick={() => run('unpublish', null, reviewed)}
+            >
               Unpublish
             </Button>
           ) : null}
@@ -267,7 +351,8 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
         <Alert color="orange" title="This page changed while you were editing">
           <Stack gap="xs">
             <Text size="sm">
-              Someone saved a newer revision. Your edits are still here, but saving them over it will be refused until you load the latest.
+              Someone saved a newer revision. Your edits are still here, but saving them over it
+              will be refused until you load the latest.
             </Text>
             <Group gap="xs">
               <Button size="xs" variant="default" onClick={() => setKept(latest)}>
@@ -296,20 +381,47 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
             </Tabs.List>
             <Tabs.Panel value="content" pt="md">
               <Stack key={generation}>
-                <FieldsPanel specs={page.field_specs} values={fields} group="content" disabled={!editable} onChange={setField} />
+                <FieldsPanel
+                  specs={page.field_specs}
+                  values={fields}
+                  group="content"
+                  disabled={!editable}
+                  onChange={setField}
+                />
                 <BodyEditor blocks={body} onChange={setBody} disabled={!editable} />
               </Stack>
             </Tabs.Panel>
             <Tabs.Panel value="seo" pt="md">
-              <FieldsPanel key={generation} specs={page.field_specs} values={fields} group="seo" disabled={!editable} onChange={setField} />
+              <FieldsPanel
+                key={generation}
+                specs={page.field_specs}
+                values={fields}
+                group="seo"
+                disabled={!editable}
+                onChange={setField}
+              />
             </Tabs.Panel>
             {hasFile ? (
               <Tabs.Panel value="file" pt="md">
-                <FieldsPanel key={generation} specs={page.field_specs} values={fields} group="file" disabled={!editable} onChange={setField} />
+                <FieldsPanel
+                  key={generation}
+                  specs={page.field_specs}
+                  values={fields}
+                  group="file"
+                  disabled={!editable}
+                  onChange={setField}
+                />
               </Tabs.Panel>
             ) : null}
             <Tabs.Panel value="settings" pt="md">
-              <FieldsPanel key={generation} specs={page.field_specs} values={fields} group="settings" disabled={!editable} onChange={setField} />
+              <FieldsPanel
+                key={generation}
+                specs={page.field_specs}
+                values={fields}
+                group="settings"
+                disabled={!editable}
+                onChange={setField}
+              />
             </Tabs.Panel>
             <Tabs.Panel value="suggestions" pt="md">
               <SuggestionInbox pageId={page.id} holdAccept={hold} />
@@ -326,14 +438,24 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
               <PageResearch pageId={page.id} pageTitle={page.title} />
             </Tabs.Panel>
             <Tabs.Panel value="citability" pt="md">
-              <PageScore pageId={page.id} dirty={dirty} held={editable ? null : (page.lock ?? 'You cannot change this page.')} onReview={() => setTab('suggestions')} />
+              <PageScore
+                pageId={page.id}
+                dirty={dirty}
+                held={editable ? null : (page.lock ?? 'You cannot change this page.')}
+                onReview={() => setTab('suggestions')}
+              />
             </Tabs.Panel>
           </Tabs>
         </Grid.Col>
         {askingAi ? (
           <Grid.Col span={{ base: 12, md: 4 }}>
             <Paper withBorder p="md" component="aside" id="zer0-ai-panel" aria-label="AI panel">
-              <AiPanel page={page} dirty={dirty} held={editable ? null : (page.lock ?? 'You cannot change this page.')} onReview={() => setTab('suggestions')} />
+              <AiPanel
+                page={page}
+                dirty={dirty}
+                held={editable ? null : (page.lock ?? 'You cannot change this page.')}
+                onReview={() => setTab('suggestions')}
+              />
             </Paper>
           </Grid.Col>
         ) : null}

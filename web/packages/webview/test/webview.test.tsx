@@ -31,10 +31,26 @@ function fakeHost(routes: Record<string, Handler>) {
       const handler = routes[`${String(m.method)} ${url.pathname}`];
       const out = handler
         ? handler({ body: m.body ? JSON.parse(String(m.body)) : undefined, url })
-        : new Reply(404, { error: { code: 'resource.not_found', message: `no fake for ${String(m.method)} ${url.pathname}`, status: 404, details: [] } });
+        : new Reply(404, {
+            error: {
+              code: 'resource.not_found',
+              message: `no fake for ${String(m.method)} ${url.pathname}`,
+              status: 404,
+              details: [],
+            },
+          });
       const reply = out instanceof Reply ? out : new Reply(200, out);
       const headers = { 'Content-Type': 'application/json', 'X-Request-Id': `req-${String(m.id)}` };
-      queueMicrotask(() => void deliver({ type: 'api', id: m.id, status: reply.status, body: JSON.stringify(reply.body), headers }));
+      queueMicrotask(
+        () =>
+          void deliver({
+            type: 'api',
+            id: m.id,
+            status: reply.status,
+            body: JSON.stringify(reply.body),
+            headers,
+          })
+      );
     },
     listen: (handler) => {
       listeners.add(handler);
@@ -45,8 +61,17 @@ function fakeHost(routes: Record<string, Handler>) {
 }
 
 const RUN = '7d1c5e3a-2b4f-4c6d-8e9f-0a1b2c3d4e5f'; // a run's public id, read as its first eight characters
-const list = (results: unknown[]) => ({ count: results.length, next: null, previous: null, results });
-const summary = (id: number, title: string) => ({ ...pageDetail({ id, title }), fields: undefined, body: undefined });
+const list = (results: unknown[]) => ({
+  count: results.length,
+  next: null,
+  previous: null,
+  results,
+});
+const summary = (id: number, title: string) => ({
+  ...pageDetail({ id, title }),
+  fields: undefined,
+  body: undefined,
+});
 const run = (status: string) => ({
   id: RUN,
   agent: 'seo',
@@ -78,11 +103,26 @@ const suggestion = {
   run_id: RUN,
   created_at: '2026-10-21T09:00:00Z',
   target: { type: 'page', id: 5, title: 'Nightly backups' },
-  change: { kind: 'field', label: 'seo_title', before: 'Backups', after: 'Nightly backups, explained', stale: false },
+  change: {
+    kind: 'field',
+    label: 'seo_title',
+    before: 'Backups',
+    after: 'Nightly backups, explained',
+    stale: false,
+  },
 };
 
 const PLATFORM: Record<string, Handler> = {
-  'GET /api/v2/sites/': () => [{ id: 1, name: 'Test site', hostname: 'test.localhost', port: 80, is_default: true, root_page_id: 3 }],
+  'GET /api/v2/sites/': () => [
+    {
+      id: 1,
+      name: 'Test site',
+      hostname: 'test.localhost',
+      port: 80,
+      is_default: true,
+      root_page_id: 3,
+    },
+  ],
   'GET /api/v2/review/suggestions/': () => list([suggestion]),
   'GET /api/v2/agent-runs/': () => list([run('succeeded')]),
   [`GET /api/v2/agent-runs/${RUN}/`]: () => run('running'),
@@ -90,7 +130,8 @@ const PLATFORM: Record<string, Handler> = {
   'GET /api/v2/content/pages/': ({ url }) => {
     const source = url.searchParams.get('source');
     if (source === '_posts/backups.md') return list([summary(5, 'Nightly backups')]);
-    if (source === 'index.md') return list([summary(5, 'Nightly backups'), summary(6, 'Another site')]);
+    if (source === 'index.md')
+      return list([summary(5, 'Nightly backups'), summary(6, 'Another site')]);
     if (source !== null) return list([]);
     return list([summary(5, 'Nightly backups')]);
   },
@@ -98,12 +139,40 @@ const PLATFORM: Record<string, Handler> = {
   'POST /api/v2/content/pages/5/publish/': () => pageDetail(),
   'GET /api/v2/content/pages/5/revisions/': () =>
     list([
-      { id: 42, created_at: '2026-10-21T10:00:00Z', user: 'editor', approved_go_live_at: null, is_live: false, is_latest: true },
-      { id: 41, created_at: '2026-10-20T10:00:00Z', user: 'editor', approved_go_live_at: null, is_live: true, is_latest: false },
+      {
+        id: 42,
+        created_at: '2026-10-21T10:00:00Z',
+        user: 'editor',
+        approved_go_live_at: null,
+        is_live: false,
+        is_latest: true,
+      },
+      {
+        id: 41,
+        created_at: '2026-10-20T10:00:00Z',
+        user: 'editor',
+        approved_go_live_at: null,
+        is_live: true,
+        is_latest: false,
+      },
     ]),
   'GET /api/v2/content/pages/5/revisions/compare/': () => ({
-    a: { id: 41, created_at: '2026-10-20T10:00:00Z', user: 'editor', fields: { title: 'Backups' }, body: [], markdown: 'One.\n' },
-    b: { id: 42, created_at: '2026-10-21T10:00:00Z', user: 'editor', fields: { title: 'Nightly backups' }, body: [], markdown: 'One.\n' },
+    a: {
+      id: 41,
+      created_at: '2026-10-20T10:00:00Z',
+      user: 'editor',
+      fields: { title: 'Backups' },
+      body: [],
+      markdown: 'One.\n',
+    },
+    b: {
+      id: 42,
+      created_at: '2026-10-21T10:00:00Z',
+      user: 'editor',
+      fields: { title: 'Nightly backups' },
+      body: [],
+      markdown: 'One.\n',
+    },
     changed: ['title'],
   }),
   'POST /api/v2/content/pages/5/revisions/41/revert/': () => pageDetail({ status: 'changed' }),
@@ -127,12 +196,29 @@ describe('the extension webviews', () => {
   it('has a workspace for every destination the studio has, each the studio area for that path', () => {
     // HOME's keys are the whole Destination union (the type checker holds it to that); each names a registered workspace.
     const ids = WORKSPACES.map((w) => w.id);
-    expect(ids).toEqual(['home', 'write', 'create', 'ideas', 'research', 'newsroom', 'books', 'review', 'ai', 'outbox', 'sites', 'distribution', 'reputation', 'account']);
+    expect(ids).toEqual([
+      'home',
+      'write',
+      'create',
+      'ideas',
+      'research',
+      'newsroom',
+      'books',
+      'review',
+      'ai',
+      'outbox',
+      'sites',
+      'distribution',
+      'reputation',
+      'account',
+    ]);
     for (const [to, id] of Object.entries(HOME)) {
       expect(ids, to).toContain(id);
       expect(workspaceFor({ to } as Destination)?.id, to).toBe(id);
     }
-    expect(WORKSPACES.filter((w) => w.id !== 'home').every((w) => Object.values(HOME).includes(w.id))).toBe(true);
+    expect(
+      WORKSPACES.filter((w) => w.id !== 'home').every((w) => Object.values(HOME).includes(w.id))
+    ).toBe(true);
   });
 
   it("opens main's newer workspaces at the destinations the host hands the dashboard", async () => {
@@ -140,10 +226,14 @@ describe('the extension webviews', () => {
     const workspaces = await screen.findByRole('tablist', { name: 'Workspaces' });
     const at = async (to: Destination, workspace: string, section?: [string, string]) => {
       await host.deliver({ type: 'go', to });
-      expect(within(workspaces).getByRole('tab', { name: workspace, selected: true })).toBeInTheDocument();
+      expect(
+        within(workspaces).getByRole('tab', { name: workspace, selected: true })
+      ).toBeInTheDocument();
       if (section) {
         const sections = await screen.findByRole('tablist', { name: section[0] });
-        expect(within(sections).getByRole('tab', { name: section[1], selected: true })).toBeInTheDocument();
+        expect(
+          within(sections).getByRole('tab', { name: section[1], selected: true })
+        ).toBeInTheDocument();
       }
     };
     await at({ to: 'briefs' }, 'Create', ['What to create', 'Briefs']);
@@ -165,11 +255,29 @@ describe('the extension webviews', () => {
     // Each asked the platform for what it shows — through the host, by path, never with a credential.
     await waitFor(() => {
       const paths = host.sent.filter((m) => m.type === 'api').map((m) => String(m.path));
-      for (const path of ['/api/v2/ai/briefs/', '/api/v2/research/sources/src-1/', '/api/v2/books/3/', '/api/v2/ai/assistants/a-1/', '/api/v2/jobs/job-1/', '/api/v2/account/tokens/']) {
-        expect(paths.some((p) => p.startsWith(path)), path).toBe(true);
+      for (const path of [
+        '/api/v2/ai/briefs/',
+        '/api/v2/research/sources/src-1/',
+        '/api/v2/books/3/',
+        '/api/v2/ai/assistants/a-1/',
+        '/api/v2/jobs/job-1/',
+        '/api/v2/account/tokens/',
+      ]) {
+        expect(
+          paths.some((p) => p.startsWith(path)),
+          path
+        ).toBe(true);
       }
     });
-    expect(host.sent.filter((m) => m.type === 'api').every((m) => String(m.path).startsWith('/api/v2/') && !('headers' in m && JSON.stringify(m.headers).includes('Authorization')))).toBe(true);
+    expect(
+      host.sent
+        .filter((m) => m.type === 'api')
+        .every(
+          (m) =>
+            String(m.path).startsWith('/api/v2/') &&
+            !('headers' in m && JSON.stringify(m.headers).includes('Authorization'))
+        )
+    ).toBe(true);
   });
 
   it('works through the workspaces: Write opens a page in the editor, Review shows diffs, AI lists runs', async () => {
@@ -191,8 +299,12 @@ describe('the extension webviews', () => {
     const requests = host.sent.filter((m) => m.type === 'api');
     expect(requests.length).toBeGreaterThan(5);
     for (const request of requests) {
-      expect(Object.keys(request).sort()).toEqual(expect.arrayContaining(['id', 'method', 'path', 'type']));
-      expect(Object.keys(request).every((key) => ['body', 'id', 'method', 'path', 'type'].includes(key))).toBe(true);
+      expect(Object.keys(request).sort()).toEqual(
+        expect.arrayContaining(['id', 'method', 'path', 'type'])
+      );
+      expect(
+        Object.keys(request).every((key) => ['body', 'id', 'method', 'path', 'type'].includes(key))
+      ).toBe(true);
       expect(String(request.path)).toMatch(/^\/api\/v2\//);
     }
   });
@@ -200,22 +312,68 @@ describe('the extension webviews', () => {
   it('votes on an idea, and syncs a site and follows its job, each through the host', async () => {
     const jobId = 'b0b0b0b0-0000-4000-8000-000000000001';
     const idea = (votes: number, voted: boolean) => ({
-      id: 'i1', owner: 'editor', site: null, visibility: 'private', created_at: '2026-10-22T09:00:00Z', updated_at: '2026-10-22T09:00:00Z',
-      board: null, title: 'Backups in five minutes', notes: '', tags: [], status: 'new', origin: 'captured', url: '', sources: [],
-      source_message: null, brief: null, page: null, votes, voted,
+      id: 'i1',
+      owner: 'editor',
+      site: null,
+      visibility: 'private',
+      created_at: '2026-10-22T09:00:00Z',
+      updated_at: '2026-10-22T09:00:00Z',
+      board: null,
+      title: 'Backups in five minutes',
+      notes: '',
+      tags: [],
+      status: 'new',
+      origin: 'captured',
+      url: '',
+      sources: [],
+      source_message: null,
+      brief: null,
+      page: null,
+      votes,
+      voted,
     });
     const job = (status: string) => ({
-      id: jobId, kind: 'sync', status, is_final: status !== 'running', site: 3, params: {}, created_by: 'editor',
-      created_at: '2026-10-22T10:00:00Z', started_at: '2026-10-22T10:00:01Z', finished_at: null, cancel_requested: false,
-      result: {}, error: '', artifacts: [],
+      id: jobId,
+      kind: 'sync',
+      status,
+      is_final: status !== 'running',
+      site: 3,
+      params: {},
+      created_by: 'editor',
+      created_at: '2026-10-22T10:00:00Z',
+      started_at: '2026-10-22T10:00:01Z',
+      finished_at: null,
+      cancel_requested: false,
+      result: {},
+      error: '',
+      artifacts: [],
     });
     const site = {
-      id: 3, name: 'drsai', hostname: 'drsai.localhost', port: 80, is_default: false, root_page_id: 9, can_manage: true,
+      id: 3,
+      name: 'drsai',
+      hostname: 'drsai.localhost',
+      port: 80,
+      is_default: false,
+      root_page_id: 9,
+      can_manage: true,
       managed: {
-        key: 'drsai', checkout: 'sites/drsai', content_source: 'files', render: 'jekyll-theme', theme_tag: 'v1.31.3', server: 'github-pages',
-        domains: [], deploy_target: '/drsai/', last_synced_at: null, last_exported_at: null, last_doctor_at: null, errors: 0, warnings: 0,
+        key: 'drsai',
+        checkout: 'sites/drsai',
+        content_source: 'files',
+        render: 'jekyll-theme',
+        theme_tag: 'v1.31.3',
+        server: 'github-pages',
+        domains: [],
+        deploy_target: '/drsai/',
+        last_synced_at: null,
+        last_exported_at: null,
+        last_doctor_at: null,
+        errors: 0,
+        warnings: 0,
       },
-      pages: { total: 18, live: 16, drafts: 2 }, files: 17, jobs: [],
+      pages: { total: 18, live: 16, drafts: 2 },
+      files: 17,
+      jobs: [],
     };
     const host = fakeHost({
       ...PLATFORM,
@@ -223,9 +381,17 @@ describe('the extension webviews', () => {
       'GET /api/v2/ideas/': () => ({ next: null, previous: null, results: [idea(2, false)] }),
       'POST /api/v2/ideas/i1/vote/': () => idea(3, true),
       'GET /api/v2/sites/3/': () => site,
-      'GET /api/v2/sites/3/settings/': () => new Reply(404, { error: { code: 'resource.not_found', message: 'none', status: 404, details: [] } }),
+      'GET /api/v2/sites/3/settings/': () =>
+        new Reply(404, {
+          error: { code: 'resource.not_found', message: 'none', status: 404, details: [] },
+        }),
       'POST /api/v2/sites/3/sync/': () => new Reply(202, { job: job('running') }),
-      [`GET /api/v2/jobs/${jobId}/`]: () => ({ ...job('running'), lines: [{ idx: 0, at: '2026-10-22T10:00:01Z', level: 'info', text: 'Reading sites/drsai …' }] }),
+      [`GET /api/v2/jobs/${jobId}/`]: () => ({
+        ...job('running'),
+        lines: [
+          { idx: 0, at: '2026-10-22T10:00:01Z', level: 'info', text: 'Reading sites/drsai …' },
+        ],
+      }),
     });
     render(<App view="dashboard" port={host.port} />);
     await screen.findByRole('tablist', { name: 'Workspaces' });
@@ -233,16 +399,36 @@ describe('the extension webviews', () => {
     await host.deliver({ type: 'go', to: { to: 'ideas' } });
     const card = await screen.findByRole('article', { name: 'Backups in five minutes' });
     await userEvent.click(within(card).getByRole('button', { name: 'Vote · 2' }));
-    await waitFor(() => expect(host.sent).toContainEqual(expect.objectContaining({ type: 'api', method: 'POST', path: '/api/v2/ideas/i1/vote/' })));
+    await waitFor(() =>
+      expect(host.sent).toContainEqual(
+        expect.objectContaining({ type: 'api', method: 'POST', path: '/api/v2/ideas/i1/vote/' })
+      )
+    );
 
     await host.deliver({ type: 'go', to: { to: 'site', id: 3 } });
     await userEvent.click(await screen.findByRole('button', { name: 'Sync' }));
     expect(await screen.findByText('Reading sites/drsai …')).toBeInTheDocument();
     const sync = host.sent.find((m) => m.type === 'api' && m.path === '/api/v2/sites/3/sync/');
-    expect(sync).toMatchObject({ method: 'POST', headers: { 'Idempotency-Key': expect.stringMatching(/.{16,}/) } });
+    expect(sync).toMatchObject({
+      method: 'POST',
+      headers: { 'Idempotency-Key': expect.stringMatching(/.{16,}/) },
+    });
     const stream = host.sent.find((m) => m.type === 'stream');
-    expect(stream).toMatchObject({ path: `/api/v2/jobs/${jobId}/stream/`, events: ['line', 'status', 'end'] });
-    await host.deliver({ type: 'event', id: stream?.id, event: 'line', data: JSON.stringify({ idx: 1, at: '2026-10-22T10:00:02Z', level: 'warning', text: 'about.md: changed since the last import' }) });
+    expect(stream).toMatchObject({
+      path: `/api/v2/jobs/${jobId}/stream/`,
+      events: ['line', 'status', 'end'],
+    });
+    await host.deliver({
+      type: 'event',
+      id: stream?.id,
+      event: 'line',
+      data: JSON.stringify({
+        idx: 1,
+        at: '2026-10-22T10:00:02Z',
+        level: 'warning',
+        text: 'about.md: changed since the last import',
+      }),
+    });
     expect(await screen.findByText('about.md: changed since the last import')).toBeInTheDocument();
   });
 
@@ -256,18 +442,30 @@ describe('the extension webviews', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Revert to this' }));
     await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await waitFor(() =>
-      expect(host.sent.filter((m) => m.type === 'api' && m.method === 'POST').map((m) => m.path)).toEqual([
+      expect(
+        host.sent.filter((m) => m.type === 'api' && m.method === 'POST').map((m) => m.path)
+      ).toEqual([
         '/api/v2/content/pages/5/revisions/41/revert/',
         '/api/v2/content/pages/5/publish/',
-      ]),
+      ])
     );
-    const published = host.sent.find((m) => m.type === 'api' && m.path === '/api/v2/content/pages/5/publish/');
+    const published = host.sent.find(
+      (m) => m.type === 'api' && m.path === '/api/v2/content/pages/5/publish/'
+    );
     expect(JSON.parse(String(published?.body))).toEqual({ base_revision_id: 41 }); // the revision it shows (#61)
 
     const dashboard = open('dashboard');
     await userEvent.click(await screen.findByRole('tab', { name: 'Review' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Accept' }));
-    await waitFor(() => expect(dashboard.sent).toContainEqual(expect.objectContaining({ type: 'api', method: 'POST', path: '/api/v2/suggestions/s1/accept/' })));
+    await waitFor(() =>
+      expect(dashboard.sent).toContainEqual(
+        expect.objectContaining({
+          type: 'api',
+          method: 'POST',
+          path: '/api/v2/suggestions/s1/accept/',
+        })
+      )
+    );
   });
 
   it('opens the destination the host hands the dashboard', async () => {
@@ -285,7 +483,11 @@ describe('the extension webviews', () => {
 
     await host.deliver({ type: 'file', file: { path: '_posts/backups.md', name: 'backups.md' } });
     expect(await screen.findByDisplayValue('Nightly backups')).toBeInTheDocument();
-    expect(host.sent.some((m) => m.type === 'api' && m.path === '/api/v2/content/pages/?source=_posts%2Fbackups.md')).toBe(true);
+    expect(
+      host.sent.some(
+        (m) => m.type === 'api' && m.path === '/api/v2/content/pages/?source=_posts%2Fbackups.md'
+      )
+    ).toBe(true);
 
     await host.deliver({ type: 'file', file: { path: 'notes/draft.md', name: 'draft.md' } });
     expect(await screen.findByText('Not on the platform')).toBeInTheDocument();
@@ -302,12 +504,38 @@ describe('the extension webviews', () => {
     const host = open('ai');
     // The AI area's own sections, and no workspace tabs: the agent view is the one workspace.
     expect(screen.queryByRole('tablist', { name: 'Workspaces' })).toBeNull();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Runs', 'Assistants', 'Pipelines', 'Output schemas', 'Conversations', 'Providers', 'Models', 'Automations']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Runs',
+      'Assistants',
+      'Pipelines',
+      'Output schemas',
+      'Conversations',
+      'Providers',
+      'Models',
+      'Automations',
+    ]);
     await userEvent.click(await screen.findByRole('button', { name: '7d1c5e3a' }));
     expect(await screen.findByText(/Run 7d1c5e3a/)).toBeInTheDocument();
     const stream = host.sent.find((m) => m.type === 'stream');
-    expect(stream).toMatchObject({ path: `/api/v2/agent-runs/${RUN}/stream/`, events: ['step', 'status', 'end'] });
-    await host.deliver({ type: 'event', id: stream?.id, event: 'step', data: JSON.stringify({ idx: 0, kind: 'tool', name: 'content.get_page', args: {}, result: {}, error: '', latency_ms: 3, tokens: 0 }) });
+    expect(stream).toMatchObject({
+      path: `/api/v2/agent-runs/${RUN}/stream/`,
+      events: ['step', 'status', 'end'],
+    });
+    await host.deliver({
+      type: 'event',
+      id: stream?.id,
+      event: 'step',
+      data: JSON.stringify({
+        idx: 0,
+        kind: 'tool',
+        name: 'content.get_page',
+        args: {},
+        result: {},
+        error: '',
+        latency_ms: 3,
+        tokens: 0,
+      }),
+    });
     expect(await screen.findByText('tool · content.get_page')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Review its suggestions' }));
@@ -315,7 +543,10 @@ describe('the extension webviews', () => {
   });
 
   it('sends an Idempotency-Key with a run, refuses an upload, and reads the headers the host passes on', async () => {
-    const host = fakeHost({ 'POST /api/v2/ai/pipelines/p-1/run/': () => new Reply(202, { run: { id: RUN, status: 'queued' } }) });
+    const host = fakeHost({
+      'POST /api/v2/ai/pipelines/p-1/run/': () =>
+        new Reply(202, { run: { id: RUN, status: 'queued' } }),
+    });
     const { api } = connect(host.port);
     const started = await api.POST('/api/v2/ai/pipelines/{public_id}/run/', {
       params: { path: { public_id: 'p-1' }, header: { 'Idempotency-Key': 'k-1' } },
@@ -325,7 +556,11 @@ describe('the extension webviews', () => {
     expect(started.response.status).toBe(202);
     expect(started.response.headers.get('X-Request-Id')).toBe('req-1');
     const sent = host.sent.find((m) => m.type === 'api');
-    expect(sent).toMatchObject({ method: 'POST', path: '/api/v2/ai/pipelines/p-1/run/', headers: { 'Idempotency-Key': 'k-1' } });
+    expect(sent).toMatchObject({
+      method: 'POST',
+      path: '/api/v2/ai/pipelines/p-1/run/',
+      headers: { 'Idempotency-Key': 'k-1' },
+    });
     expect(Object.keys(sent?.headers as object)).toEqual(['Idempotency-Key']);
 
     const form = new FormData();

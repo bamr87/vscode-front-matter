@@ -11,7 +11,15 @@ import { createContext, use, type ReactNode } from 'react';
 import type { AuthHost } from './account/allauth';
 
 /** A section of the AI area (G8; automations, G16). */
-export type AiSection = 'runs' | 'assistants' | 'pipelines' | 'schemas' | 'conversations' | 'providers' | 'models' | 'automations';
+export type AiSection =
+  | 'runs'
+  | 'assistants'
+  | 'pipelines'
+  | 'schemas'
+  | 'conversations'
+  | 'providers'
+  | 'models'
+  | 'automations';
 /** A tab of the Distribution area (G5). */
 export type DistributionTab = 'queue' | 'channels' | 'ledger' | 'statistics';
 /** A tab of the Reputation area: a site's Google Business Profile. */
@@ -21,7 +29,16 @@ export type ReputationTab = 'reviews' | 'insights' | 'profiles';
 export type OutboxTab = 'belt' | 'trials' | 'claims';
 
 /** A section of the AIEO workspace (G7). */
-export type AieoSection = 'audit' | 'optimize' | 'patterns' | 'agents' | 'citations' | 'connectors' | 'priorities' | 'reports' | 'context';
+export type AieoSection =
+  | 'audit'
+  | 'optimize'
+  | 'patterns'
+  | 'agents'
+  | 'citations'
+  | 'connectors'
+  | 'priorities'
+  | 'reports'
+  | 'context';
 
 /** Where a workspace asks to go; the host maps it to a route or a panel. */
 export type Destination =
@@ -79,7 +96,7 @@ export type AccountSection = 'security' | 'sessions' | 'tokens';
 export type OpenStream = (
   path: string,
   events: readonly string[],
-  onEvent: (event: string, data: unknown) => void,
+  onEvent: (event: string, data: unknown) => void
 ) => () => void;
 
 export interface Host {
@@ -103,7 +120,14 @@ export interface Host {
 
 const HostContext = createContext<Host | null>(null);
 
-export function StudioProvider({ api, stream, go, auth, setDirty, children }: Host & { children: ReactNode }) {
+export function StudioProvider({
+  api,
+  stream,
+  go,
+  auth,
+  setDirty,
+  children,
+}: Host & { children: ReactNode }) {
   return <HostContext value={{ api, stream, go, auth, setDirty }}>{children}</HostContext>;
 }
 

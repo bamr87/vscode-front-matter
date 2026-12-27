@@ -3,7 +3,20 @@
 // when, what is going out, what went and what failed — and composing a new
 // one. Opening a post asks the host to go to it, so a post's panel has an
 // address.
-import { Alert, Anchor, Badge, Button, Checkbox, Group, Loader, Modal, MultiSelect, Select, Table, Text } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Modal,
+  MultiSelect,
+  Select,
+  Table,
+  Text,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { DistributionPostStatus } from '@zer0/api';
 import { useState } from 'react';
@@ -31,7 +44,8 @@ export function Queue({ siteId }: { siteId?: number }) {
   const posts = useQuery({
     queryKey: ['distribution', 'posts', query],
     queryFn: () => call(api.GET('/api/v2/distribution/posts/', { params: { query } })),
-    refetchInterval: (q) => (q.state.data?.results.some((p) => p.status === 'publishing') ? 2000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.results.some((p) => p.status === 'publishing') ? 2000 : false,
   });
   const open = (id: string) => go({ to: 'distribution-post', id });
   return (
@@ -56,7 +70,12 @@ export function Queue({ siteId }: { siteId?: number }) {
             clearable
             w={220}
           />
-          <Checkbox label="Scheduled only" checked={scheduled} onChange={(e) => setScheduled(e.currentTarget.checked)} mb={8} />
+          <Checkbox
+            label="Scheduled only"
+            checked={scheduled}
+            onChange={(e) => setScheduled(e.currentTarget.checked)}
+            mb={8}
+          />
         </Group>
         <Button onClick={() => setComposing(true)}>Compose a post</Button>
       </Group>
@@ -64,8 +83,8 @@ export function Queue({ siteId }: { siteId?: number }) {
       {posts.isError ? <Alert color="red">{errorText(posts.error)}</Alert> : null}
       {posts.isSuccess && posts.data.results.length === 0 ? (
         <Text c="dimmed">
-          Nothing in the queue. Compose a post from a page or a story — or turn on Auto draft on a channel, and every page of its site
-          that goes live gets a draft.
+          Nothing in the queue. Compose a post from a page or a story — or turn on Auto draft on a
+          channel, and every page of its site that goes live gets a draft.
         </Text>
       ) : null}
       {posts.isSuccess && posts.data.results.length > 0 ? (
@@ -91,20 +110,36 @@ export function Queue({ siteId }: { siteId?: number }) {
                     </Anchor>
                   </Table.Td>
                   <Table.Td>
-                    {post.channel_name} <Text span size="xs" c="dimmed">({kindLabel(post.channel_kind)})</Text>
+                    {post.channel_name}{' '}
+                    <Text span size="xs" c="dimmed">
+                      ({kindLabel(post.channel_kind)})
+                    </Text>
                   </Table.Td>
                   <Table.Td>
                     <Badge color={statusOf(post.status).color}>{statusOf(post.status).label}</Badge>
                   </Table.Td>
-                  <Table.Td>{errors ? <Badge color="red" variant="light">{errors} error(s)</Badge> : <Text size="sm">clean</Text>}</Table.Td>
+                  <Table.Td>
+                    {errors ? (
+                      <Badge color="red" variant="light">
+                        {errors} error(s)
+                      </Badge>
+                    ) : (
+                      <Text size="sm">clean</Text>
+                    )}
+                  </Table.Td>
                   <Table.Td>
                     <Text size="sm">
-                      {post.scheduled_for ? `scheduled ${when(post.scheduled_for)}` : post.published_at ? `went ${when(post.published_at)}` : '—'}
+                      {post.scheduled_for
+                        ? `scheduled ${when(post.scheduled_for)}`
+                        : post.published_at
+                          ? `went ${when(post.published_at)}`
+                          : '—'}
                     </Text>
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm">
-                      {when(post.created_at)} · {post.origin === 'person' ? (post.created_by ?? 'a person') : post.origin}
+                      {when(post.created_at)} ·{' '}
+                      {post.origin === 'person' ? (post.created_by ?? 'a person') : post.origin}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
@@ -115,10 +150,17 @@ export function Queue({ siteId }: { siteId?: number }) {
       ) : null}
       {posts.data && posts.data.count > posts.data.results.length ? (
         <Text size="sm" c="dimmed">
-          Showing {posts.data.results.length} of {posts.data.count}: narrow the filters to see the rest.
+          Showing {posts.data.results.length} of {posts.data.count}: narrow the filters to see the
+          rest.
         </Text>
       ) : null}
-      <Modal opened={composing} onClose={() => setComposing(false)} title="Compose a post" size="lg" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={composing}
+        onClose={() => setComposing(false)}
+        title="Compose a post"
+        size="lg"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         <ComposeForm
           siteId={siteId}
           onDone={(post) => {

@@ -2,7 +2,19 @@
 // — the draft's answer, the answer the sources support now, which verifier won and why it passed or blocked — and,
 // once a person gives the truth for every claim, its resolution: whether the winner and the draft were right, and
 // each verifier's and the draft's Brier score. Opening the draft is the editor's next step; the desk changes nothing.
-import { Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Loader,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ClaimCheckDetail } from '@zer0/api';
 import { useState } from 'react';
@@ -17,8 +29,17 @@ export function ClaimCheckView({ checkId }: { checkId: string }) {
   const go = useGo();
   const check = useQuery({
     queryKey: ['claim-check', checkId],
-    queryFn: () => call(api.GET('/api/v2/outbox/claim-checks/{public_id}/', { params: { path: { public_id: checkId } } })),
-    refetchInterval: (q) => (WAITING.has(q.state.data?.status ?? null) || WAITING.has(q.state.data?.resolution_status ?? null) ? POLL_MS : false),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/outbox/claim-checks/{public_id}/', {
+          params: { path: { public_id: checkId } },
+        })
+      ),
+    refetchInterval: (q) =>
+      WAITING.has(q.state.data?.status ?? null) ||
+      WAITING.has(q.state.data?.resolution_status ?? null)
+        ? POLL_MS
+        : false,
   });
   if (check.isPending) return <Loader aria-label="Loading the check" />;
   if (check.isError) return <Alert color="red">{errorText(check.error)}</Alert>;
@@ -27,7 +48,12 @@ export function ClaimCheckView({ checkId }: { checkId: string }) {
   const resolution = new Map((c.resolutions ?? []).map((r) => [r.claim_id, r]));
   return (
     <Stack>
-      <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'outbox', tab: 'claims' })}>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        onClick={() => go({ to: 'outbox', tab: 'claims' })}
+      >
         ← Claim desk
       </Anchor>
       <Group justify="space-between">
@@ -38,15 +64,24 @@ export function ClaimCheckView({ checkId }: { checkId: string }) {
         </Group>
       </Group>
       <Text size="sm" c="dimmed">
-        {c.author ? `${c.author}'s draft · ` : ''}checked {when(c.created_at)} by {c.requested_by ?? 'someone gone'} · closes at tick {c.closes_at_tick}, second
-        verifier {c.lag_b} ticks behind
+        {c.author ? `${c.author}'s draft · ` : ''}checked {when(c.created_at)} by{' '}
+        {c.requested_by ?? 'someone gone'} · closes at tick {c.closes_at_tick}, second verifier{' '}
+        {c.lag_b} ticks behind
       </Text>
       {c.page ? (
-        <Anchor component="button" type="button" onClick={() => c.page && go({ to: 'page', id: c.page.id })}>
+        <Anchor
+          component="button"
+          type="button"
+          onClick={() => c.page && go({ to: 'page', id: c.page.id })}
+        >
           Open the draft: {c.page.title}
         </Anchor>
       ) : null}
-      {c.error ? <Alert color="red" title="The check failed">{c.error}</Alert> : null}
+      {c.error ? (
+        <Alert color="red" title="The check failed">
+          {c.error}
+        </Alert>
+      ) : null}
       {WAITING.has(c.status) ? <Text c="dimmed">The worker is racing the verifiers…</Text> : null}
       {verdicts.length ? (
         <Table aria-label="Verdicts">
@@ -70,7 +105,9 @@ export function ClaimCheckView({ checkId }: { checkId: string }) {
                     <Text size="sm">{v.question}</Text>
                   </Table.Td>
                   <Table.Td>{shown(v.draft_answer)}</Table.Td>
-                  <Table.Td>{v.supported_answer === null ? '—' : shown(v.supported_answer)}</Table.Td>
+                  <Table.Td>
+                    {v.supported_answer === null ? '—' : shown(v.supported_answer)}
+                  </Table.Td>
                   <Table.Td>
                     <Badge color={v.verdict === 'pass' ? 'teal' : 'red'} variant="light">
                       {v.verdict}
@@ -79,14 +116,21 @@ export function ClaimCheckView({ checkId }: { checkId: string }) {
                       {v.reason.replaceAll('_', ' ')}
                     </Text>
                   </Table.Td>
-                  <Table.Td>{v.winner_from ? `${v.winner_from} at ${v.winner_confidence} (env ${v.winner_env_seq} of ${v.latest_env_seq})` : '—'}</Table.Td>
+                  <Table.Td>
+                    {v.winner_from
+                      ? `${v.winner_from} at ${v.winner_confidence} (env ${v.winner_env_seq} of ${v.latest_env_seq})`
+                      : '—'}
+                  </Table.Td>
                   <Table.Td>
                     {r ? (
                       <Stack gap={2}>
                         <Text size="sm">truth: {shown(r.truth)}</Text>
                         <YesNo value={r.draft_correct} yes="draft right" no="draft wrong" />
                         <Text size="xs">
-                          Brier {Object.entries(r.brier).map(([agent, score]) => `${agent} ${score}`).join(', ')}
+                          Brier{' '}
+                          {Object.entries(r.brier)
+                            .map(([agent, score]) => `${agent} ${score}`)
+                            .join(', ')}
                           {r.draft_brier !== null ? ` · draft ${r.draft_brier}` : ''}
                         </Text>
                       </Stack>
@@ -112,12 +156,27 @@ function Resolve({ check }: { check: ClaimCheckDetail }) {
   const canResolve = useCan('change_claimcheck');
   const [truth, setTruth] = useState<Record<string, string>>(() => {
     const known = check.truth ?? {};
-    return Object.fromEntries(check.claims.map((claim) => [claim.id, known[claim.id] === undefined ? '' : shown(known[claim.id])]));
+    return Object.fromEntries(
+      check.claims.map((claim) => [
+        claim.id,
+        known[claim.id] === undefined ? '' : shown(known[claim.id]),
+      ])
+    );
   });
   const resolve = useMutation({
     mutationFn: ({ key }: { key: string }) => {
-      const body = Object.fromEntries(Object.entries(truth).map(([id, text]) => [id, parseJson(text).error ? text : parseJson(text).value]));
-      return call(api.POST('/api/v2/outbox/claim-checks/{public_id}/resolve/', { params: { path: { public_id: check.id }, header: once(key) }, body: { truth: body } }));
+      const body = Object.fromEntries(
+        Object.entries(truth).map(([id, text]) => [
+          id,
+          parseJson(text).error ? text : parseJson(text).value,
+        ])
+      );
+      return call(
+        api.POST('/api/v2/outbox/claim-checks/{public_id}/resolve/', {
+          params: { path: { public_id: check.id }, header: once(key) },
+          body: { truth: body },
+        })
+      );
     },
     onSuccess: (resolved) => {
       qc.setQueryData(['claim-check', check.id], resolved);
@@ -135,7 +194,9 @@ function Resolve({ check }: { check: ClaimCheckDetail }) {
         resolve.mutate({ key: newKey() });
       }}
     >
-      <Title order={4}>{check.resolution_status === 'succeeded' ? 'Resolved' : 'Resolve against the truth'}</Title>
+      <Title order={4}>
+        {check.resolution_status === 'succeeded' ? 'Resolved' : 'Resolve against the truth'}
+      </Title>
       <Text size="sm" c="dimmed">
         Once you know what was true, the worker re-scores each claim from its own ledger.
         {check.resolved_at ? ` Last resolved ${when(check.resolved_at)}.` : ''}
@@ -156,7 +217,12 @@ function Resolve({ check }: { check: ClaimCheckDetail }) {
       {resolve.isError ? <Alert color="red">{errorText(resolve.error)}</Alert> : null}
       {busy ? <Text c="dimmed">Resolving…</Text> : null}
       <Group>
-        <Button type="submit" disabled={!canResolve || !ready || busy} loading={resolve.isPending} onClick={oneClick()}>
+        <Button
+          type="submit"
+          disabled={!canResolve || !ready || busy}
+          loading={resolve.isPending}
+          onClick={oneClick()}
+        >
           {check.resolution_status === 'succeeded' ? 'Resolve again' : 'Resolve'}
         </Button>
       </Group>

@@ -2,13 +2,32 @@
 // filtered by profile, rating, whether the business replied, the agent's
 // sentiment and its "needs a person" flag — with the reply waiting for each.
 // Opening one asks the host to go to it, so a review's panel has an address.
-import { Alert, Anchor, Badge, Checkbox, Group, Loader, MultiSelect, Select, Table, Text } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Checkbox,
+  Group,
+  Loader,
+  MultiSelect,
+  Select,
+  Table,
+  Text,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
-import { day, replyStatus, SENTIMENTS, sentimentOf, stars, starsLabel, useProfiles } from './shared';
+import {
+  day,
+  replyStatus,
+  SENTIMENTS,
+  sentimentOf,
+  stars,
+  starsLabel,
+  useProfiles,
+} from './shared';
 
 export function Reviews({ siteId }: { siteId?: number }) {
   const api = useApi();
@@ -23,7 +42,8 @@ export function Reviews({ siteId }: { siteId?: number }) {
     site: siteId,
     profile: profile ?? undefined,
     stars: ratings as ('1' | '2' | '3' | '4' | '5')[],
-    sentiment: (sentiment ?? undefined) as 'positive' | 'neutral' | 'mixed' | 'negative' | undefined,
+    sentiment: (sentiment ?? undefined) as
+      'positive' | 'neutral' | 'mixed' | 'negative' | undefined,
     gone: false,
     ...(unanswered ? { unanswered: true } : {}),
     ...(attention ? { attention: true } : {}),
@@ -63,15 +83,25 @@ export function Reviews({ siteId }: { siteId?: number }) {
           clearable
           w={160}
         />
-        <Checkbox label="Not replied to" checked={unanswered} onChange={(e) => setUnanswered(e.currentTarget.checked)} mb={8} />
-        <Checkbox label="Needs a person" checked={attention} onChange={(e) => setAttention(e.currentTarget.checked)} mb={8} />
+        <Checkbox
+          label="Not replied to"
+          checked={unanswered}
+          onChange={(e) => setUnanswered(e.currentTarget.checked)}
+          mb={8}
+        />
+        <Checkbox
+          label="Needs a person"
+          checked={attention}
+          onChange={(e) => setAttention(e.currentTarget.checked)}
+          mb={8}
+        />
       </Group>
       {reviews.isPending ? <Loader /> : null}
       {reviews.isError ? <Alert color="red">{errorText(reviews.error)}</Alert> : null}
       {reviews.isSuccess && reviews.data.results.length === 0 ? (
         <Text c="dimmed">
-          No reviews here. Connect a profile under Profiles and sync it — reviews arrive with every sync, and the platform syncs each
-          connected profile hourly.
+          No reviews here. Connect a profile under Profiles and sync it — reviews arrive with every
+          sync, and the platform syncs each connected profile hourly.
         </Text>
       ) : null}
       {reviews.isSuccess && reviews.data.results.length > 0 ? (
@@ -96,8 +126,15 @@ export function Reviews({ siteId }: { siteId?: number }) {
                     </Text>
                   </Table.Td>
                   <Table.Td>
-                    <Anchor component="button" type="button" onClick={() => go({ to: 'reputation-review', id: review.id })} ta="left">
-                      {review.comment ? review.comment.slice(0, 120) + (review.comment.length > 120 ? '…' : '') : '(a rating with no text)'}
+                    <Anchor
+                      component="button"
+                      type="button"
+                      onClick={() => go({ to: 'reputation-review', id: review.id })}
+                      ta="left"
+                    >
+                      {review.comment
+                        ? review.comment.slice(0, 120) + (review.comment.length > 120 ? '…' : '')
+                        : '(a rating with no text)'}
                     </Anchor>
                     <Text size="xs" c="dimmed">
                       {review.reviewer || 'A Google user'} · {review.profile_name}
@@ -106,7 +143,13 @@ export function Reviews({ siteId }: { siteId?: number }) {
                   </Table.Td>
                   <Table.Td>
                     <Group gap={4}>
-                      {feeling ? <Badge color={feeling.color}>{feeling.label}</Badge> : <Text size="sm" c="dimmed">not read</Text>}
+                      {feeling ? (
+                        <Badge color={feeling.color}>{feeling.label}</Badge>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          not read
+                        </Text>
+                      )}
                       {review.analysis?.needs_attention && !review.reply ? (
                         <Badge color="red" variant="light">
                           needs a person
@@ -120,7 +163,9 @@ export function Reviews({ siteId }: { siteId?: number }) {
                         replied
                       </Badge>
                     ) : review.waiting ? (
-                      <Badge color={replyStatus(review.waiting.status).color}>{replyStatus(review.waiting.status).label}</Badge>
+                      <Badge color={replyStatus(review.waiting.status).color}>
+                        {replyStatus(review.waiting.status).label}
+                      </Badge>
                     ) : (
                       <Text size="sm" c="dimmed">
                         none
@@ -138,7 +183,8 @@ export function Reviews({ siteId }: { siteId?: number }) {
       ) : null}
       {reviews.data && reviews.data.count > reviews.data.results.length ? (
         <Text size="sm" c="dimmed">
-          Showing {reviews.data.results.length} of {reviews.data.count}: narrow the filters to see the rest.
+          Showing {reviews.data.results.length} of {reviews.data.count}: narrow the filters to see
+          the rest.
         </Text>
       ) : null}
     </>

@@ -48,8 +48,8 @@ export function Newsroom({ siteId, storyId }: { siteId?: number; storyId?: strin
       </Group>
       {desks.isSuccess && all.length === 0 ? (
         <Alert color="gray" title="No desk here yet">
-          A desk is a section of a site and the people who run it; someone with the right to set up desks adds one (for parodynews:
-          manage.py seed_parody_desk).
+          A desk is a section of a site and the people who run it; someone with the right to set up
+          desks adds one (for parodynews: manage.py seed_parody_desk).
         </Alert>
       ) : null}
       <Tabs value={tab} onChange={setTab} keepMounted={false}>
@@ -88,9 +88,20 @@ export function Newsroom({ siteId, storyId }: { siteId?: number; storyId?: strin
         title="Story"
         closeButtonProps={{ 'aria-label': 'Close the story' }}
       >
-        {storyId ? <StoryPanel storyId={storyId} notice={notice?.story === storyId ? notice.text : undefined} /> : null}
+        {storyId ? (
+          <StoryPanel
+            storyId={storyId}
+            notice={notice?.story === storyId ? notice.text : undefined}
+          />
+        ) : null}
       </Drawer>
-      <Modal opened={pitching} onClose={() => setPitching(false)} title="Pitch a story" size="lg" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={pitching}
+        onClose={() => setPitching(false)}
+        title="Pitch a story"
+        size="lg"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         <PitchForm
           desks={all}
           deskId={desk}

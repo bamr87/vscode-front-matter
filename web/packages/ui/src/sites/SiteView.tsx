@@ -43,15 +43,30 @@ import { Voice, type VoiceScope } from '../voice';
 
 type Kind = 'sync' | 'export' | 'doctor';
 const ACTIONS: { kind: Kind; label: string; help: string }[] = [
-  { kind: 'sync', label: 'Sync', help: 'Read the files into the platform; a file changed by hand updates its page.' },
-  { kind: 'export', label: 'Write back', help: 'Write the pages into the files; a file changed by hand since is never overwritten.' },
-  { kind: 'doctor', label: 'Run the doctor', help: 'Check the site against the platform’s contract.' },
+  {
+    kind: 'sync',
+    label: 'Sync',
+    help: 'Read the files into the platform; a file changed by hand updates its page.',
+  },
+  {
+    kind: 'export',
+    label: 'Write back',
+    help: 'Write the pages into the files; a file changed by hand since is never overwritten.',
+  },
+  {
+    kind: 'doctor',
+    label: 'Run the doctor',
+    help: 'Check the site against the platform’s contract.',
+  },
 ];
 
 export function SiteView({ siteId }: { siteId: number }) {
   const api = useApi();
   const path = { params: { path: { id: siteId } } };
-  const site = useQuery({ queryKey: ['site', siteId], queryFn: () => call(api.GET('/api/v2/sites/{id}/', path)) });
+  const site = useQuery({
+    queryKey: ['site', siteId],
+    queryFn: () => call(api.GET('/api/v2/sites/{id}/', path)),
+  });
   const [watching, setWatching] = useState<string | null>(null);
   // The Voice tab's page and channel, held here so they survive a change of tab.
   const [voiceScope, setVoiceScope] = useState<VoiceScope>({ page: null, channel: null });
@@ -112,8 +127,12 @@ function Actions({ site, onStarted }: { site: SiteDetail; onStarted: (id: string
   const start = useMutation({
     mutationFn: ({ kind, key }: { kind: Kind; key: string }) => {
       const params = { params: { path: { id: site.id } }, headers: once(key) };
-      if (kind === 'sync') return call(api.POST('/api/v2/sites/{id}/sync/', { ...params, body: { force: false } }));
-      if (kind === 'export') return call(api.POST('/api/v2/sites/{id}/export/', { ...params, body: { include_drafts: drafts } }));
+      if (kind === 'sync')
+        return call(api.POST('/api/v2/sites/{id}/sync/', { ...params, body: { force: false } }));
+      if (kind === 'export')
+        return call(
+          api.POST('/api/v2/sites/{id}/export/', { ...params, body: { include_drafts: drafts } })
+        );
       return call(api.POST('/api/v2/sites/{id}/doctor/', params));
     },
     onSuccess: (accepted) => {
@@ -136,7 +155,11 @@ function Actions({ site, onStarted }: { site: SiteDetail; onStarted: (id: string
             {action.label}
           </Button>
         ))}
-        <Switch label="Write back drafts too" checked={drafts} onChange={(e) => setDrafts(e.currentTarget.checked)} />
+        <Switch
+          label="Write back drafts too"
+          checked={drafts}
+          onChange={(e) => setDrafts(e.currentTarget.checked)}
+        />
       </Group>
       {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
     </Stack>
@@ -147,7 +170,10 @@ function Actions({ site, onStarted }: { site: SiteDetail; onStarted: (id: string
 function useDirectivesPulled(siteId: number) {
   const api = useApi();
   const query = { site: siteId, directive: true, page_size: 1 };
-  return useQuery({ queryKey: ['ai', 'briefs', query], queryFn: () => call(api.GET('/api/v2/ai/briefs/', { params: { query } })) });
+  return useQuery({
+    queryKey: ['ai', 'briefs', query],
+    queryFn: () => call(api.GET('/api/v2/ai/briefs/', { params: { query } })),
+  });
 }
 
 function Overview({ site }: { site: SiteDetail }) {
@@ -155,13 +181,25 @@ function Overview({ site }: { site: SiteDetail }) {
   return (
     <Stack>
       <SimpleGrid cols={{ base: 2, md: 5 }}>
-        <Fact label="Pages" value={`${site.pages.total} (${site.pages.live} live, ${site.pages.drafts} draft)`} />
+        <Fact
+          label="Pages"
+          value={`${site.pages.total} (${site.pages.live} live, ${site.pages.drafts} draft)`}
+        />
         <Fact label="Files the platform tracks" value={String(site.files)} />
         <Fact label="Last sync" value={when(site.managed?.last_synced_at)} />
         <Fact label="Last write-back" value={when(site.managed?.last_exported_at)} />
-        <Fact label="Directives pulled into briefs" value={pulled.data ? String(pulled.data.count) : '—'} />
+        <Fact
+          label="Directives pulled into briefs"
+          value={pulled.data ? String(pulled.data.count) : '—'}
+        />
       </SimpleGrid>
-      {site.managed ? <RegistryForm site={site} /> : <Alert color="gray">The platform does not manage this site: register its checkout in Sites.</Alert>}
+      {site.managed ? (
+        <RegistryForm site={site} />
+      ) : (
+        <Alert color="gray">
+          The platform does not manage this site: register its checkout in Sites.
+        </Alert>
+      )}
     </Stack>
   );
 }
@@ -195,7 +233,7 @@ function RegistryForm({ site }: { site: SiteDetail }) {
         api.PATCH('/api/v2/sites/{id}/', {
           params: { path: { id: site.id } },
           body: { ...form, server: form.server as 'github-pages' | 'jekyll-4' | '' },
-        }),
+        })
       ),
     onSuccess: (saved) => qc.setQueryData(['site', site.id], saved),
   });
@@ -286,19 +324,32 @@ function SettingsForm({ siteId, editable }: { siteId: number; editable: boolean 
   const api = useApi();
   const settings = useQuery({
     queryKey: ['site-settings', siteId],
-    queryFn: () => call(api.GET('/api/v2/sites/{id}/settings/', { params: { path: { id: siteId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/sites/{id}/settings/', { params: { path: { id: siteId } } })),
   });
   if (settings.isPending) return <Loader />;
   if (settings.isError) return <Alert color="red">{errorText(settings.error)}</Alert>;
   return <SettingsFields siteId={siteId} initial={settings.data} editable={editable} />;
 }
 
-function SettingsFields({ siteId, initial, editable }: { siteId: number; initial: SiteSettings; editable: boolean }) {
+function SettingsFields({
+  siteId,
+  initial,
+  editable,
+}: {
+  siteId: number;
+  initial: SiteSettings;
+  editable: boolean;
+}) {
   const api = useApi();
   const qc = useQueryClient();
   const [form, setForm] = useState(initial);
-  const [tokens, setTokens] = useState(Object.entries(initial.design_tokens ?? {}).map(([name, value]) => ({ name, value })));
-  const [bans, setBans] = useState<[string, string][]>((initial.banned_patterns ?? []).map((ban) => [ban.name, ban.pattern]));
+  const [tokens, setTokens] = useState(
+    Object.entries(initial.design_tokens ?? {}).map(([name, value]) => ({ name, value }))
+  );
+  const [bans, setBans] = useState<[string, string][]>(
+    (initial.banned_patterns ?? []).map((ban) => [ban.name, ban.pattern])
+  );
   const save = useMutation({
     mutationFn: () =>
       call(
@@ -306,10 +357,14 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
           params: { path: { id: siteId } },
           body: {
             ...form,
-            design_tokens: Object.fromEntries(tokens.filter((t) => t.name.trim()).map((t) => [t.name.trim(), t.value])),
-            banned_patterns: bans.filter(([name, pattern]) => name.trim() || pattern.trim()).map(([name, pattern]) => ({ name: name.trim(), pattern })),
+            design_tokens: Object.fromEntries(
+              tokens.filter((t) => t.name.trim()).map((t) => [t.name.trim(), t.value])
+            ),
+            banned_patterns: bans
+              .filter(([name, pattern]) => name.trim() || pattern.trim())
+              .map(([name, pattern]) => ({ name: name.trim(), pattern })),
           },
-        }),
+        })
       ),
     onSuccess: (saved) => qc.setQueryData(['site-settings', siteId], saved),
   });
@@ -333,9 +388,19 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
           <Stack gap="xs">
             <Title order={5}>SEO defaults</Title>
             {text('seo_title_suffix', 'Title suffix', 'Appended to every page title')}
-            <Textarea label="Description" disabled={!editable} value={form.seo_description ?? ''} onChange={(e) => set({ seo_description: e.currentTarget.value })} />
+            <Textarea
+              label="Description"
+              disabled={!editable}
+              value={form.seo_description ?? ''}
+              onChange={(e) => set({ seo_description: e.currentTarget.value })}
+            />
             {text('seo_image', 'Social image', 'For a page without its own')}
-            <Switch label="Ask search engines not to index it" disabled={!editable} checked={Boolean(form.noindex)} onChange={(e) => set({ noindex: e.currentTarget.checked })} />
+            <Switch
+              label="Ask search engines not to index it"
+              disabled={!editable}
+              checked={Boolean(form.noindex)}
+              onChange={(e) => set({ noindex: e.currentTarget.checked })}
+            />
           </Stack>
         </Card>
         <Card withBorder>
@@ -356,11 +421,37 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
         <Card withBorder>
           <Stack gap="xs">
             <Title order={5}>Voice and design</Title>
-            <Textarea label="Brand voice" description="How the site writes; agents that call brand.rules read it — the Voice tab shows who reads what" autosize minRows={3} disabled={!editable} value={form.brand_voice ?? ''} onChange={(e) => set({ brand_voice: e.currentTarget.value })} />
+            <Textarea
+              label="Brand voice"
+              description="How the site writes; agents that call brand.rules read it — the Voice tab shows who reads what"
+              autosize
+              minRows={3}
+              disabled={!editable}
+              value={form.brand_voice ?? ''}
+              onChange={(e) => set({ brand_voice: e.currentTarget.value })}
+            />
             {text('skin', 'Skin')}
-            <Pairs label="Design tokens" left="Token" right="Value" rows={tokens.map((t) => [t.name, t.value])} editable={editable} onChange={(rows) => setTokens(rows.map(([name, value]) => ({ name, value })))} />
-            <Pairs label="Banned phrases (the brand guard refuses them on this site's pages, as regular expressions, any case)" left="Phrase" right="Pattern" rows={bans} editable={editable} onChange={setBans} />
-            {fieldError(save.error, 'banned_patterns') ? <Text size="sm" c="red">{fieldError(save.error, 'banned_patterns')}</Text> : null}
+            <Pairs
+              label="Design tokens"
+              left="Token"
+              right="Value"
+              rows={tokens.map((t) => [t.name, t.value])}
+              editable={editable}
+              onChange={(rows) => setTokens(rows.map(([name, value]) => ({ name, value })))}
+            />
+            <Pairs
+              label="Banned phrases (the brand guard refuses them on this site's pages, as regular expressions, any case)"
+              left="Phrase"
+              right="Pattern"
+              rows={bans}
+              editable={editable}
+              onChange={setBans}
+            />
+            {fieldError(save.error, 'banned_patterns') ? (
+              <Text size="sm" c="red">
+                {fieldError(save.error, 'banned_patterns')}
+              </Text>
+            ) : null}
             <Switch
               label="Built-in bans on its books' chapters"
               description="Off for fiction that needs the marketing words they ban, in every book here; the banned phrases above still hold"
@@ -373,8 +464,19 @@ function SettingsFields({ siteId, initial, editable }: { siteId: number; initial
         <Card withBorder>
           <Stack gap="xs">
             <Title order={5}>Navigation</Title>
-            <Pairs label="Main menu" left="Label" right="Link" rows={nav.map((n) => [n.label, n.url])} editable={editable} onChange={(rows) => setNav(rows.map(([label, url]) => ({ label, url })))} />
-            {fieldError(save.error, 'navigation') ? <Text size="sm" c="red">{fieldError(save.error, 'navigation')}</Text> : null}
+            <Pairs
+              label="Main menu"
+              left="Label"
+              right="Link"
+              rows={nav.map((n) => [n.label, n.url])}
+              editable={editable}
+              onChange={(rows) => setNav(rows.map(([label, url]) => ({ label, url })))}
+            />
+            {fieldError(save.error, 'navigation') ? (
+              <Text size="sm" c="red">
+                {fieldError(save.error, 'navigation')}
+              </Text>
+            ) : null}
           </Stack>
         </Card>
       </SimpleGrid>
@@ -407,7 +509,8 @@ function Pairs({
   editable: boolean;
   onChange: (rows: [string, string][]) => void;
 }) {
-  const put = (at: number, row: [string, string]) => onChange(rows.map((r, i) => (i === at ? row : r)));
+  const put = (at: number, row: [string, string]) =>
+    onChange(rows.map((r, i) => (i === at ? row : r)));
   return (
     <Stack gap={4}>
       <Text size="sm" fw={500}>
@@ -415,10 +518,26 @@ function Pairs({
       </Text>
       {rows.map(([a, b], at) => (
         <Group key={at} gap="xs" grow>
-          <TextInput aria-label={`${left} ${at + 1}`} disabled={!editable} value={a} onChange={(e) => put(at, [e.currentTarget.value, b])} />
-          <TextInput aria-label={`${right} ${at + 1}`} disabled={!editable} value={b} onChange={(e) => put(at, [a, e.currentTarget.value])} />
+          <TextInput
+            aria-label={`${left} ${at + 1}`}
+            disabled={!editable}
+            value={a}
+            onChange={(e) => put(at, [e.currentTarget.value, b])}
+          />
+          <TextInput
+            aria-label={`${right} ${at + 1}`}
+            disabled={!editable}
+            value={b}
+            onChange={(e) => put(at, [a, e.currentTarget.value])}
+          />
           {editable ? (
-            <Button variant="subtle" color="red" size="xs" style={{ flexGrow: 0 }} onClick={() => onChange(rows.filter((_, i) => i !== at))}>
+            <Button
+              variant="subtle"
+              color="red"
+              size="xs"
+              style={{ flexGrow: 0 }}
+              onClick={() => onChange(rows.filter((_, i) => i !== at))}
+            >
               Remove
             </Button>
           ) : null}
@@ -441,10 +560,14 @@ function Findings({ siteId }: { siteId: number }) {
   const api = useApi();
   const [severity, setSeverity] = useState('all');
   const [check, setCheck] = useState<string | null>(null);
-  const query = { ...(severity !== 'all' ? { severity: severity as 'error' | 'warning' } : {}), ...(check ? { check } : {}) };
+  const query = {
+    ...(severity !== 'all' ? { severity: severity as 'error' | 'warning' } : {}),
+    ...(check ? { check } : {}),
+  };
   const findings = useQuery({
     queryKey: ['site-findings', siteId, severity, check],
-    queryFn: () => call(api.GET('/api/v2/sites/{id}/findings/', { params: { path: { id: siteId }, query } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/sites/{id}/findings/', { params: { path: { id: siteId }, query } })),
   });
   return (
     <Stack>
@@ -459,11 +582,20 @@ function Findings({ siteId }: { siteId: number }) {
             { value: 'warning', label: 'Warnings' },
           ]}
         />
-        <Select aria-label="Check" placeholder="Every check" data={CHECKS} value={check} onChange={setCheck} clearable />
+        <Select
+          aria-label="Check"
+          placeholder="Every check"
+          data={CHECKS}
+          value={check}
+          onChange={setCheck}
+          clearable
+        />
       </Group>
       {findings.isPending ? <Loader /> : null}
       {findings.isError ? <Alert color="red">{errorText(findings.error)}</Alert> : null}
-      {findings.data?.length === 0 ? <Text c="dimmed">Nothing found — or the doctor has not run yet.</Text> : null}
+      {findings.data?.length === 0 ? (
+        <Text c="dimmed">Nothing found — or the doctor has not run yet.</Text>
+      ) : null}
       {findings.data?.length ? (
         <Table verticalSpacing="xs">
           <Table.Thead>
@@ -516,7 +648,13 @@ function Jobs({ site, onOpen }: { site: SiteDetail; onOpen: (id: string) => void
               <Anchor component="button" type="button" onClick={() => onOpen(job.id)}>
                 {job.kind}
               </Anchor>{' '}
-              <Anchor component="button" type="button" size="xs" c="dimmed" onClick={() => go({ to: 'job', id: job.id })}>
+              <Anchor
+                component="button"
+                type="button"
+                size="xs"
+                c="dimmed"
+                onClick={() => go({ to: 'job', id: job.id })}
+              >
                 (open)
               </Anchor>
             </Table.Td>

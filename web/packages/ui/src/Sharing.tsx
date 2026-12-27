@@ -16,10 +16,17 @@ export interface Shared {
   site: number | null;
 }
 
-export const WHO: Record<Visibility, string> = { private: 'Only me', site: 'Editors of a site', shared: 'Everyone signed in' };
+export const WHO: Record<Visibility, string> = {
+  private: 'Only me',
+  site: 'Editors of a site',
+  shared: 'Everyone signed in',
+};
 
 /** A row's sharing as the form edits it; a new row (`siteId` given) starts in the studio's site, private. */
-export const sharedOf = (row: { visibility?: Visibility; site?: number | null }, siteId?: number): Shared => ({
+export const sharedOf = (
+  row: { visibility?: Visibility; site?: number | null },
+  siteId?: number
+): Shared => ({
   visibility: row.visibility ?? 'private',
   site: row.site ?? siteId ?? null,
 });
@@ -34,11 +41,26 @@ export function Sharing({ value, onChange, size }: SharingProps) {
   const api = useApi();
   const sites = useQuery({ queryKey: ['sites'], queryFn: () => call(api.GET('/api/v2/sites/')) });
   const mine = sites.data ?? [];
-  const who = (Object.keys(WHO) as Visibility[]).map((v) => ({ value: v, label: WHO[v], disabled: v === 'site' && !mine.length }));
-  const pick = (visibility: Visibility) => onChange({ visibility, site: visibility === 'site' ? (value.site ?? mine[0]?.id ?? null) : value.site });
+  const who = (Object.keys(WHO) as Visibility[]).map((v) => ({
+    value: v,
+    label: WHO[v],
+    disabled: v === 'site' && !mine.length,
+  }));
+  const pick = (visibility: Visibility) =>
+    onChange({
+      visibility,
+      site: visibility === 'site' ? (value.site ?? mine[0]?.id ?? null) : value.site,
+    });
   return (
     <Stack gap="xs">
-      <Select size={size} label="Who sees it" data={who} value={value.visibility} allowDeselect={false} onChange={(v) => pick((v ?? 'private') as Visibility)} />
+      <Select
+        size={size}
+        label="Who sees it"
+        data={who}
+        value={value.visibility}
+        allowDeselect={false}
+        onChange={(v) => pick((v ?? 'private') as Visibility)}
+      />
       {value.visibility === 'site' ? (
         <Select
           size={size}
@@ -83,8 +105,19 @@ export function ListForm({ initial, siteId, action, pending, error, onSubmit }: 
         onSubmit({ name: name.trim(), description, ...shared });
       }}
     >
-      <TextInput size="xs" label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
-      <Textarea size="xs" label="Description" autosize value={description} onChange={(e) => setDescription(e.currentTarget.value)} />
+      <TextInput
+        size="xs"
+        label="Name"
+        value={name}
+        onChange={(e) => setName(e.currentTarget.value)}
+      />
+      <Textarea
+        size="xs"
+        label="Description"
+        autosize
+        value={description}
+        onChange={(e) => setDescription(e.currentTarget.value)}
+      />
       <Sharing size="xs" value={shared} onChange={setShared} />
       {error ? <Alert color="red">{errorText(error)}</Alert> : null}
       <Button size="xs" type="submit" disabled={!name.trim()} loading={pending}>

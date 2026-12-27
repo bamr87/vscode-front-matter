@@ -16,7 +16,18 @@
 // A saved block carries its id in the page (`data-block-id`) and each field of
 // a structured block its name (`data-field`), so the editor's AI panel knows
 // which block — and which field — a selection is in.
-import { ActionIcon, Badge, Button, Group, NumberInput, Paper, Select, Stack, Textarea, TextInput } from '@mantine/core';
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Group,
+  NumberInput,
+  Paper,
+  Select,
+  Stack,
+  Textarea,
+  TextInput,
+} from '@mantine/core';
 import type { Block } from '@zer0/api';
 
 import { RichText } from './RichText';
@@ -30,8 +41,24 @@ const NEW_BLOCKS: Record<string, Block['value']> = {
   code: { language: '', code: '' },
   quote: { text: '', attribution: '' },
   callout: { kind: 'note', fold: '', title: '', body: '' },
-  table: { data: [['', ''], ['', '']], first_row_is_table_header: true, first_col_is_header: false, table_caption: '', table_header_choice: 'row' },
-  typed_table: { columns: [{ type: 'text', heading: '' }, { type: 'number', heading: '' }], rows: [{ values: ['', ''] }], caption: '' },
+  table: {
+    data: [
+      ['', ''],
+      ['', ''],
+    ],
+    first_row_is_table_header: true,
+    first_col_is_header: false,
+    table_caption: '',
+    table_header_choice: 'row',
+  },
+  typed_table: {
+    columns: [
+      { type: 'text', heading: '' },
+      { type: 'number', heading: '' },
+    ],
+    rows: [{ values: ['', ''] }],
+    caption: '',
+  },
   embed: '',
   document: { title: '', href: '', document: null },
   raw_html: '',
@@ -45,7 +72,8 @@ const FOLDS = [
   { value: '+', label: 'Foldable, open' },
   { value: '-', label: 'Foldable, closed' },
 ];
-const isRecord = (value: unknown): value is Value => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Value =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const clientKeys = new WeakMap<Block, string>();
 let made = 0;
@@ -76,11 +104,22 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
   return (
     <Stack>
       {blocks.map((block, i) => (
-        <Paper key={keyOf(block)} p="sm" aria-label={`Block ${i + 1}: ${block.type}`} component="section" data-block-id={block.id}>
+        <Paper
+          key={keyOf(block)}
+          p="sm"
+          aria-label={`Block ${i + 1}: ${block.type}`}
+          component="section"
+          data-block-id={block.id}
+        >
           <Group justify="space-between" mb="xs">
             <Badge variant="outline">{block.type}</Badge>
             <Group gap={4}>
-              <ActionIcon variant="subtle" aria-label="Move up" disabled={disabled || i === 0} onClick={() => move(i, -1)}>
+              <ActionIcon
+                variant="subtle"
+                aria-label="Move up"
+                disabled={disabled || i === 0}
+                onClick={() => move(i, -1)}
+              >
                 ↑
               </ActionIcon>
               <ActionIcon
@@ -102,7 +141,11 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
               </ActionIcon>
             </Group>
           </Group>
-          <BlockFields block={block} disabled={disabled} onChange={(value) => set(i, block, value)} />
+          <BlockFields
+            block={block}
+            disabled={disabled}
+            onChange={(value) => set(i, block, value)}
+          />
         </Paper>
       ))}
       <Group gap="xs">
@@ -122,7 +165,15 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
   );
 }
 
-function BlockFields({ block, onChange, disabled }: { block: Block; onChange: (value: unknown) => void; disabled?: boolean }) {
+function BlockFields({
+  block,
+  onChange,
+  disabled,
+}: {
+  block: Block;
+  onChange: (value: unknown) => void;
+  disabled?: boolean;
+}) {
   if (block.type === 'markdown' || block.type === 'paragraph') {
     return (
       <RichText
@@ -183,13 +234,38 @@ function BlockFields({ block, onChange, disabled }: { block: Block; onChange: (v
           );
         }
         if (typeof field === 'number' || field === null) {
-          return <NumberInput key={key} label={key} value={field ?? ''} disabled={disabled} data-field={key} onChange={(next) => put(key, next === '' ? null : Number(next))} />;
+          return (
+            <NumberInput
+              key={key}
+              label={key}
+              value={field ?? ''}
+              disabled={disabled}
+              data-field={key}
+              onChange={(next) => put(key, next === '' ? null : Number(next))}
+            />
+          );
         }
         const text = String(field ?? '');
         return LONG.has(key) ? (
-          <Textarea key={key} label={key} autosize ff={key === 'code' ? 'monospace' : undefined} value={text} disabled={disabled} data-field={key} onChange={(e) => put(key, e.currentTarget.value)} />
+          <Textarea
+            key={key}
+            label={key}
+            autosize
+            ff={key === 'code' ? 'monospace' : undefined}
+            value={text}
+            disabled={disabled}
+            data-field={key}
+            onChange={(e) => put(key, e.currentTarget.value)}
+          />
         ) : (
-          <TextInput key={key} label={key} value={text} disabled={disabled} data-field={key} onChange={(e) => put(key, e.currentTarget.value)} />
+          <TextInput
+            key={key}
+            label={key}
+            value={text}
+            disabled={disabled}
+            data-field={key}
+            onChange={(e) => put(key, e.currentTarget.value)}
+          />
         );
       })}
     </Stack>

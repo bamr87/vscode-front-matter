@@ -128,7 +128,11 @@ export const HOME: { readonly [To in Destination['to']]: WorkspaceId } = {
  * route there). The section follows the destination the host hands the
  * workspace — each `go` is a new destination — and a tab switches it in place.
  */
-function useSection<T extends string>(at: Destination | undefined, sectionOf: (to: Destination) => T | undefined, first: T) {
+function useSection<T extends string>(
+  at: Destination | undefined,
+  sectionOf: (to: Destination) => T | undefined,
+  first: T
+) {
   const [section, setSection] = useState<T>((at && sectionOf(at)) ?? first);
   const [seen, setSeen] = useState(at);
   if (at !== seen) {
@@ -190,9 +194,20 @@ function Create({ siteId, at }: WorkspaceProps) {
   const [section, setSection] = useSection(at, createSection, 'page');
   const brief = at?.to === 'brief' && section === 'briefs' ? at : undefined;
   return (
-    <Sections label="What to create" sections={CREATE_SECTIONS} value={section} onChange={setSection}>
+    <Sections
+      label="What to create"
+      sections={CREATE_SECTIONS}
+      value={section}
+      onChange={setSection}
+    >
       {section === 'page' ? <CreatePage siteId={siteId} /> : null}
-      {section === 'briefs' ? brief ? <BriefWorkspace key={brief.id ?? 'new'} id={brief.id} siteId={siteId} /> : <BriefList siteId={siteId} /> : null}
+      {section === 'briefs' ? (
+        brief ? (
+          <BriefWorkspace key={brief.id ?? 'new'} id={brief.id} siteId={siteId} />
+        ) : (
+          <BriefList siteId={siteId} />
+        )
+      ) : null}
       {section === 'conversations' ? <ConversationList siteId={siteId} /> : null}
     </Sections>
   );
@@ -221,7 +236,8 @@ const AI_ROWS: Partial<Record<Destination['to'], AiSection>> = {
   conversation: 'conversations',
   automation: 'automations',
 };
-const aiSection = (to: Destination): AiSection | undefined => (to.to === 'ai' ? (to.section ?? 'runs') : AI_ROWS[to.to]);
+const aiSection = (to: Destination): AiSection | undefined =>
+  to.to === 'ai' ? (to.section ?? 'runs') : AI_ROWS[to.to];
 
 /** The AI area (G8): agent runs, assistants, pipelines, output schemas, conversations, providers, models and automations (G16), a row of each opened in its section. */
 function Ai({ siteId, at }: WorkspaceProps) {
@@ -302,7 +318,11 @@ function ReputationWorkspace({ siteId, at }: WorkspaceProps) {
 
 /** The person's account (G3): with no browser session (the extension), its API tokens; the rest is the studio's. */
 function AccountView({ at }: WorkspaceProps) {
-  const [section, setSection] = useSection(at, (to) => (to.to === 'account' ? (to.section ?? 'security') : undefined), 'security');
+  const [section, setSection] = useSection(
+    at,
+    (to) => (to.to === 'account' ? (to.section ?? 'security') : undefined),
+    'security'
+  );
   return <AccountWorkspace section={section} onSection={setSection} />;
 }
 
@@ -310,8 +330,20 @@ const showing = (id: WorkspaceId) => (to: Destination) => HOME[to.to] === id;
 
 /** In the studio's navigation order (web/studio/src/areas.ts), less the areas a later milestone builds; then the account (the studio's person menu). */
 export const WORKSPACES: readonly Workspace[] = [
-  { id: 'home', label: 'Home', summary: 'What needs attention.', shows: showing('home'), View: ({ siteId }) => <Overview siteId={siteId} /> },
-  { id: 'write', label: 'Write', summary: 'Pages across your sites, the editor, revisions.', shows: showing('write'), View: Write },
+  {
+    id: 'home',
+    label: 'Home',
+    summary: 'What needs attention.',
+    shows: showing('home'),
+    View: ({ siteId }) => <Overview siteId={siteId} />,
+  },
+  {
+    id: 'write',
+    label: 'Write',
+    summary: 'Pages across your sites, the editor, revisions.',
+    shows: showing('write'),
+    View: Write,
+  },
   {
     id: 'create',
     label: 'Create',
@@ -336,9 +368,12 @@ export const WORKSPACES: readonly Workspace[] = [
   {
     id: 'newsroom',
     label: 'Newsroom',
-    summary: 'Desks, the story budget, the calendar, assignments, fronts, corrections, newsletters.',
+    summary:
+      'Desks, the story budget, the calendar, assignments, fronts, corrections, newsletters.',
     shows: showing('newsroom'),
-    View: ({ siteId, at }) => <Newsroom siteId={siteId} storyId={at?.to === 'story' ? at.id : undefined} />,
+    View: ({ siteId, at }) => (
+      <Newsroom siteId={siteId} storyId={at?.to === 'story' ? at.id : undefined} />
+    ),
   },
   {
     id: 'books',
@@ -357,21 +392,24 @@ export const WORKSPACES: readonly Workspace[] = [
   {
     id: 'ai',
     label: 'AI',
-    summary: 'Agent runs, assistants, pipelines, output schemas, conversations, providers and models.',
+    summary:
+      'Agent runs, assistants, pipelines, output schemas, conversations, providers and models.',
     shows: showing('ai'),
     View: Ai,
   },
   {
     id: 'outbox',
     label: 'Outbox',
-    summary: 'The belt of handoffs between pipeline stations, arena trials, the claim desk and its calibration.',
+    summary:
+      'The belt of handoffs between pipeline stations, arena trials, the claim desk and its calibration.',
     shows: showing('outbox'),
     View: Outbox,
   },
   {
     id: 'sites',
     label: 'Sites',
-    summary: 'The site registry and settings, sync, write-back and the doctor, their jobs, and the content outlets’ switches.',
+    summary:
+      'The site registry and settings, sync, write-back and the doctor, their jobs, and the content outlets’ switches.',
     shows: showing('sites'),
     View: Sites,
   },
@@ -385,7 +423,8 @@ export const WORKSPACES: readonly Workspace[] = [
   {
     id: 'reputation',
     label: 'Reputation',
-    summary: 'Google reviews and the replies drafted to them, what the reviews say, the business profile.',
+    summary:
+      'Google reviews and the replies drafted to them, what the reviews say, the business profile.',
     shows: showing('reputation'),
     View: ReputationWorkspace,
   },

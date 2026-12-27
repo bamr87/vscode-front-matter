@@ -26,7 +26,10 @@ const COLOR: Record<AutomationRunStatus, string> = {
 const OUTCOME_COLOR = { succeeded: 'green', failed: 'red', not_run: 'gray' } as const;
 
 /** The cursor in a next-page link, if there is one. */
-const cursorOf = (next: string | null | undefined) => (next ? (new URL(next, 'http://studio.invalid').searchParams.get('cursor') ?? undefined) : undefined);
+const cursorOf = (next: string | null | undefined) =>
+  next
+    ? (new URL(next, 'http://studio.invalid').searchParams.get('cursor') ?? undefined)
+    : undefined;
 
 export function useAutomationRuns(automation: string) {
   const api = useApi();
@@ -34,26 +37,46 @@ export function useAutomationRuns(automation: string) {
     queryKey: ['automations', 'runs', automation],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      call(api.GET('/api/v2/automations/runs/', { params: { query: { automation, page_size: 20, ...(pageParam ? { cursor: pageParam } : {}) } } })),
+      call(
+        api.GET('/api/v2/automations/runs/', {
+          params: {
+            query: { automation, page_size: 20, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        })
+      ),
     getNextPageParam: (last) => cursorOf(last.next),
   });
 }
 
-export function AutomationRuns({ automation, owner }: { automation: string; owner?: string | null }) {
+export function AutomationRuns({
+  automation,
+  owner,
+}: {
+  automation: string;
+  owner?: string | null;
+}) {
   const runs = useAutomationRuns(automation);
   if (runs.isPending) return <Loader aria-label="Loading the runs" />;
   if (runs.isError) return <Alert color="red">{errorText(runs.error)}</Alert>;
   const shown = runs.data.pages.flatMap((page) => page.results);
   if (shown.length === 0 && owner !== undefined) {
-    return <Text c="dimmed">Its runs are {owner ?? 'its owner'}’s to see: what it hears and does, it hears and does as them.</Text>;
+    return (
+      <Text c="dimmed">
+        Its runs are {owner ?? 'its owner'}’s to see: what it hears and does, it hears and does as
+        them.
+      </Text>
+    );
   }
-  if (shown.length === 0) return <Text c="dimmed">No runs yet: enable it, or test it with a sample payload.</Text>;
+  if (shown.length === 0)
+    return <Text c="dimmed">No runs yet: enable it, or test it with a sample payload.</Text>;
   return (
     <Stack gap="xs">
       <Accordion variant="separated" aria-label="Runs">
         {shown.map((run) => (
           <Accordion.Item key={run.id} value={run.id}>
-            <Accordion.Control aria-label={`Run of ${new Date(run.created_at).toLocaleString()}: ${run.status}`}>
+            <Accordion.Control
+              aria-label={`Run of ${new Date(run.created_at).toLocaleString()}: ${run.status}`}
+            >
               <Group gap="xs">
                 <Badge color={COLOR[run.status]}>{run.status}</Badge>
                 <Text size="sm">{run.trigger}</Text>
@@ -74,7 +97,11 @@ export function AutomationRuns({ automation, owner }: { automation: string; owne
         ))}
       </Accordion>
       {runs.hasNextPage ? (
-        <Button variant="default" loading={runs.isFetchingNextPage} onClick={() => void runs.fetchNextPage()}>
+        <Button
+          variant="default"
+          loading={runs.isFetchingNextPage}
+          onClick={() => void runs.fetchNextPage()}
+        >
           Earlier runs
         </Button>
       ) : null}
@@ -83,14 +110,25 @@ export function AutomationRuns({ automation, owner }: { automation: string; owne
 }
 
 function RunDetail({ run }: { run: AutomationRun }) {
-  const verdict = run.matched === null ? 'The condition was not evaluated.' : run.matched ? 'The condition matched.' : 'The condition did not match.';
+  const verdict =
+    run.matched === null
+      ? 'The condition was not evaluated.'
+      : run.matched
+        ? 'The condition matched.'
+        : 'The condition did not match.';
   return (
     <Stack gap="xs">
       <Text size="sm">{verdict}</Text>
       {run.outcomes.length ? (
         <Stack component="ol" gap="xs" p={0} m={0} aria-label="Outcomes">
           {run.outcomes.map((outcome) => (
-            <Stack component="li" key={outcome.index} gap={4} style={{ listStyle: 'none' }} aria-label={`Action ${outcome.index + 1}`}>
+            <Stack
+              component="li"
+              key={outcome.index}
+              gap={4}
+              style={{ listStyle: 'none' }}
+              aria-label={`Action ${outcome.index + 1}`}
+            >
               <Group gap="xs">
                 <Text fw={600}>{outcome.index + 1}.</Text>
                 <Text>{outcome.kind}</Text>
@@ -104,8 +142,17 @@ function RunDetail({ run }: { run: AutomationRun }) {
                 ) : null}
                 <Made result={outcome.result} />
               </Group>
-              {outcome.error ? <Text size="sm" c="red">{outcome.error}</Text> : null}
-              {outcome.input ? <JsonView value={outcome.input} label={`What action ${outcome.index + 1} was asked`} /> : null}
+              {outcome.error ? (
+                <Text size="sm" c="red">
+                  {outcome.error}
+                </Text>
+              ) : null}
+              {outcome.input ? (
+                <JsonView
+                  value={outcome.input}
+                  label={`What action ${outcome.index + 1} was asked`}
+                />
+              ) : null}
             </Stack>
           ))}
         </Stack>
@@ -132,8 +179,23 @@ function Made({ result }: { result: AutomationRun['outcomes'][number]['result'] 
   if (run) links.push(link(`Run ${shortId(run)}`, () => go({ to: 'run', id: run })));
   if (brief) links.push(link('The brief', () => go({ to: 'brief', id: brief })));
   if (idea) links.push(link('The idea', () => go({ to: 'ideas' })));
-  if (story) links.push(link(`The story${result.status ? ` (${result.status})` : ''}`, () => go({ to: 'story', id: story })));
-  if (result.http_status !== undefined) links.push(<Text key="http" size="sm">HTTP {result.http_status}</Text>);
-  if (result.to) links.push(<Text key="to" size="sm">to {result.to.join(', ')}</Text>);
+  if (story)
+    links.push(
+      link(`The story${result.status ? ` (${result.status})` : ''}`, () =>
+        go({ to: 'story', id: story })
+      )
+    );
+  if (result.http_status !== undefined)
+    links.push(
+      <Text key="http" size="sm">
+        HTTP {result.http_status}
+      </Text>
+    );
+  if (result.to)
+    links.push(
+      <Text key="to" size="sm">
+        to {result.to.join(', ')}
+      </Text>
+    );
   return <>{links}</>;
 }

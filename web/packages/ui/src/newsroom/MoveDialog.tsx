@@ -5,7 +5,17 @@
 // second click that says so: publication cannot be taken back from readers,
 // feeds and newsletters. The platform decides; a refusal is shown here, and
 // nothing moves until it agrees.
-import { Alert, Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { Story, StoryStatus } from '@zer0/api';
 import { useState } from 'react';
@@ -19,12 +29,22 @@ const PROMPT = {
   assignee: 'Who writes it?',
   comment: 'What needs changing? The reporter sees this.',
   when: 'When does it go live? Not before its embargo.',
-  reason: 'Breaking news skips the copy desk and goes live now. Say why — it is kept with the story.',
+  reason:
+    'Breaking news skips the copy desk and goes live now. Say why — it is kept with the story.',
   note: 'The note readers see on the story. It publishes nothing else: a fix to the page goes live from the editor.',
-  confirm: 'It goes live now: readers, feeds and newsletters see it at once, and it cannot be taken back from them.',
+  confirm:
+    'It goes live now: readers, feeds and newsletters see it at once, and it cannot be taken back from them.',
 };
 
-export function MoveDialog({ story, to, onClose }: { story: Story; to: StoryStatus | null; onClose: () => void }) {
+export function MoveDialog({
+  story,
+  to,
+  onClose,
+}: {
+  story: Story;
+  to: StoryStatus | null;
+  onClose: () => void;
+}) {
   const need = to ? needOf(story.status, to) : null;
   return (
     <Modal
@@ -38,13 +58,28 @@ export function MoveDialog({ story, to, onClose }: { story: Story; to: StoryStat
   );
 }
 
-function MoveForm({ story, to, need, onDone }: { story: Story; to: StoryStatus; need: keyof typeof PROMPT; onDone: () => void }) {
+function MoveForm({
+  story,
+  to,
+  need,
+  onDone,
+}: {
+  story: Story;
+  to: StoryStatus;
+  need: keyof typeof PROMPT;
+  onDone: () => void;
+}) {
   const api = useApi();
   const move = useMove();
   const [value, setValue] = useState(need === 'when' ? toLocalInput(story.embargo) : '');
   const people = useQuery({
     queryKey: ['newsroom', 'people', story.desk],
-    queryFn: () => call(api.GET('/api/v2/newsroom/desks/{public_id}/people/', { params: { path: { public_id: story.desk } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/newsroom/desks/{public_id}/people/', {
+          params: { path: { public_id: story.desk } },
+        })
+      ),
     enabled: need === 'assignee',
   });
   const body: MoveBody = { status: to };
@@ -56,7 +91,11 @@ function MoveForm({ story, to, need, onDone }: { story: Story; to: StoryStatus; 
   const required = need !== 'comment' && need !== 'confirm';
   return (
     <Stack>
-      <Text size="sm">{need === 'confirm' && story.status === 'scheduled' ? PROMPT.confirm.replace('now', 'now, not at its scheduled time') : PROMPT[need]}</Text>
+      <Text size="sm">
+        {need === 'confirm' && story.status === 'scheduled'
+          ? PROMPT.confirm.replace('now', 'now, not at its scheduled time')
+          : PROMPT[need]}
+      </Text>
       {need === 'confirm' ? null : need === 'assignee' ? (
         <Select
           label="Assignee"
@@ -66,7 +105,12 @@ function MoveForm({ story, to, need, onDone }: { story: Story; to: StoryStatus; 
           onChange={(v) => setValue(v ?? '')}
         />
       ) : need === 'when' ? (
-        <TextInput label="Go live at" type="datetime-local" value={value} onChange={(e) => setValue(e.currentTarget.value)} />
+        <TextInput
+          label="Go live at"
+          type="datetime-local"
+          value={value}
+          onChange={(e) => setValue(e.currentTarget.value)}
+        />
       ) : (
         <Textarea
           label={need === 'note' ? 'Note' : need === 'reason' ? 'Reason' : 'Comment'}

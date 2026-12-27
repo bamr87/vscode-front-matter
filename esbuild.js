@@ -84,7 +84,10 @@ function bareImportGate(allow) {
     setup(build) {
       const external = new Set(build.initialOptions.external ?? []);
       build.onResolve({ filter: /.*/ }, (args) => {
-        if (args.kind === 'entry-point' || args.importer.includes(`${path.sep}node_modules${path.sep}`)) {
+        if (
+          args.kind === 'entry-point' ||
+          args.importer.includes(`${path.sep}node_modules${path.sep}`)
+        ) {
           return null;
         }
         const spec = args.path;
@@ -145,7 +148,7 @@ function buildDefines() {
   if (!fs.existsSync(ENGINES_PKG)) {
     throw new Error(
       `esbuild: ${ENGINES_PKG} is missing. The extension bundle needs ` +
-        "@bamr87/fleet-engines — run 'npm install'.",
+        "@bamr87/fleet-engines — run 'npm install'."
     );
   }
   return {
@@ -159,7 +162,7 @@ function buildDefines() {
     __LANES_VERSION__: JSON.stringify(
       fs.existsSync(LANES_VERSION_FILE)
         ? fs.readFileSync(LANES_VERSION_FILE, 'utf8').trim()
-        : '0.1.0',
+        : '0.1.0'
     ),
   };
 }
@@ -225,7 +228,7 @@ const copyMediaPlugin = {
         const from = path.join(CODICON_DIR, file);
         if (!fs.existsSync(from)) {
           throw new Error(
-            `esbuild: ${from} is missing. The webviews need @vscode/codicons — run 'npm install'.`,
+            `esbuild: ${from} is missing. The webviews need @vscode/codicons — run 'npm install'.`
           );
         }
         fs.copyFileSync(from, path.join(dest, file));
@@ -261,12 +264,20 @@ function writeNotices(metafiles) {
   const notices = new Map();
   for (const [dir, name] of dirs) {
     const pkg = readJson(path.join(dir, 'package.json'));
-    const licence = typeof pkg.license === 'string' ? pkg.license : (pkg.license ?? pkg.licenses?.[0])?.type;
+    const licence =
+      typeof pkg.license === 'string' ? pkg.license : (pkg.license ?? pkg.licenses?.[0])?.type;
     if (!licence) {
-      throw new Error(`esbuild: ${name} is bundled into dist/ and its package.json declares no licence.`);
+      throw new Error(
+        `esbuild: ${name} is bundled into dist/ and its package.json declares no licence.`
+      );
     }
-    const files = fs.readdirSync(dir).filter((file) => LICENCE_FILE.test(file)).sort();
-    const text = files.map((file) => fs.readFileSync(path.join(dir, file), 'utf8').trim()).join('\n\n');
+    const files = fs
+      .readdirSync(dir)
+      .filter((file) => LICENCE_FILE.test(file))
+      .sort();
+    const text = files
+      .map((file) => fs.readFileSync(path.join(dir, file), 'utf8').trim())
+      .join('\n\n');
     const author = typeof pkg.author === 'string' ? pkg.author : pkg.author?.name;
     const declared = `(The package ships no licence file; its package.json says ${licence}${author ? `, by ${author}` : ''}.)`;
     notices.set(`${pkg.name}@${pkg.version}`, `${licence}\n\n${text || declared}`);
@@ -279,7 +290,7 @@ function writeNotices(metafiles) {
     NOTICES_FILE,
     'zer0-CMS bundles the following libraries into dist/. Their licences and notices follow.\n\n' +
       body.join('\n'),
-    'utf8',
+    'utf8'
   );
 }
 

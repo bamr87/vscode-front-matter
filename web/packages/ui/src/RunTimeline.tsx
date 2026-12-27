@@ -8,7 +8,20 @@
 // every screen that starts a run and shows it working (the AI workspaces). A
 // run is addressed by its public id, a UUID (P-D6); `shortId` is how a screen
 // names one to a person, as a short commit hash names a commit.
-import { Alert, Anchor, Badge, Button, Code, Group, Loader, Stack, Table, Text, Timeline, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Code,
+  Group,
+  Loader,
+  Stack,
+  Table,
+  Text,
+  Timeline,
+  Title,
+} from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Step } from '@zer0/api';
 import { useEffect, useRef, useState } from 'react';
@@ -16,14 +29,20 @@ import { useEffect, useRef, useState } from 'react';
 import { call, errorText } from './call';
 import { useApi, useGo, useStream } from './context';
 
-const COLOR: Record<string, string> = { succeeded: 'teal', failed: 'red', refused: 'orange', cancelled: 'gray' };
+const COLOR: Record<string, string> = {
+  succeeded: 'teal',
+  failed: 'red',
+  refused: 'orange',
+  cancelled: 'gray',
+};
 const STREAM_EVENTS = ['step', 'status', 'end'] as const;
 const PAUSE_MS = 1000;
 const LONGEST_PAUSE_MS = 30_000;
 
 const isStep = (data: unknown): data is Step =>
   typeof data === 'object' && data !== null && typeof (data as { idx?: unknown }).idx === 'number';
-const isFinal = (data: unknown) => typeof data === 'object' && data !== null && (data as { is_final?: unknown }).is_final === true;
+const isFinal = (data: unknown) =>
+  typeof data === 'object' && data !== null && (data as { is_final?: unknown }).is_final === true;
 
 /** A run's public id as a person reads it: its first eight characters (every address uses the whole id). */
 export const shortId = (id: string) => id.slice(0, 8);
@@ -48,7 +67,8 @@ export function useLiveRun(runId: string) {
   const qc = useQueryClient();
   const run = useQuery({
     queryKey: ['run', runId],
-    queryFn: () => call(api.GET('/api/v2/agent-runs/{public_id}/', { params: { path: { public_id: runId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/agent-runs/{public_id}/', { params: { path: { public_id: runId } } })),
   });
   const [arrived, setArrived] = useState<Step[]>([]);
   const [round, setRound] = useState(0);
@@ -62,14 +82,18 @@ export function useLiveRun(runId: string) {
     const refresh = () => void qc.invalidateQueries({ queryKey: ['run', runId] });
     const close = stream(`/api/v2/agent-runs/${runId}/stream/`, STREAM_EVENTS, (event, data) => {
       if (event === 'step' || event === 'status') failures.current = 0;
-      if (event === 'step' && isStep(data)) setArrived((steps) => [...steps.filter((s) => s.idx !== data.idx), data]);
+      if (event === 'step' && isStep(data))
+        setArrived((steps) => [...steps.filter((s) => s.idx !== data.idx), data]);
       if (event === 'status') {
         finished = isFinal(data);
         refresh();
       }
       if (event === 'error' || (event === 'end' && !finished)) {
         refresh();
-        const pause = event === 'error' ? Math.min(PAUSE_MS * 2 ** failures.current++, LONGEST_PAUSE_MS) : PAUSE_MS;
+        const pause =
+          event === 'error'
+            ? Math.min(PAUSE_MS * 2 ** failures.current++, LONGEST_PAUSE_MS)
+            : PAUSE_MS;
         again = setTimeout(() => setRound((n) => n + 1), pause);
       }
     });
@@ -80,7 +104,9 @@ export function useLiveRun(runId: string) {
   }, [final, runId, stream, qc, round]);
 
   const known = run.data?.steps ?? [];
-  const steps = [...known, ...arrived.filter((s) => !known.some((k) => k.idx === s.idx))].sort((a, b) => a.idx - b.idx);
+  const steps = [...known, ...arrived.filter((s) => !known.some((k) => k.idx === s.idx))].sort(
+    (a, b) => a.idx - b.idx
+  );
   return { run, steps, final };
 }
 
@@ -106,17 +132,25 @@ export function RunTimeline({ runId }: { runId: string }) {
         </Button>
       </Group>
       <Text size="sm" c="dimmed">
-        {run.data.trigger} · {run.data.tokens} tokens · ${run.data.cost_usd} · started {new Date(run.data.created_at).toLocaleString()}
+        {run.data.trigger} · {run.data.tokens} tokens · ${run.data.cost_usd} · started{' '}
+        {new Date(run.data.created_at).toLocaleString()}
       </Text>
       {run.data.error ? <Alert color="red">{run.data.error}</Alert> : null}
       {steps.length === 0 ? (
-        <Text c="dimmed">{final ? 'This run recorded no steps.' : 'Waiting for the first step…'}</Text>
+        <Text c="dimmed">
+          {final ? 'This run recorded no steps.' : 'Waiting for the first step…'}
+        </Text>
       ) : (
         <Timeline active={steps.length - 1} bulletSize={18} lineWidth={2} aria-label="Run steps">
           {steps.map((step) => (
-            <Timeline.Item key={step.idx} title={`${step.kind} · ${step.name}`} color={step.error ? 'red' : undefined}>
+            <Timeline.Item
+              key={step.idx}
+              title={`${step.kind} · ${step.name}`}
+              color={step.error ? 'red' : undefined}
+            >
               <Text size="xs" c="dimmed">
-                step {step.idx} · {step.latency_ms} ms{step.tokens ? ` · ${step.tokens} tokens` : ''}
+                step {step.idx} · {step.latency_ms} ms
+                {step.tokens ? ` · ${step.tokens} tokens` : ''}
               </Text>
               {step.error ? (
                 <Text size="sm" c="red">
@@ -127,7 +161,9 @@ export function RunTimeline({ runId }: { runId: string }) {
           ))}
         </Timeline>
       )}
-      {typeof run.data.output === 'object' && run.data.output !== null && 'note' in run.data.output ? (
+      {typeof run.data.output === 'object' &&
+      run.data.output !== null &&
+      'note' in run.data.output ? (
         <Code block>{String((run.data.output as { note: unknown }).note)}</Code>
       ) : null}
     </Stack>
@@ -137,7 +173,10 @@ export function RunTimeline({ runId }: { runId: string }) {
 export function RunList() {
   const api = useApi();
   const go = useGo();
-  const runs = useQuery({ queryKey: ['runs'], queryFn: () => call(api.GET('/api/v2/agent-runs/')) });
+  const runs = useQuery({
+    queryKey: ['runs'],
+    queryFn: () => call(api.GET('/api/v2/agent-runs/')),
+  });
   if (runs.isPending) return <Loader />;
   if (runs.isError) return <Alert color="red">{errorText(runs.error)}</Alert>;
   if (runs.data.results.length === 0) return <Text c="dimmed">No agent runs yet.</Text>;
@@ -156,7 +195,13 @@ export function RunList() {
         {runs.data.results.map((r) => (
           <Table.Tr key={r.id}>
             <Table.Td>
-              <Anchor component="button" type="button" ff="monospace" title={r.id} onClick={() => go({ to: 'run', id: r.id })}>
+              <Anchor
+                component="button"
+                type="button"
+                ff="monospace"
+                title={r.id}
+                onClick={() => go({ to: 'run', id: r.id })}
+              >
                 {shortId(r.id)}
               </Anchor>
             </Table.Td>

@@ -37,7 +37,15 @@ import {
   type OutboxTab,
 } from '@zer0/ui';
 import { useCallback, useRef, type ReactNode } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 
 import { AiArea } from './ai/AiArea';
 import { CreateArea } from './ai/CreateArea';
@@ -126,7 +134,17 @@ export function pathFor(to: Destination): string {
 /** Asked before the studio navigates away from an editor holding unsaved edits. */
 export const LEAVE_UNSAVED = 'You have unsaved edits on this page. Leave and discard them?';
 
-export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient; stream: OpenStream; auth?: AuthHost; leave?: (url: string) => void }) {
+export function App({
+  api,
+  stream,
+  auth = browserAuth,
+  leave,
+}: {
+  api: ApiClient;
+  stream: OpenStream;
+  auth?: AuthHost;
+  leave?: (url: string) => void;
+}) {
   const navigate = useNavigate();
   // An editor reports unsaved edits here (Host.setDirty); every in-app move asks first while they exist.
   const dirty = useRef(false);
@@ -138,7 +156,7 @@ export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient
     (to: Destination) => {
       if (mayLeave()) void navigate(pathFor(to));
     },
-    [navigate, mayLeave],
+    [navigate, mayLeave]
   );
   return (
     <StudioProvider api={api} stream={stream} go={go} auth={auth} setDirty={setDirty}>
@@ -179,9 +197,16 @@ export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient
                 <Route path="account/provider/callback" element={<ProviderReturn />} />
                 <Route path="account/:section?" element={<Account />} />
                 {AREAS.filter((area) => area.milestone).map((area) => (
-                  <Route key={area.path} path={area.path.slice(1)} element={<Planned area={area} />} />
+                  <Route
+                    key={area.path}
+                    path={area.path.slice(1)}
+                    element={<Planned area={area} />}
+                  />
                 ))}
-                <Route path="*" element={<Section title="Not found">There is nothing at this address.</Section>} />
+                <Route
+                  path="*"
+                  element={<Section title="Not found">There is nothing at this address.</Section>}
+                />
               </Route>
             </Routes>
           </SiteProvider>
@@ -197,10 +222,14 @@ function Account() {
   const { section } = useParams();
   const navigate = useNavigate();
   const known = ACCOUNT_SECTIONS.find((s) => s === section);
-  if (section && !known) return <Section title="Not found">There is nothing at this address.</Section>;
+  if (section && !known)
+    return <Section title="Not found">There is nothing at this address.</Section>;
   return (
     <Section title="Your account">
-      <AccountWorkspace section={known ?? 'security'} onSection={(next) => void navigate(pathFor({ to: 'account', section: next }))} />
+      <AccountWorkspace
+        section={known ?? 'security'}
+        onSection={(next) => void navigate(pathFor({ to: 'account', section: next }))}
+      />
     </Section>
   );
 }
@@ -220,7 +249,15 @@ function ProviderReturn() {
   );
 }
 
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Stack>
       <Group justify="space-between">
@@ -245,7 +282,10 @@ function Write() {
   const { siteId } = useSite();
   const navigate = useNavigate();
   return (
-    <Section title="Write" action={<Button onClick={() => void navigate('/create')}>New page</Button>}>
+    <Section
+      title="Write"
+      action={<Button onClick={() => void navigate('/create')}>New page</Button>}
+    >
       <PageList siteId={siteId} />
     </Section>
   );
@@ -254,7 +294,13 @@ function Write() {
 function EditPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  return <PageEditor key={id} pageId={Number(id)} tab={params.get('tab') === 'suggestions' ? 'suggestions' : undefined} />;
+  return (
+    <PageEditor
+      key={id}
+      pageId={Number(id)}
+      tab={params.get('tab') === 'suggestions' ? 'suggestions' : undefined}
+    />
+  );
 }
 
 function Review() {
@@ -286,7 +332,11 @@ function Research() {
   const [params] = useSearchParams();
   return (
     <Section title="Research">
-      <ResearchWorkspace siteId={siteId} captureUrl={params.get('url') ?? undefined} bookmarklet={bookmarkletFor(window.location.origin)} />
+      <ResearchWorkspace
+        siteId={siteId}
+        captureUrl={params.get('url') ?? undefined}
+        bookmarklet={bookmarkletFor(window.location.origin)}
+      />
     </Section>
   );
 }
@@ -372,7 +422,13 @@ function DistributionArea() {
   const tab = DISTRIBUTION_TABS.find((t) => t === params.get('tab'));
   return (
     <Section title="Distribution">
-      <Distribution siteId={siteId} tab={tab} postId={post} channelId={channel} connecting={params.get('connecting') === '1'} />
+      <Distribution
+        siteId={siteId}
+        tab={tab}
+        postId={post}
+        channelId={channel}
+        connecting={params.get('connecting') === '1'}
+      />
     </Section>
   );
 }
@@ -386,7 +442,13 @@ function ReputationArea() {
   const tab = REPUTATION_TABS.find((t) => t === params.get('tab'));
   return (
     <Section title="Reputation">
-      <Reputation siteId={siteId} tab={tab} reviewId={review} profileId={profile} connecting={params.get('connecting') === '1'} />
+      <Reputation
+        siteId={siteId}
+        tab={tab}
+        reviewId={review}
+        profileId={profile}
+        connecting={params.get('connecting') === '1'}
+      />
     </Section>
   );
 }
@@ -414,8 +476,8 @@ function Planned({ area }: { area: Area }) {
     <Section title={area.label}>
       <Text>{area.summary}</Text>
       <Alert color="gray" title="Not built yet">
-        This area arrives with PLAN {area.milestone} (docs/plan/PLAN.md § 3). Everything it shows will also reach the VS Code
-        extension.
+        This area arrives with PLAN {area.milestone} (docs/plan/PLAN.md § 3). Everything it shows
+        will also reach the VS Code extension.
       </Alert>
     </Section>
   );

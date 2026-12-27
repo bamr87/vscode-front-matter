@@ -15,12 +15,25 @@ import { useApi } from '../context';
 import { LevelBadge } from '../LevelBadge';
 import { plural } from './Layers';
 
-export function TestText({ siteId, page, channel }: { siteId: number; page: number | null; channel: string | null }) {
+export function TestText({
+  siteId,
+  page,
+  channel,
+}: {
+  siteId: number;
+  page: number | null;
+  channel: string | null;
+}) {
   const api = useApi();
   const [text, setText] = useState('');
   const test = useMutation({
     mutationFn: (scope: { page: number | null; channel: string | null }) =>
-      call(api.POST('/api/v2/sites/{id}/voice/test/', { params: { path: { id: siteId } }, body: { text, page: scope.page ?? undefined, channel: scope.channel ?? undefined } })),
+      call(
+        api.POST('/api/v2/sites/{id}/voice/test/', {
+          params: { path: { id: siteId } },
+          body: { text, page: scope.page ?? undefined, channel: scope.channel ?? undefined },
+        })
+      ),
   });
   const current = test.variables?.page === page && test.variables.channel === channel;
   const ready = Boolean(text.trim()) && !test.isPending;
@@ -28,12 +41,20 @@ export function TestText({ siteId, page, channel }: { siteId: number; page: numb
     if (ready) test.mutate({ page, channel });
   };
   return (
-    <Paper withBorder p="md" component="form" aria-label="Test a text" onSubmit={(e) => e.preventDefault()}>
+    <Paper
+      withBorder
+      p="md"
+      component="form"
+      aria-label="Test a text"
+      onSubmit={(e) => e.preventDefault()}
+    >
       <Stack gap="xs">
         <Title order={4}>Test a text</Title>
         <Text size="sm" c="dimmed">
-          The brand guard’s findings under this voice{channel ? ', as a post to the channel' : page ? ', as text on the page' : ''}. No model is asked. The guard is a floor: it cannot see a voice, an invented claim
-          or a second call to action.
+          The brand guard’s findings under this voice
+          {channel ? ', as a post to the channel' : page ? ', as text on the page' : ''}. No model
+          is asked. The guard is a floor: it cannot see a voice, an invented claim or a second call
+          to action.
         </Text>
         <Textarea
           label="Text"
@@ -69,7 +90,9 @@ function Findings({ findings }: { findings: VoiceFinding[] }) {
   return (
     <Stack gap={4} aria-label="Findings">
       <Text size="sm" fw={600}>
-        {errors ? `${plural(errors, 'error', 'errors')} — the guard would refuse it` : 'No errors — the guard would let it through'}
+        {errors
+          ? `${plural(errors, 'error', 'errors')} — the guard would refuse it`
+          : 'No errors — the guard would let it through'}
       </Text>
       {findings.map((f, at) => (
         <Group key={at} gap="xs" wrap="nowrap" align="start">

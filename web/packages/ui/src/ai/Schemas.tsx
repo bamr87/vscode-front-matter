@@ -6,7 +6,19 @@
 // (barodybroject's parody article, news article and content detail). A JSON
 // field here is never reformatted when it loses focus: one that grows then
 // moves the button below it out from under the click that moved the focus.
-import { Alert, Badge, Button, Group, JsonInput, Loader, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  JsonInput,
+  Loader,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components, OutputSchema, Visibility } from '@zer0/api';
@@ -14,9 +26,25 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
-import { ConfirmButton, documentOf, ExportButton, fieldError, ImportButton, isRecord, MONO, oneClick, OwnerFields, ReadOnlyNote, Rows, useMe, useSchemas, type Ownership } from './shared';
+import {
+  ConfirmButton,
+  documentOf,
+  ExportButton,
+  fieldError,
+  ImportButton,
+  isRecord,
+  MONO,
+  oneClick,
+  OwnerFields,
+  ReadOnlyNote,
+  Rows,
+  useMe,
+  useSchemas,
+  type Ownership,
+} from './shared';
 
-const STARTER = '{\n  "type": "object",\n  "properties": {\n    "headline": { "type": "string" },\n    "body": { "type": "string" }\n  },\n  "required": ["headline", "body"]\n}';
+const STARTER =
+  '{\n  "type": "object",\n  "properties": {\n    "headline": { "type": "string" },\n    "body": { "type": "string" }\n  },\n  "required": ["headline", "body"]\n}';
 
 /** What is wrong with the schema as typed, before the platform checks it as a JSON Schema. */
 export function schemaProblem(text: string): string | null {
@@ -28,7 +56,8 @@ export function schemaProblem(text: string): string | null {
   }
   if (!isRecord(parsed)) return 'A JSON Schema is an object: { … }';
   const refs = JSON.stringify(parsed).match(/"\$ref"\s*:\s*"([^"]*)"/g) ?? [];
-  if (refs.some((ref) => !/"#/.test(ref.replace(/^"\$ref"\s*:\s*/, '')))) return "A schema refers only to itself ('#/…'), never to another file or URL";
+  if (refs.some((ref) => !/"#/.test(ref.replace(/^"\$ref"\s*:\s*/, ''))))
+    return "A schema refers only to itself ('#/…'), never to another file or URL";
   return null;
 }
 
@@ -41,7 +70,9 @@ export function SchemaList() {
   const bundled = useMutation({
     mutationFn: () => call(api.POST('/api/v2/ai/output-schemas/import-bundled/')),
     onSuccess: (found) => {
-      notifications.show({ message: `${found.schemas.length} bundled schema(s) and ${found.assistants.length} assistant(s) are in the library` });
+      notifications.show({
+        message: `${found.schemas.length} bundled schema(s) and ${found.assistants.length} assistant(s) are in the library`,
+      });
       void qc.invalidateQueries({ queryKey: ['ai'] });
     },
   });
@@ -77,10 +108,17 @@ export function SchemaList() {
         onOpen={(s) => go({ to: 'schema', id: s.id })}
         columns={[
           { title: 'Version', cell: (s) => `v${s.version}` },
-          { title: 'Kind', cell: (s) => (s.bundled ? <Badge variant="light">bundled</Badge> : 'written here') },
+          {
+            title: 'Kind',
+            cell: (s) => (s.bundled ? <Badge variant="light">bundled</Badge> : 'written here'),
+          },
           { title: 'Who sees it', cell: (s) => <Badge variant="light">{s.visibility}</Badge> },
         ]}
-        empty={{ title: 'No output schemas yet', description: 'Write one, import one, or add the bundled ones.', action: <Button onClick={() => go({ to: 'schema' })}>New schema</Button> }}
+        empty={{
+          title: 'No output schemas yet',
+          description: 'Write one, import one, or add the bundled ones.',
+          action: <Button onClick={() => go({ to: 'schema' })}>New schema</Button>,
+        }}
       />
     </Stack>
   );
@@ -92,7 +130,12 @@ export function SchemaEditor({ id }: { id?: string }) {
   const existing = useQuery({
     queryKey: ['ai', 'schema', id],
     enabled: id !== undefined,
-    queryFn: () => call(api.GET('/api/v2/ai/output-schemas/{public_id}/', { params: { path: { public_id: id ?? '' } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/ai/output-schemas/{public_id}/', {
+          params: { path: { public_id: id ?? '' } },
+        })
+      ),
   });
   if (id && existing.isPending) return <Loader aria-label="Loading the schema" />;
   if (id && existing.isError) return <Alert color="red">{errorText(existing.error)}</Alert>;
@@ -103,21 +146,30 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
   const api = useApi();
   const go = useGo();
   const qc = useQueryClient();
-  const [draft, setDraft] = useState<Ownership & { name: string; description: string; render_template: string }>(() => ({
+  const [draft, setDraft] = useState<
+    Ownership & { name: string; description: string; render_template: string }
+  >(() => ({
     name: schema?.name ?? '',
     description: schema?.description ?? '',
     render_template: schema?.render_template ?? '',
     visibility: (schema?.visibility ?? 'private') as Visibility,
     site: schema?.site ?? null,
   }));
-  const [text, setText] = useState(() => (schema ? JSON.stringify(schema.schema, null, 2) : STARTER));
+  const [text, setText] = useState(() =>
+    schema ? JSON.stringify(schema.schema, null, 2) : STARTER
+  );
   const problem = schemaProblem(text);
   const editable = schema?.can_edit ?? true;
   const save = useMutation({
     mutationFn: () => {
       const body = { ...draft, schema: JSON.parse(text) as unknown };
       return schema
-        ? call(api.PATCH('/api/v2/ai/output-schemas/{public_id}/', { params: { path: { public_id: schema.id } }, body }))
+        ? call(
+            api.PATCH('/api/v2/ai/output-schemas/{public_id}/', {
+              params: { path: { public_id: schema.id } },
+              body,
+            })
+          )
         : call(api.POST('/api/v2/ai/output-schemas/', { body }));
     },
     onSuccess: (saved) => {
@@ -127,7 +179,12 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
     },
   });
   const remove = useMutation({
-    mutationFn: () => call(api.DELETE('/api/v2/ai/output-schemas/{public_id}/', { params: { path: { public_id: schema?.id ?? '' } } })),
+    mutationFn: () =>
+      call(
+        api.DELETE('/api/v2/ai/output-schemas/{public_id}/', {
+          params: { path: { public_id: schema?.id ?? '' } },
+        })
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['ai'] });
       go({ to: 'ai', section: 'schemas' });
@@ -144,8 +201,24 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
         </Group>
         {schema ? (
           <Group gap="xs">
-            <ExportButton name={schema.name} load={() => call(api.GET('/api/v2/ai/output-schemas/{public_id}/export/', { params: { path: { public_id: schema.id } } }))} />
-            {editable ? <ConfirmButton label="Delete" question={`Delete ${schema.name}? Assistants that use it lose it.`} busy={remove.isPending} onConfirm={() => remove.mutate()} /> : null}
+            <ExportButton
+              name={schema.name}
+              load={() =>
+                call(
+                  api.GET('/api/v2/ai/output-schemas/{public_id}/export/', {
+                    params: { path: { public_id: schema.id } },
+                  })
+                )
+              }
+            />
+            {editable ? (
+              <ConfirmButton
+                label="Delete"
+                question={`Delete ${schema.name}? Assistants that use it lose it.`}
+                busy={remove.isPending}
+                onConfirm={() => remove.mutate()}
+              />
+            ) : null}
           </Group>
         ) : null}
       </Group>
@@ -158,8 +231,20 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
         }}
       >
         <Stack>
-          <TextInput label="Name" required value={draft.name} disabled={!editable} onChange={(e) => setDraft({ ...draft, name: e.currentTarget.value })} error={fieldError(error, 'name')} />
-          <TextInput label="Description" value={draft.description} disabled={!editable} onChange={(e) => setDraft({ ...draft, description: e.currentTarget.value })} />
+          <TextInput
+            label="Name"
+            required
+            value={draft.name}
+            disabled={!editable}
+            onChange={(e) => setDraft({ ...draft, name: e.currentTarget.value })}
+            error={fieldError(error, 'name')}
+          />
+          <TextInput
+            label="Description"
+            value={draft.description}
+            disabled={!editable}
+            onChange={(e) => setDraft({ ...draft, description: e.currentTarget.value })}
+          />
           <JsonInput
             label="JSON Schema"
             description="What an answer must match. Changing it makes a new version."
@@ -187,11 +272,21 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
             onChange={(e) => setDraft({ ...draft, render_template: e.currentTarget.value })}
             error={fieldError(error, 'render_template')}
           />
-          <OwnerFields value={draft} disabled={!editable} error={error} onChange={(next) => setDraft({ ...draft, ...next })} />
+          <OwnerFields
+            value={draft}
+            disabled={!editable}
+            error={error}
+            onChange={(next) => setDraft({ ...draft, ...next })}
+          />
           {error ? <Alert color="red">{errorText(error)}</Alert> : null}
           {editable ? (
             <Group>
-              <Button type="submit" loading={save.isPending} disabled={!draft.name.trim() || problem !== null} onClick={oneClick()}>
+              <Button
+                type="submit"
+                loading={save.isPending}
+                disabled={!draft.name.trim() || problem !== null}
+                onClick={oneClick()}
+              >
                 {schema ? 'Save' : 'Create'}
               </Button>
             </Group>

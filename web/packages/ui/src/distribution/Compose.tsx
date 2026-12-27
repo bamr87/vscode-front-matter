@@ -4,7 +4,18 @@
 // a draft with the brand guard's findings and every blocker, which the person
 // opens in the queue to approve. `Distribute` is the same form behind a button,
 // for the editor and the newsroom's story panel.
-import { Alert, Badge, Button, Group, Modal, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DistributionPostDetail } from '@zer0/api';
 import { useState } from 'react';
@@ -21,7 +32,12 @@ interface Target {
   siteId?: number;
 }
 
-export function ComposeForm({ pageId, storyId, siteId, onDone }: Target & { onDone: (post: DistributionPostDetail) => void }) {
+export function ComposeForm({
+  pageId,
+  storyId,
+  siteId,
+  onDone,
+}: Target & { onDone: (post: DistributionPostDetail) => void }) {
   const api = useApi();
   const qc = useQueryClient();
   const channels = useChannels(siteId);
@@ -42,7 +58,7 @@ export function ComposeForm({ pageId, storyId, siteId, onDone }: Target & { onDo
             ...(storyId ? { story: storyId } : {}),
             ...(commentary.trim() ? { commentary } : {}),
           },
-        }),
+        })
       ),
     onSuccess: (post) => {
       void qc.invalidateQueries({ queryKey: ['distribution'] });
@@ -59,7 +75,10 @@ export function ComposeForm({ pageId, storyId, siteId, onDone }: Target & { onDo
       <Select
         label="Channel"
         placeholder="Where it goes"
-        data={all.map((c) => ({ value: c.id, label: `${c.name} — ${kindLabel(c.kind)} (${c.site_name})` }))}
+        data={all.map((c) => ({
+          value: c.id,
+          label: `${c.name} — ${kindLabel(c.kind)} (${c.site_name})`,
+        }))}
         value={channel}
         onChange={setChannel}
       />
@@ -73,10 +92,16 @@ export function ComposeForm({ pageId, storyId, siteId, onDone }: Target & { onDo
           ]}
         />
       ) : null}
-      {kind === 'article' && !storyId && !pageId ? <PagePicker label="Page" value={page} onChange={setPage} siteId={siteId} /> : null}
+      {kind === 'article' && !storyId && !pageId ? (
+        <PagePicker label="Page" value={page} onChange={setPage} siteId={siteId} />
+      ) : null}
       <Textarea
         label="Text"
-        description={kind === 'update' ? 'What the update says' : 'Optional: empty starts from the page’s own summary and tags'}
+        description={
+          kind === 'update'
+            ? 'What the update says'
+            : 'Optional: empty starts from the page’s own summary and tags'
+        }
         autosize
         minRows={3}
         value={commentary}
@@ -85,7 +110,11 @@ export function ComposeForm({ pageId, storyId, siteId, onDone }: Target & { onDo
       {compose.error ? <Alert color="red">{errorText(compose.error)}</Alert> : null}
       <Group justify="flex-end">
         <Button
-          disabled={!channel || (kind === 'article' && !page && !storyId) || (kind === 'update' && !commentary.trim())}
+          disabled={
+            !channel ||
+            (kind === 'article' && !page && !storyId) ||
+            (kind === 'update' && !commentary.trim())
+          }
           loading={compose.isPending}
           onClick={oneClick(() => compose.mutate())}
         >
@@ -102,7 +131,8 @@ function Drafted({ post, onOpen }: { post: DistributionPostDetail; onOpen: () =>
   return (
     <Stack>
       <Alert color={errors.length ? 'yellow' : 'green'} title="Drafted">
-        The post to {post.channel_name} is a draft: a person who may publish the page approves it in the queue.
+        The post to {post.channel_name} is a draft: a person who may publish the page approves it in
+        the queue.
       </Alert>
       {errors.map((f, i) => (
         <Group key={i} gap="xs">
@@ -133,7 +163,13 @@ export function Distribute({ pageId, storyId, siteId, disabled }: Target & { dis
       <Button variant="light" disabled={disabled} onClick={() => setOpen(true)}>
         Distribute
       </Button>
-      <Modal opened={open} onClose={close} title="Distribute" size="lg" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={open}
+        onClose={close}
+        title="Distribute"
+        size="lg"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         {made ? (
           <Drafted post={made} onOpen={() => go({ to: 'distribution-post', id: made.id })} />
         ) : (

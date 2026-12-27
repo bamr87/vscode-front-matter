@@ -4,7 +4,21 @@
 // A collection is made and changed — named, and shared with a site's editors
 // or everyone — beside the list of collections. A source opens on its own page
 // (SourceView), as the host routes it.
-import { Alert, Anchor, Badge, Button, Code, Group, Loader, NavLink, Stack, Table, Tabs, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Code,
+  Group,
+  Loader,
+  NavLink,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -17,8 +31,18 @@ import { FeedsPanel } from './FeedsPanel';
 import { ResearchBrief } from './ResearchBrief';
 import { WAITING } from './runs';
 
-const KIND: Record<string, string> = { url: 'web page', feed: 'feed item', document: 'document', note: 'note' };
-const STATUS_COLOR: Record<string, string> = { ready: 'teal', failed: 'red', pending: 'yellow', fetching: 'yellow' };
+const KIND: Record<string, string> = {
+  url: 'web page',
+  feed: 'feed item',
+  document: 'document',
+  note: 'note',
+};
+const STATUS_COLOR: Record<string, string> = {
+  ready: 'teal',
+  failed: 'red',
+  pending: 'yellow',
+  fetching: 'yellow',
+};
 
 interface Props {
   siteId?: number;
@@ -35,14 +59,20 @@ export function ResearchWorkspace({ siteId, captureUrl, bookmarklet }: Props) {
   const [editing, setEditing] = useState<'new' | 'collection' | null>(null);
   const collections = useQuery({
     queryKey: ['collections', siteId],
-    queryFn: () => call(api.GET('/api/v2/research/collections/', { params: { query: { site: siteId, page_size: 200 } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/research/collections/', {
+          params: { query: { site: siteId, page_size: 200 } },
+        })
+      ),
   });
   const changed = () => {
     setEditing(null);
     void qc.invalidateQueries({ queryKey: ['collections'] });
   };
   const add = useMutation({
-    mutationFn: (values: ListValues) => call(api.POST('/api/v2/research/collections/', { body: values })),
+    mutationFn: (values: ListValues) =>
+      call(api.POST('/api/v2/research/collections/', { body: values })),
     onSuccess: (made) => {
       setCollection(made.id);
       changed();
@@ -50,7 +80,12 @@ export function ResearchWorkspace({ siteId, captureUrl, bookmarklet }: Props) {
   });
   const save = useMutation({
     mutationFn: (values: ListValues) =>
-      call(api.PATCH('/api/v2/research/collections/{public_id}/', { params: { path: { public_id: collection ?? '' } }, body: values })),
+      call(
+        api.PATCH('/api/v2/research/collections/{public_id}/', {
+          params: { path: { public_id: collection ?? '' } },
+          body: values,
+        })
+      ),
     onSuccess: changed,
   });
   const current = (collections.data?.results ?? []).find((c) => c.id === collection);
@@ -58,13 +93,22 @@ export function ResearchWorkspace({ siteId, captureUrl, bookmarklet }: Props) {
   return (
     <Group align="start" wrap="nowrap" gap="lg">
       <Stack w={220} gap={4} aria-label="Collections">
-        <NavLink component="button" label="All sources" active={collection === null} onClick={() => setCollection(null)} />
+        <NavLink
+          component="button"
+          label="All sources"
+          active={collection === null}
+          onClick={() => setCollection(null)}
+        />
         {(collections.data?.results ?? []).map((c) => (
           <NavLink
             component="button"
             key={c.id}
             label={c.name}
-            description={[c.visibility && c.visibility !== 'private' ? WHO[c.visibility] : '', c.description].filter(Boolean).join(' · ') || undefined}
+            description={
+              [c.visibility && c.visibility !== 'private' ? WHO[c.visibility] : '', c.description]
+                .filter(Boolean)
+                .join(' · ') || undefined
+            }
             active={collection === c.id}
             onClick={() => {
               setCollection(c.id);
@@ -73,18 +117,41 @@ export function ResearchWorkspace({ siteId, captureUrl, bookmarklet }: Props) {
           />
         ))}
         <Group gap={4} mt="xs">
-          <Button size="xs" variant={editing === 'new' ? 'filled' : 'light'} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+          <Button
+            size="xs"
+            variant={editing === 'new' ? 'filled' : 'light'}
+            onClick={() => setEditing(editing === 'new' ? null : 'new')}
+          >
             New collection
           </Button>
           {current ? (
-            <Button size="xs" variant={editing === 'collection' ? 'filled' : 'subtle'} onClick={() => setEditing(editing === 'collection' ? null : 'collection')}>
+            <Button
+              size="xs"
+              variant={editing === 'collection' ? 'filled' : 'subtle'}
+              onClick={() => setEditing(editing === 'collection' ? null : 'collection')}
+            >
               Collection settings
             </Button>
           ) : null}
         </Group>
-        {editing === 'new' ? <ListForm siteId={siteId} action="Add collection" pending={add.isPending} error={add.error} onSubmit={add.mutate} /> : null}
+        {editing === 'new' ? (
+          <ListForm
+            siteId={siteId}
+            action="Add collection"
+            pending={add.isPending}
+            error={add.error}
+            onSubmit={add.mutate}
+          />
+        ) : null}
         {editing === 'collection' && current ? (
-          <ListForm key={current.id} initial={current} action="Save collection" pending={save.isPending} error={save.error} onSubmit={save.mutate} />
+          <ListForm
+            key={current.id}
+            initial={current}
+            action="Save collection"
+            pending={save.isPending}
+            error={save.error}
+            onSubmit={save.mutate}
+          />
         ) : null}
       </Stack>
       <Tabs defaultValue="sources" keepMounted={false} flex={1} miw={0}>
@@ -99,7 +166,8 @@ export function ResearchWorkspace({ siteId, captureUrl, bookmarklet }: Props) {
             <CaptureSource collection={collection} initialUrl={captureUrl} />
             {bookmarklet ? (
               <Text size="xs" c="dimmed">
-                Capture from any page: save <Code>{bookmarklet}</Code> as a bookmark, and click it on the page.
+                Capture from any page: save <Code>{bookmarklet}</Code> as a bookmark, and click it
+                on the page.
               </Text>
             ) : null}
             <SourceList collection={collection} />
@@ -112,7 +180,11 @@ export function ResearchWorkspace({ siteId, captureUrl, bookmarklet }: Props) {
           <FeedsPanel collection={collection} />
         </Tabs.Panel>
         <Tabs.Panel value="brief" pt="md">
-          {collection ? <ResearchBrief key={collection} collection={collection} /> : <Text c="dimmed">Choose a collection to write a research brief from.</Text>}
+          {collection ? (
+            <ResearchBrief key={collection} collection={collection} />
+          ) : (
+            <Text c="dimmed">Choose a collection to write a research brief from.</Text>
+          )}
         </Tabs.Panel>
       </Tabs>
     </Group>
@@ -127,11 +199,17 @@ function SourceList({ collection }: { collection: string | null }) {
   const sources = useQuery({
     queryKey: ['sources', query],
     queryFn: () => call(api.GET('/api/v2/research/sources/', { params: { query } })),
-    refetchInterval: (q) => (q.state.data?.results.some((s) => WAITING.has(s.status)) ? 1500 : false),
+    refetchInterval: (q) =>
+      q.state.data?.results.some((s) => WAITING.has(s.status)) ? 1500 : false,
   });
   return (
     <Stack gap="xs">
-      <TextInput placeholder="Find a source" aria-label="Find a source" value={words} onChange={(e) => setWords(e.currentTarget.value)} />
+      <TextInput
+        placeholder="Find a source"
+        aria-label="Find a source"
+        value={words}
+        onChange={(e) => setWords(e.currentTarget.value)}
+      />
       {sources.isPending ? <Loader /> : null}
       {sources.isError ? <Alert color="red">{errorText(sources.error)}</Alert> : null}
       {sources.data?.results.length === 0 ? <Text c="dimmed">No sources here yet.</Text> : null}
@@ -149,7 +227,12 @@ function SourceList({ collection }: { collection: string | null }) {
             {sources.data.results.map((s) => (
               <Table.Tr key={s.id}>
                 <Table.Td>
-                  <Anchor component="button" type="button" ta="left" onClick={() => go({ to: 'source', id: s.id })}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    ta="left"
+                    onClick={() => go({ to: 'source', id: s.id })}
+                  >
                     {s.title || s.url || 'Untitled'}
                   </Anchor>
                   {s.error ? (

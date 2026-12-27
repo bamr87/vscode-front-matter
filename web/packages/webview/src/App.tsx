@@ -17,7 +17,18 @@ import { Alert, Button, Group, Loader, MantineProvider, Stack, Tabs, Text } from
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { resolver, theme } from '@zer0/tokens';
-import { ApiError, call, errorText, PageEditor, SitePicker, StudioProvider, useApi, WORKSPACES, workspaceFor, type Destination } from '@zer0/ui';
+import {
+  ApiError,
+  call,
+  errorText,
+  PageEditor,
+  SitePicker,
+  StudioProvider,
+  useApi,
+  WORKSPACES,
+  workspaceFor,
+  type Destination,
+} from '@zer0/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { connect, type Connection, type OpenFile, type Port } from './transport';
@@ -27,7 +38,9 @@ export type View = 'dashboard' | 'page' | 'ai';
 /** VS Code's theme kind, from the class it keeps on <body>; high contrast follows its base. */
 function editorScheme(): 'light' | 'dark' {
   const kind = document.body.classList;
-  return kind.contains('vscode-light') || kind.contains('vscode-high-contrast-light') ? 'light' : 'dark';
+  return kind.contains('vscode-light') || kind.contains('vscode-high-contrast-light')
+    ? 'light'
+    : 'dark';
 }
 
 function useEditorScheme() {
@@ -46,16 +59,23 @@ export function App({ view, port, nonce }: { view: View; port: Port; nonce?: str
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { refetchOnWindowFocus: false, retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2 },
+          queries: {
+            refetchOnWindowFocus: false,
+            retry: (count, error) =>
+              !(error instanceof ApiError && error.status < 500) && count < 2,
+          },
         },
-      }),
+      })
   );
   const scheme = useEditorScheme();
   useEffect(() => {
     // A link in a workspace (a draft's preview, a live page) points at the
     // platform: the host opens it in the browser, against the platform's origin.
     const open = (event: MouseEvent) => {
-      const href = event.target instanceof Element ? event.target.closest('a[href]')?.getAttribute('href') : null;
+      const href =
+        event.target instanceof Element
+          ? event.target.closest('a[href]')?.getAttribute('href')
+          : null;
       if (!href || href.startsWith('#')) return;
       event.preventDefault();
       connection.post({ type: 'open', href });
@@ -66,9 +86,21 @@ export function App({ view, port, nonce }: { view: View; port: Port; nonce?: str
   }, [connection]);
   return (
     <QueryClientProvider client={client}>
-      <MantineProvider theme={theme} cssVariablesResolver={resolver} forceColorScheme={scheme} {...(nonce ? { getStyleNonce: () => nonce } : {})}>
+      <MantineProvider
+        theme={theme}
+        cssVariablesResolver={resolver}
+        forceColorScheme={scheme}
+        {...(nonce ? { getStyleNonce: () => nonce } : {})}
+      >
         <Notifications position="bottom-right" />
-        {view === 'page' ? <PageView connection={connection} /> : <Workbench connection={connection} ids={view === 'ai' ? ['ai'] : WORKSPACES.map((w) => w.id)} />}
+        {view === 'page' ? (
+          <PageView connection={connection} />
+        ) : (
+          <Workbench
+            connection={connection}
+            ids={view === 'ai' ? ['ai'] : WORKSPACES.map((w) => w.id)}
+          />
+        )}
       </MantineProvider>
     </QueryClientProvider>
   );
@@ -88,7 +120,7 @@ function Workbench({ connection, ids }: { connection: Connection; ids: readonly 
       const workspace = workspaceFor(to);
       return workspace && ids.includes(workspace.id) ? workspace : undefined;
     },
-    [ids],
+    [ids]
   );
   const go = useCallback(
     (to: Destination) => {
@@ -96,7 +128,7 @@ function Workbench({ connection, ids }: { connection: Connection; ids: readonly 
       if (workspace) setPlace({ id: workspace.id, at: to });
       else connection.post({ type: 'go', to });
     },
-    [here, connection],
+    [here, connection]
   );
   // The host opens the dashboard at a destination another view asked for.
   useEffect(
@@ -105,7 +137,7 @@ function Workbench({ connection, ids }: { connection: Connection; ids: readonly 
         const workspace = here(to);
         if (workspace) setPlace({ id: workspace.id, at: to });
       }),
-    [connection, here],
+    [connection, here]
   );
   const current = shown.find((w) => w.id === place.id) ?? shown[0];
   if (!current) return null;
@@ -156,7 +188,8 @@ function PageForFile({ file }: { file: OpenFile }) {
   const [picked, setPicked] = useState<number>();
   const found = useQuery({
     queryKey: ['source', file.path],
-    queryFn: () => call(api.GET('/api/v2/content/pages/', { params: { query: { source: file.path } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/content/pages/', { params: { query: { source: file.path } } })),
   });
   if (found.isPending) return <Loader size="sm" />;
   if (found.isError) return <Alert color="red">{errorText(found.error)}</Alert>;
@@ -166,8 +199,9 @@ function PageForFile({ file }: { file: OpenFile }) {
   if (pages.length === 0) {
     return (
       <Alert color="gray" title="Not on the platform">
-        {file.name} is not a page on the platform: no page you can open was imported from {file.path}. Its front matter is still yours to edit as a
-        file; to edit it here, import its site into the platform.
+        {file.name} is not a page on the platform: no page you can open was imported from{' '}
+        {file.path}. Its front matter is still yours to edit as a file; to edit it here, import its
+        site into the platform.
       </Alert>
     );
   }

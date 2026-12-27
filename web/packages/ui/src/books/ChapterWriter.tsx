@@ -24,10 +24,17 @@ export function ChapterWriter({ bookId, chapterId }: { bookId: number; chapterId
   const chapter = book.data.chapter_list.find((c) => c.id === chapterId);
   return (
     <Stack>
-      <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'book', id: bookId })}>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        onClick={() => go({ to: 'book', id: bookId })}
+      >
         ← {book.data.title}
       </Anchor>
-      {chapter === undefined ? <Alert color="yellow">This chapter is not in {book.data.title}.</Alert> : null}
+      {chapter === undefined ? (
+        <Alert color="yellow">This chapter is not in {book.data.title}.</Alert>
+      ) : null}
       <Grid>
         <Grid.Col span={{ base: 12, lg: 8 }}>
           <PageEditor key={chapterId} pageId={chapterId} />

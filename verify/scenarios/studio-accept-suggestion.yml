@@ -13,16 +13,16 @@ description: "An editor opens the review inbox, reads an agent's suggestion as a
 viewports: [desktop]
 steps:
   - goto: /studio/
-  - fill: { selector: "input[name=username]", value: editor }
-  - fill: { selector: "input[name=password]", value: zer0-demo }
-  - click: "button[type=submit]"
+  - fill: { selector: 'input[name=username]', value: editor }
+  - fill: { selector: 'input[name=password]', value: zer0-demo }
+  - click: 'button[type=submit]'
   - wait: { selector: "role=heading[name='Home']" }
   - click: "role=link[name='Review']"
-  - wait: { selector: "role=article" }
-  - expect: { visible: "text=/^Run [0-9a-f]{8}$/" }  # a run by the first eight characters of its public id
-  - expect: { visible: "ins" }
+  - wait: { selector: 'role=article' }
+  - expect: { visible: 'text=/^Run [0-9a-f]{8}$/' } # a run by the first eight characters of its public id
+  - expect: { visible: 'ins' }
   - screenshot: inbox-with-diff
   - click: "role=button[name='Accept']"
-  - wait: { selector: "text=Accepted as a draft revision" }
+  - wait: { selector: 'text=Accepted as a draft revision' }
   - expect: { no_console_errors: true }
   - screenshot: accepted

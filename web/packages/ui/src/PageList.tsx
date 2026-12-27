@@ -2,7 +2,20 @@
 // reaches for first — status, type and text — paginated by the platform, and
 // a title to open each one in the editor. The tree is walked a level at a
 // time: a page with pages under it opens to them, and the trail leads back.
-import { Alert, Anchor, Breadcrumbs, Button, Group, Loader, Pagination, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Breadcrumbs,
+  Button,
+  Group,
+  Loader,
+  Pagination,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import type { PageStatus } from '@zer0/api';
@@ -23,7 +36,10 @@ export function PageList({ siteId }: { siteId?: number }) {
   const [q] = useDebouncedValue(text, 250);
   const [page, setPage] = useState(1);
   const [trail, setTrail] = useState<{ id: number; title: string }[]>([]);
-  const types = useQuery({ queryKey: ['types'], queryFn: () => call(api.GET('/api/v2/content/types/')) });
+  const types = useQuery({
+    queryKey: ['types'],
+    queryFn: () => call(api.GET('/api/v2/content/types/')),
+  });
   const query = {
     site: siteId,
     parent: trail.at(-1)?.id,
@@ -53,13 +69,25 @@ export function PageList({ siteId }: { siteId?: number }) {
           All pages
         </Anchor>
         {trail.map((step, i) => (
-          <Anchor key={step.id} component="button" type="button" onClick={() => walk(trail.slice(0, i + 1))}>
+          <Anchor
+            key={step.id}
+            component="button"
+            type="button"
+            onClick={() => walk(trail.slice(0, i + 1))}
+          >
             {step.title}
           </Anchor>
         ))}
       </Breadcrumbs>
       <Group grow>
-        <Select label="Status" placeholder="Any status" clearable data={STATUS_OPTIONS} value={status} onChange={filter(setStatus)} />
+        <Select
+          label="Status"
+          placeholder="Any status"
+          clearable
+          data={STATUS_OPTIONS}
+          value={status}
+          onChange={filter(setStatus)}
+        />
         <Select
           label="Type"
           placeholder="Any type"
@@ -100,7 +128,11 @@ export function PageList({ siteId }: { siteId?: number }) {
               {pages.data.results.map((p) => (
                 <Table.Tr key={p.id}>
                   <Table.Td>
-                    <Anchor component="button" type="button" onClick={() => go({ to: 'page', id: p.id })}>
+                    <Anchor
+                      component="button"
+                      type="button"
+                      onClick={() => go({ to: 'page', id: p.id })}
+                    >
                       {p.title}
                     </Anchor>
                     <Text size="xs" c="dimmed">
@@ -111,10 +143,18 @@ export function PageList({ siteId }: { siteId?: number }) {
                   <Table.Td>
                     <StatusBadge status={p.status} />
                   </Table.Td>
-                  <Table.Td>{p.latest_revision_created_at ? new Date(p.latest_revision_created_at).toLocaleString() : '—'}</Table.Td>
+                  <Table.Td>
+                    {p.latest_revision_created_at
+                      ? new Date(p.latest_revision_created_at).toLocaleString()
+                      : '—'}
+                  </Table.Td>
                   <Table.Td>
                     {p.children ? (
-                      <Button size="compact-xs" variant="subtle" onClick={() => walk([...trail, { id: p.id, title: p.title }])}>
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        onClick={() => walk([...trail, { id: p.id, title: p.title }])}
+                      >
                         {p.children} inside
                       </Button>
                     ) : null}
@@ -127,7 +167,11 @@ export function PageList({ siteId }: { siteId?: number }) {
             <Text size="sm" c="dimmed">
               {pages.data.count} page{pages.data.count === 1 ? '' : 's'}
             </Text>
-            <Pagination total={Math.ceil(pages.data.count / PAGE_SIZE)} value={page} onChange={setPage} />
+            <Pagination
+              total={Math.ceil(pages.data.count / PAGE_SIZE)}
+              value={page}
+              onChange={setPage}
+            />
           </Group>
         </>
       )}

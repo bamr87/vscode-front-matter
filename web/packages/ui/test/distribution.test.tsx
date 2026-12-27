@@ -19,7 +19,12 @@ import { PostPanel } from '../src/distribution/PostPanel';
 import { fakePlatform, renderUi, Reply } from '../../../test/harness';
 
 const API = '/api/v2/distribution';
-const listOf = (results: unknown[]) => ({ count: results.length, next: null, previous: null, results });
+const listOf = (results: unknown[]) => ({
+  count: results.length,
+  next: null,
+  previous: null,
+  results,
+});
 
 function channel(overrides: Record<string, unknown> = {}) {
   return {
@@ -83,7 +88,9 @@ function post(overrides: Record<string, unknown> = {}) {
     can_publish: true,
     created_at: '2026-10-20T09:00:00Z',
     updated_at: '2026-10-20T09:00:00Z',
-    blockers: [{ kind: 'status_not_accepted', message: 'the post is draft: a person approves it first' }],
+    blockers: [
+      { kind: 'status_not_accepted', message: 'the post is draft: a person approves it first' },
+    ],
     payload: { author: 'urn:li:organization:5', commentary: 'We copy the site every night.' },
     ...overrides,
   };
@@ -124,7 +131,16 @@ const stats = (impressions: number) => ({
 describe('the queue', () => {
   it('lists the posts with their status and guard and opens one', async () => {
     const platform = fakePlatform({
-      [`GET ${API}/posts/`]: () => listOf([post(), post({ id: 'p2', title: 'Restores', status: 'failed', guard: [{ level: 'error', message: 'banned' }] })]),
+      [`GET ${API}/posts/`]: () =>
+        listOf([
+          post(),
+          post({
+            id: 'p2',
+            title: 'Restores',
+            status: 'failed',
+            guard: [{ level: 'error', message: 'banned' }],
+          }),
+        ]),
       [`GET ${API}/channels/`]: () => listOf([channel()]),
     });
     const { go } = renderUi(<Distribution siteId={1} />, { api: platform.api });
@@ -148,7 +164,12 @@ describe('a post', () => {
           blockers:
             status === 'draft'
               ? [{ kind: 'status_not_accepted', message: 'approve it first' }]
-              : [{ kind: 'publish_unconfirmed', message: 'an earlier attempt may have published this' }],
+              : [
+                  {
+                    kind: 'publish_unconfirmed',
+                    message: 'an earlier attempt may have published this',
+                  },
+                ],
         }),
       [`POST ${API}/posts/p1/approve/`]: () => {
         status = 'approved';
@@ -158,7 +179,12 @@ describe('a post', () => {
         publishes += 1;
         if (!(body as { force: boolean }).force)
           return new Reply(409, {
-            error: { code: 'distribution.blocked', message: 'publish_unconfirmed: an earlier attempt may have published this', status: 409, details: [] },
+            error: {
+              code: 'distribution.blocked',
+              message: 'publish_unconfirmed: an earlier attempt may have published this',
+              status: 409,
+              details: [],
+            },
           });
         status = 'publishing';
         return new Reply(202, post({ status }));
@@ -170,32 +196,48 @@ describe('a post', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Publish…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Publish this post?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Publish now' }));
-    expect(await within(dialog).findByText(/an earlier attempt may have published this/)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/an earlier attempt may have published this/)
+    ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /Force it past/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Publish now' }));
     await waitFor(() => expect(publishes).toBe(2));
-    expect(platform.calls.filter((c) => c.path === `${API}/posts/p1/publish/`).map((c) => c.body)).toEqual([{ force: false }, { force: true }]);
+    expect(
+      platform.calls.filter((c) => c.path === `${API}/posts/p1/publish/`).map((c) => c.body)
+    ).toEqual([{ force: false }, { force: true }]);
     expect(await screen.findByText('The worker is publishing it…')).toBeInTheDocument();
   });
 
   it('saves only the text that changed — a failed post’s goes back to draft — and records a post found after a failure', async () => {
     const platform = fakePlatform({
-      [`GET ${API}/posts/p1/`]: () => post({ status: 'failed', error: 'HTTP 503: down — it may have published' }),
+      [`GET ${API}/posts/p1/`]: () =>
+        post({ status: 'failed', error: 'HTTP 503: down — it may have published' }),
       [`PATCH ${API}/posts/p1/`]: () => post({ status: 'draft' }),
-      [`POST ${API}/posts/p1/record/`]: () => post({ status: 'published', external_id: 'urn:li:share:42' }),
+      [`POST ${API}/posts/p1/record/`]: () =>
+        post({ status: 'published', external_id: 'urn:li:share:42' }),
     });
     renderUi(<PostPanel postId="p1" />, { api: platform.api });
     expect(await screen.findByText(/HTTP 503: down/)).toBeInTheDocument();
     const text = screen.getByLabelText('Text');
     await userEvent.clear(text);
     await userEvent.type(text, 'Every night, a copy.');
-    expect(screen.getByText(/Saving a changed text sends the post back to draft/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Saving a changed text sends the post back to draft/)
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publish…' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Save the text' }));
-    await waitFor(() => expect(platform.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ commentary: 'Every night, a copy.' }));
+    await waitFor(() =>
+      expect(platform.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        commentary: 'Every night, a copy.',
+      })
+    );
     await userEvent.type(screen.getByLabelText(/Record it/), 'urn:li:share:42');
     await userEvent.click(screen.getByRole('button', { name: 'Record' }));
-    await waitFor(() => expect(platform.calls.find((c) => c.path.endsWith('/record/'))?.body).toEqual({ urn: 'urn:li:share:42' }));
+    await waitFor(() =>
+      expect(platform.calls.find((c) => c.path.endsWith('/record/'))?.body).toEqual({
+        urn: 'urn:li:share:42',
+      })
+    );
   });
 
   it('deletes a draft and goes back to the queue — the platform’s empty 204 is the success, not an error', async () => {
@@ -212,7 +254,9 @@ describe('a post', () => {
 
 describe('a rejected post', () => {
   it('is read-only: no text to save and nothing to reject', async () => {
-    const platform = fakePlatform({ [`GET ${API}/posts/p1/`]: () => post({ status: 'rejected', reason: 'not this week' }) });
+    const platform = fakePlatform({
+      [`GET ${API}/posts/p1/`]: () => post({ status: 'rejected', reason: 'not this week' }),
+    });
     renderUi(<PostPanel postId="p1" />, { api: platform.api });
     expect(await screen.findByText('Rejected: not this week')).toBeInTheDocument();
     expect(screen.getByLabelText('Text')).toBeDisabled();
@@ -224,17 +268,27 @@ describe('a rejected post', () => {
 describe('what a post says about where it went', () => {
   it('shows a post’s notes, such as where its site ledger entry went', async () => {
     const note = "written to the site's ledger file (.github/linkedin-log.json): commit it";
-    const platform = fakePlatform({ [`GET ${API}/posts/p1/`]: () => post({ status: 'published', notes: [note], blockers: [] }) });
+    const platform = fakePlatform({
+      [`GET ${API}/posts/p1/`]: () => post({ status: 'published', notes: [note], blockers: [] }),
+    });
     renderUi(<PostPanel postId="p1" />, { api: platform.api });
     expect(within(await screen.findByLabelText('Notes')).getByText(note)).toBeInTheDocument();
   });
 
   it('says the newsroom is sending its issue while it waits', async () => {
     const platform = fakePlatform({
-      [`GET ${API}/posts/p1/`]: () => post({ status: 'publishing', channel_kind: 'email', attempted_at: '2026-10-28T09:00:00Z', blockers: [] }),
+      [`GET ${API}/posts/p1/`]: () =>
+        post({
+          status: 'publishing',
+          channel_kind: 'email',
+          attempted_at: '2026-10-28T09:00:00Z',
+          blockers: [],
+        }),
     });
     renderUi(<PostPanel postId="p1" />, { api: platform.api });
-    expect(await screen.findByText('The newsroom is sending the newsletter issue…')).toBeInTheDocument();
+    expect(
+      await screen.findByText('The newsroom is sending the newsletter issue…')
+    ).toBeInTheDocument();
   });
 });
 
@@ -243,7 +297,12 @@ describe('Distribute', () => {
     const platform = fakePlatform({
       [`GET ${API}/channels/`]: () => listOf([channel()]),
       [`POST ${API}/posts/`]: () =>
-        new Reply(201, post({ guard: [{ level: 'error', message: 'banned phrase "world-class" (world-class)' }] })),
+        new Reply(
+          201,
+          post({
+            guard: [{ level: 'error', message: 'banned phrase "world-class" (world-class)' }],
+          })
+        ),
     });
     const { go } = renderUi(<Distribute pageId={5} siteId={1} />, { api: platform.api });
     await userEvent.click(screen.getByRole('button', { name: 'Distribute' }));
@@ -266,8 +325,12 @@ describe('Distribute', () => {
 
   it('drafts a story for a newsletter without asking for a page', async () => {
     const platform = fakePlatform({
-      [`GET ${API}/channels/`]: () => listOf([channel({ id: 'c9', kind: 'email', kind_label: 'Email newsletter', name: 'Weekly' })]),
-      [`POST ${API}/posts/`]: () => new Reply(201, post({ id: 'p9', channel_name: 'Weekly', channel_kind: 'email' })),
+      [`GET ${API}/channels/`]: () =>
+        listOf([
+          channel({ id: 'c9', kind: 'email', kind_label: 'Email newsletter', name: 'Weekly' }),
+        ]),
+      [`POST ${API}/posts/`]: () =>
+        new Reply(201, post({ id: 'p9', channel_name: 'Weekly', channel_kind: 'email' })),
     });
     renderUi(<Distribute storyId="s1" />, { api: platform.api });
     await userEvent.click(screen.getByRole('button', { name: 'Distribute' }));
@@ -275,7 +338,13 @@ describe('Distribute', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Weekly/ }));
     expect(screen.queryByLabelText('Page', { selector: 'input' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Draft the post' }));
-    await waitFor(() => expect(platform.calls.find((c) => c.method === 'POST')?.body).toEqual({ channel: 'c9', kind: 'article', story: 's1' }));
+    await waitFor(() =>
+      expect(platform.calls.find((c) => c.method === 'POST')?.body).toEqual({
+        channel: 'c9',
+        kind: 'article',
+        story: 's1',
+      })
+    );
   });
 });
 
@@ -283,39 +352,82 @@ describe('a channel', () => {
   it('takes a credential once and never shows it, and arms on a person’s word', async () => {
     const platform = fakePlatform({
       [`GET ${API}/channels/c2/`]: () =>
-        channel({ id: 'c2', kind: 'wordpress', kind_label: 'WordPress', has_credential: false, secret_fields: ['application_password'], settings: { url: 'https://blog.example.com', username: 'ed' } }),
-      [`PATCH ${API}/channels/c2/`]: () => channel({ id: 'c2', kind: 'wordpress', has_credential: true, secret_fields: ['application_password'] }),
-      [`GET ${API}/channels/c2/ledger-file/`]: () => ({ filename: 'wordpress-c2.json', content: '{}\n' }),
+        channel({
+          id: 'c2',
+          kind: 'wordpress',
+          kind_label: 'WordPress',
+          has_credential: false,
+          secret_fields: ['application_password'],
+          settings: { url: 'https://blog.example.com', username: 'ed' },
+        }),
+      [`PATCH ${API}/channels/c2/`]: () =>
+        channel({
+          id: 'c2',
+          kind: 'wordpress',
+          has_credential: true,
+          secret_fields: ['application_password'],
+        }),
+      [`GET ${API}/channels/c2/ledger-file/`]: () => ({
+        filename: 'wordpress-c2.json',
+        content: '{}\n',
+      }),
     });
     renderUi(<ChannelPanel channelId="c2" />, { api: platform.api });
     await userEvent.type(await screen.findByLabelText('Application password'), 'abcd efgh');
     await userEvent.click(screen.getByRole('button', { name: 'Set the credential' }));
-    await waitFor(() => expect(platform.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ credentials: { application_password: 'abcd efgh' } }));
+    await waitFor(() =>
+      expect(platform.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        credentials: { application_password: 'abcd efgh' },
+      })
+    );
     await userEvent.click(await screen.findByRole('switch', { name: /Armed/ }));
-    await waitFor(() => expect(platform.calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toContainEqual({ armed: true }));
+    await waitFor(() =>
+      expect(platform.calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toContainEqual({
+        armed: true,
+      })
+    );
     expect(screen.queryByDisplayValue('abcd efgh')).toBeNull();
   });
 
   it('connects LinkedIn through its consent screen and holds the ledger file', async () => {
-    const consent = 'https://www.linkedin.com/oauth/v2/authorization?response_type=code&state=s&code_challenge=x';
+    const consent =
+      'https://www.linkedin.com/oauth/v2/authorization?response_type=code&state=s&code_challenge=x';
     const ledger = '{\n  "https://example.test/a/": {\n    "urn": "urn:li:share:1"\n  }\n}\n';
     const platform = fakePlatform({
       [`GET ${API}/channels/c1/`]: () => channel({ has_credential: false }),
       [`POST ${API}/channels/c1/connect/`]: () => ({ url: consent }),
-      [`GET ${API}/channels/c1/ledger-file/`]: () => ({ filename: 'linkedin-c1.json', content: ledger }),
+      [`GET ${API}/channels/c1/ledger-file/`]: () => ({
+        filename: 'linkedin-c1.json',
+        content: ledger,
+      }),
       [`POST ${API}/channels/c1/ledger-file/`]: () => ({ added: 2, kept: 0, skipped: 1 }),
     });
     const { container } = renderUi(<ChannelPanel channelId="c1" />, { api: platform.api });
     await userEvent.click(await screen.findByRole('button', { name: 'Connect with LinkedIn' }));
-    expect(await screen.findByRole('link', { name: 'Continue to LinkedIn' })).toHaveAttribute('href', consent);
+    expect(await screen.findByRole('link', { name: 'Continue to LinkedIn' })).toHaveAttribute(
+      'href',
+      consent
+    );
     const download = await screen.findByRole('link', { name: 'Download the ledger file' });
-    expect(download).toHaveAttribute('href', `data:application/json;charset=utf-8,${encodeURIComponent(ledger)}`);
+    expect(download).toHaveAttribute(
+      'href',
+      `data:application/json;charset=utf-8,${encodeURIComponent(ledger)}`
+    );
     expect(download).toHaveAttribute('download', 'linkedin-c1.json');
     const input = container.ownerDocument.querySelector('input[type="file"]');
     if (!(input instanceof HTMLInputElement)) throw new Error('no file input');
-    await userEvent.upload(input, new File(['{"https://example.test/b/": {"urn": "urn:li:share:2"}}'], 'ledger.json', { type: 'application/json' }));
-    expect(await screen.findByText('Imported: 2 added, 0 already here, 1 skipped.')).toBeInTheDocument();
-    expect(platform.calls.find((c) => c.method === 'POST' && c.path.endsWith('/ledger-file/'))?.body).toEqual({
+    await userEvent.upload(
+      input,
+      new File(['{"https://example.test/b/": {"urn": "urn:li:share:2"}}'], 'ledger.json', {
+        type: 'application/json',
+      })
+    );
+    expect(
+      await screen.findByText('Imported: 2 added, 0 already here, 1 skipped.')
+    ).toBeInTheDocument();
+    expect(
+      platform.calls.find((c) => c.method === 'POST' && c.path.endsWith('/ledger-file/'))?.body
+    ).toEqual({
       content: '{"https://example.test/b/": {"urn": "urn:li:share:2"}}',
     });
   });
@@ -324,9 +436,17 @@ describe('a channel', () => {
 describe('an X channel', () => {
   it('connects through X’s consent screen, says its token renews itself, and reads its statistics', async () => {
     const consent = 'https://x.com/i/oauth2/authorize?response_type=code&state=s&code_challenge=x';
-    const x = { id: 'c3', kind: 'x', kind_label: 'X', name: 'The account', settings: { account: 'bamr87' }, account: '@bamr87' };
+    const x = {
+      id: 'c3',
+      kind: 'x',
+      kind_label: 'X',
+      name: 'The account',
+      settings: { account: 'bamr87' },
+      account: '@bamr87',
+    };
     const platform = fakePlatform({
-      [`GET ${API}/channels/c3/`]: () => channel({ ...x, has_credential: true, expires_at: '2026-10-31T12:00:00Z' }),
+      [`GET ${API}/channels/c3/`]: () =>
+        channel({ ...x, has_credential: true, expires_at: '2026-10-31T12:00:00Z' }),
       [`POST ${API}/channels/c3/connect/`]: () => ({ url: consent }),
       [`POST ${API}/channels/c3/statistics/`]: () => new Reply(202, {}),
       [`GET ${API}/channels/c3/ledger-file/`]: () => ({ filename: 'x-c3.json', content: '{}\n' }),
@@ -335,25 +455,37 @@ describe('an X channel', () => {
     expect(await screen.findByLabelText('Account')).toHaveValue('bamr87');
     expect(screen.getByText(/publishes as @bamr87 · its token renews itself/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Connect with X' }));
-    expect(await screen.findByRole('link', { name: 'Continue to X' })).toHaveAttribute('href', consent);
+    expect(await screen.findByRole('link', { name: 'Continue to X' })).toHaveAttribute(
+      'href',
+      consent
+    );
     expect(screen.queryByLabelText('API key')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Read statistics now' }));
-    expect(await screen.findByText('The worker is reading X’s statistics; they appear under Statistics.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('The worker is reading X’s statistics; they appear under Statistics.')
+    ).toBeInTheDocument();
   });
 
   it('offers a text update, and the ledger links its post', async () => {
     const platform = fakePlatform({
-      [`GET ${API}/channels/`]: () => listOf([channel({ id: 'c3', kind: 'x', kind_label: 'X', name: 'The account' })]),
-      [`GET ${API}/ledger/`]: () => listOf([entry({ channel: 'c3', channel_kind: 'x', urn: '1850000000000000001' })]),
+      [`GET ${API}/channels/`]: () =>
+        listOf([channel({ id: 'c3', kind: 'x', kind_label: 'X', name: 'The account' })]),
+      [`GET ${API}/ledger/`]: () =>
+        listOf([entry({ channel: 'c3', channel_kind: 'x', urn: '1850000000000000001' })]),
     });
-    const { unmount } = renderUi(<ComposeForm siteId={1} onDone={() => undefined} />, { api: platform.api });
+    const { unmount } = renderUi(<ComposeForm siteId={1} onDone={() => undefined} />, {
+      api: platform.api,
+    });
     await userEvent.click(await screen.findByLabelText('Channel', { selector: 'input' }));
     await userEvent.click(await screen.findByRole('option', { name: /The account — X/ }));
     expect(screen.getByRole('radio', { name: 'A text update' })).toBeInTheDocument();
     unmount();
     renderUi(<Ledger siteId={1} />, { api: platform.api });
     const table = await screen.findByRole('table', { name: 'The ledger' });
-    expect(within(table).getByRole('link', { name: '1850000000000000001' })).toHaveAttribute('href', 'https://x.com/i/status/1850000000000000001');
+    expect(within(table).getByRole('link', { name: '1850000000000000001' })).toHaveAttribute(
+      'href',
+      'https://x.com/i/status/1850000000000000001'
+    );
   });
 });
 
@@ -361,7 +493,10 @@ describe('a channel to someone who does not manage channels', () => {
   it('offers neither a check nor a statistics read', async () => {
     const platform = fakePlatform({
       [`GET ${API}/channels/c1/`]: () => channel({ can_manage: false }),
-      [`GET ${API}/channels/c1/ledger-file/`]: () => ({ filename: 'linkedin-c1.json', content: '{}\n' }),
+      [`GET ${API}/channels/c1/ledger-file/`]: () => ({
+        filename: 'linkedin-c1.json',
+        content: '{}\n',
+      }),
     });
     renderUi(<ChannelPanel channelId="c1" />, { api: platform.api });
     expect(await screen.findByRole('button', { name: 'Check it' })).toBeDisabled();
@@ -373,10 +508,20 @@ describe('removing a channel', () => {
   it('asks first, says how many posts go with it, and shows the platform’s refusal', async () => {
     const platform = fakePlatform({
       [`GET ${API}/channels/c1/`]: () => channel(),
-      [`GET ${API}/channels/c1/ledger-file/`]: () => ({ filename: 'linkedin-c1.json', content: '{}\n' }),
+      [`GET ${API}/channels/c1/ledger-file/`]: () => ({
+        filename: 'linkedin-c1.json',
+        content: '{}\n',
+      }),
       [`GET ${API}/posts/`]: () => ({ count: 3, next: null, previous: null, results: [post()] }),
       [`DELETE ${API}/channels/c1/`]: () =>
-        new Reply(409, { error: { code: 'conflict', message: 'The page’s ledger holds 1 entry: disconnect the channel instead', status: 409, details: [] } }),
+        new Reply(409, {
+          error: {
+            code: 'conflict',
+            message: 'The page’s ledger holds 1 entry: disconnect the channel instead',
+            status: 409,
+            details: [],
+          },
+        }),
     });
     renderUi(<ChannelPanel channelId="c1" />, { api: platform.api });
     await userEvent.click(await screen.findByRole('button', { name: 'Remove the channel…' }));
@@ -393,23 +538,46 @@ describe('the ledger and its statistics', () => {
   it('marks an attempt that may have landed and links a LinkedIn post', async () => {
     const platform = fakePlatform({
       [`GET ${API}/ledger/`]: () =>
-        listOf([entry(), entry({ id: '7d3c9f0e-4a1b-4c2d-9e8f-0a1b2c3d4e60', key: 'https://example.test/b/', urn: '', state: 'unconfirmed', posted_at: null, attempted_at: '2026-10-21T09:00:00Z' })]),
+        listOf([
+          entry(),
+          entry({
+            id: '7d3c9f0e-4a1b-4c2d-9e8f-0a1b2c3d4e60',
+            key: 'https://example.test/b/',
+            urn: '',
+            state: 'unconfirmed',
+            posted_at: null,
+            attempted_at: '2026-10-21T09:00:00Z',
+          }),
+        ]),
       [`GET ${API}/channels/`]: () => listOf([channel()]),
     });
     renderUi(<Ledger siteId={1} />, { api: platform.api });
     const table = await screen.findByRole('table', { name: 'The ledger' });
     expect(within(table).getByText('unconfirmed — may have published')).toBeInTheDocument();
-    expect(within(table).getByRole('link', { name: 'urn:li:share:1' })).toHaveAttribute('href', 'https://www.linkedin.com/feed/update/urn:li:share:1/');
+    expect(within(table).getByRole('link', { name: 'urn:li:share:1' })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/feed/update/urn:li:share:1/'
+    );
   });
 
   it('lists the most seen first, with the totals', async () => {
     const platform = fakePlatform({
       [`GET ${API}/ledger/`]: () =>
-        listOf([entry({ key: 'https://example.test/a/', latest: stats(10) }), entry({ id: '7d3c9f0e-4a1b-4c2d-9e8f-0a1b2c3d4e60', key: 'https://example.test/b/', latest: stats(90) }), entry({ id: '7d3c9f0e-4a1b-4c2d-9e8f-0a1b2c3d4e61', key: 'https://example.test/c/' })]),
+        listOf([
+          entry({ key: 'https://example.test/a/', latest: stats(10) }),
+          entry({
+            id: '7d3c9f0e-4a1b-4c2d-9e8f-0a1b2c3d4e60',
+            key: 'https://example.test/b/',
+            latest: stats(90),
+          }),
+          entry({ id: '7d3c9f0e-4a1b-4c2d-9e8f-0a1b2c3d4e61', key: 'https://example.test/c/' }),
+        ]),
       [`GET ${API}/channels/`]: () => listOf([channel()]),
     });
     renderUi(<Statistics />, { api: platform.api });
-    const rows = within(await screen.findByRole('table', { name: 'Statistics' })).getAllByRole('row');
+    const rows = within(await screen.findByRole('table', { name: 'Statistics' })).getAllByRole(
+      'row'
+    );
     expect(rows.map((r) => r.textContent?.slice(0, 26))).toEqual([
       expect.stringContaining('Post'),
       expect.stringContaining('https://example.test/b/'),
@@ -422,30 +590,57 @@ describe('the ledger and its statistics', () => {
 
 describe('the release queue (a channel’s cadence)', () => {
   it('approves into the next slot on a cadence channel, shows when it goes, and unschedules', async () => {
-    let state: Record<string, unknown> = { status: 'draft', channel_cadence: 'tue,thu 09:00 (America/Denver), at most 1 a day' };
+    let state: Record<string, unknown> = {
+      status: 'draft',
+      channel_cadence: 'tue,thu 09:00 (America/Denver), at most 1 a day',
+    };
     const platform = fakePlatform({
       [`GET ${API}/posts/p1/`]: () => post(state),
       [`POST ${API}/posts/p1/approve/`]: () => {
-        state = { ...state, status: 'approved', scheduled_for: '2026-11-10T16:00:00Z', scheduled_by: 'editor', scheduled_pinned: false, blockers: [], updated_at: '2026-11-05T00:00:01Z' };
+        state = {
+          ...state,
+          status: 'approved',
+          scheduled_for: '2026-11-10T16:00:00Z',
+          scheduled_by: 'editor',
+          scheduled_pinned: false,
+          blockers: [],
+          updated_at: '2026-11-05T00:00:01Z',
+        };
         return post(state);
       },
       [`POST ${API}/posts/p1/unschedule/`]: () => {
-        state = { ...state, scheduled_for: null, scheduled_by: null, updated_at: '2026-11-05T00:00:02Z' };
+        state = {
+          ...state,
+          scheduled_for: null,
+          scheduled_by: null,
+          updated_at: '2026-11-05T00:00:02Z',
+        };
         return post(state);
       },
       [`POST ${API}/posts/p1/schedule/`]: ({ body }) => {
-        state = { ...state, scheduled_for: (body as { at?: string }).at ?? '2026-11-12T16:00:00Z', scheduled_pinned: Boolean((body as { at?: string }).at), updated_at: '2026-11-05T00:00:03Z' };
+        state = {
+          ...state,
+          scheduled_for: (body as { at?: string }).at ?? '2026-11-12T16:00:00Z',
+          scheduled_pinned: Boolean((body as { at?: string }).at),
+          updated_at: '2026-11-05T00:00:03Z',
+        };
         return post(state);
       },
     });
     renderUi(<PostPanel postId="p1" />, { api: platform.api });
     expect(await screen.findByText(/publishes on a cadence \(tue,thu 09:00/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Approve and queue' }));
-    expect(await screen.findByText(/The next slot of The page’s cadence, as editor’s publish/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/The next slot of The page’s cadence, as editor’s publish/)
+    ).toBeInTheDocument();
     expect(screen.getByText('Scheduled')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Schedule in the next slot' }));
-    await waitFor(() => expect(platform.calls.filter((c) => c.path === `${API}/posts/p1/schedule/`).map((c) => c.body)).toEqual([{}]));
+    await waitFor(() =>
+      expect(
+        platform.calls.filter((c) => c.path === `${API}/posts/p1/schedule/`).map((c) => c.body)
+      ).toEqual([{}])
+    );
     expect(await screen.findByRole('button', { name: 'Unschedule' })).toBeInTheDocument();
   });
 
@@ -454,7 +649,12 @@ describe('the release queue (a channel’s cadence)', () => {
     const platform = fakePlatform({
       [`GET ${API}/posts/p1/`]: () => post(state),
       [`POST ${API}/posts/p1/schedule/`]: () => {
-        state = { ...state, scheduled_for: '2026-11-20T17:30:00Z', scheduled_pinned: true, updated_at: '2026-11-05T00:00:00Z' };
+        state = {
+          ...state,
+          scheduled_for: '2026-11-20T17:30:00Z',
+          scheduled_pinned: true,
+          updated_at: '2026-11-05T00:00:00Z',
+        };
         return post(state);
       },
     });
@@ -464,26 +664,47 @@ describe('the release queue (a channel’s cadence)', () => {
     const at = screen.getByLabelText('Or at a time');
     await userEvent.type(at, '2026-11-20T10:30');
     await userEvent.click(screen.getByRole('button', { name: 'Schedule at this time' }));
-    await waitFor(() => expect(platform.calls.find((c) => c.path === `${API}/posts/p1/schedule/`)?.body).toEqual({ at: new Date('2026-11-20T10:30').toISOString() }));
+    await waitFor(() =>
+      expect(platform.calls.find((c) => c.path === `${API}/posts/p1/schedule/`)?.body).toEqual({
+        at: new Date('2026-11-20T10:30').toISOString(),
+      })
+    );
     expect(await screen.findByText(/A time a person chose/)).toBeInTheDocument();
   });
 
   it('sets a channel’s cadence from the form and shows its release calendar', async () => {
     const platform = fakePlatform({
       [`GET ${API}/channels/c1/`]: () => channel({ cadence: {}, cadence_summary: '' }),
-      [`PATCH ${API}/channels/c1/`]: () => channel({ cadence: { slots: ['tue 09:00'] }, cadence_summary: 'tue 09:00 (UTC), at most 1 a day' }),
-      [`GET ${API}/channels/c1/ledger-file/`]: () => ({ filename: 'linkedin-c1.json', content: '{}\n' }),
+      [`PATCH ${API}/channels/c1/`]: () =>
+        channel({
+          cadence: { slots: ['tue 09:00'] },
+          cadence_summary: 'tue 09:00 (UTC), at most 1 a day',
+        }),
+      [`GET ${API}/channels/c1/ledger-file/`]: () => ({
+        filename: 'linkedin-c1.json',
+        content: '{}\n',
+      }),
       [`GET ${API}/channels/c1/calendar/`]: () => ({
         summary: 'tue 09:00 (UTC), at most 1 a day',
         timezone: 'UTC',
         problems: [],
-        scheduled: [post({ id: 'p9', title: 'Weekly restores', status: 'approved', scheduled_for: '2026-11-10T09:00:00Z', scheduled_pinned: true })],
+        scheduled: [
+          post({
+            id: 'p9',
+            title: 'Weekly restores',
+            status: 'approved',
+            scheduled_for: '2026-11-10T09:00:00Z',
+            scheduled_pinned: true,
+          }),
+        ],
         free: ['2026-11-17T09:00:00Z', '2026-11-24T09:00:00Z'],
         recent: ['2026-11-03T09:00:00Z'],
       }),
     });
     const { go } = renderUi(<ChannelPanel channelId="c1" />, { api: platform.api });
-    expect(await screen.findByText(/No cadence: an approved post goes when a person publishes it/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No cadence: an approved post goes when a person publishes it/)
+    ).toBeInTheDocument();
     const calendar = await screen.findByRole('table', { name: 'Scheduled posts' });
     expect(within(calendar).getByText('(a time a person chose)')).toBeInTheDocument();
     await userEvent.click(within(calendar).getByRole('button', { name: 'Weekly restores' }));
@@ -499,20 +720,34 @@ describe('the release queue (a channel’s cadence)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save the cadence' }));
     await waitFor(() =>
       expect(platform.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
-        cadence: { timezone: 'America/Denver', slots: ['tue 09:00', 'thu 09:00'], minGap: '48h', perWeek: 2, blackout: ['2026-12-24..2027-01-01'] },
-      }),
+        cadence: {
+          timezone: 'America/Denver',
+          slots: ['tue 09:00', 'thu 09:00'],
+          minGap: '48h',
+          perWeek: 2,
+          blackout: ['2026-12-24..2027-01-01'],
+        },
+      })
     );
   });
 
   it('lists when each post goes and filters to the scheduled ones', async () => {
     const platform = fakePlatform({
-      [`GET ${API}/posts/`]: () => listOf([post({ status: 'approved', scheduled_for: '2026-11-10T16:00:00Z' })]),
+      [`GET ${API}/posts/`]: () =>
+        listOf([post({ status: 'approved', scheduled_for: '2026-11-10T16:00:00Z' })]),
       [`GET ${API}/channels/`]: () => listOf([channel()]),
     });
     renderUi(<Distribution siteId={1} />, { api: platform.api });
     const table = await screen.findByRole('table', { name: 'The queue' });
     expect(within(table).getByText(/^scheduled /)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Scheduled only' }));
-    await waitFor(() => expect(platform.calls.filter((c) => c.path === `${API}/posts/`).at(-1)?.query.get('scheduled')).toBe('true'));
+    await waitFor(() =>
+      expect(
+        platform.calls
+          .filter((c) => c.path === `${API}/posts/`)
+          .at(-1)
+          ?.query.get('scheduled')
+      ).toBe('true')
+    );
   });
 });

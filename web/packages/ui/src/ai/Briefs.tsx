@@ -10,9 +10,31 @@
 // suggestions to accept. Nothing here publishes. A brief pulled from a site's
 // editorial directive (an `editorial:directive` issue) carries a chip that
 // links to the issue, in the list and on the brief.
-import { Alert, Badge, Button, Card, Group, Loader, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  SegmentedControl,
+  Select,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useMutation, useMutationState, useQuery, useQueryClient, type Mutation } from '@tanstack/react-query';
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+  type Mutation,
+} from '@tanstack/react-query';
 import type { Brief, BriefStatus, Visibility } from '@zer0/api';
 import { useState } from 'react';
 
@@ -38,7 +60,13 @@ import {
   type Ownership,
 } from './shared';
 
-const STATUS_COLOR: Record<BriefStatus, string> = { draft: 'gray', generating: 'blue', ready: 'teal', applied: 'grape', failed: 'red' };
+const STATUS_COLOR: Record<BriefStatus, string> = {
+  draft: 'gray',
+  generating: 'blue',
+  ready: 'teal',
+  applied: 'grape',
+  failed: 'red',
+};
 
 export function BriefStatusBadge({ status }: { status: BriefStatus }) {
   return (
@@ -60,13 +88,24 @@ export function DirectiveChip({ metadata }: { metadata: unknown }) {
   const d = directiveOf(metadata);
   if (!d) return null;
   return (
-    <Badge component="a" href={d.url} target="_blank" rel="noopener noreferrer" variant="outline" color="violet" style={{ cursor: 'pointer' }} onClick={(e) => e.stopPropagation()} aria-label={`The editorial directive${d.number ? ` #${d.number}` : ''} this brief answers`}>
+    <Badge
+      component="a"
+      href={d.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      variant="outline"
+      color="violet"
+      style={{ cursor: 'pointer' }}
+      onClick={(e) => e.stopPropagation()}
+      aria-label={`The editorial directive${d.number ? ` #${d.number}` : ''} this brief answers`}
+    >
       directive{d.number ? ` #${d.number}` : ''}
     </Badge>
   );
 }
 
-const nameOf = (brief: Brief) => brief.title || brief.prompt?.slice(0, 80) || brief.source_text?.slice(0, 80) || 'Untitled brief';
+const nameOf = (brief: Brief) =>
+  brief.title || brief.prompt?.slice(0, 80) || brief.source_text?.slice(0, 80) || 'Untitled brief';
 
 /** Every request to generate a brief, whichever screen sends it, under one key — so the brief shows what a form started. */
 const GENERATE = ['ai', 'generate-brief'];
@@ -77,7 +116,11 @@ function useGenerate() {
   return useMutation({
     mutationKey: GENERATE,
     mutationFn: ({ id, key }: { id: string; key: string }) =>
-      call(api.POST('/api/v2/ai/briefs/{public_id}/generate/', { params: { path: { public_id: id }, header: once(key) } })),
+      call(
+        api.POST('/api/v2/ai/briefs/{public_id}/generate/', {
+          params: { path: { public_id: id }, header: once(key) },
+        })
+      ),
     onSettled: () => qc.invalidateQueries({ queryKey: ['ai'] }),
   });
 }
@@ -85,11 +128,17 @@ function useGenerate() {
 /** The latest request to generate brief `id`, from any screen: whether it is out, and why the platform refused it. */
 function useGenerating(id: string | undefined) {
   const states = useMutationState({
-    filters: { mutationKey: GENERATE, predicate: (m: Mutation) => isRecord(m.state.variables) && m.state.variables.id === id },
+    filters: {
+      mutationKey: GENERATE,
+      predicate: (m: Mutation) => isRecord(m.state.variables) && m.state.variables.id === id,
+    },
     select: (m) => m.state,
   });
   const last = id === undefined ? undefined : states.at(-1);
-  return { pending: last?.status === 'pending', refused: last?.status === 'error' ? last.error : null };
+  return {
+    pending: last?.status === 'pending',
+    refused: last?.status === 'error' ? last.error : null,
+  };
 }
 
 /** Why generating was refused (a disabled provider, a spent budget, an agent not live), or nothing. */
@@ -106,12 +155,16 @@ export function BriefList({ siteId }: { siteId?: number }) {
   const api = useApi();
   const go = useGo();
   const query = { ...ALL, ordering: '-updated_at', ...(siteId ? { site: siteId } : {}) };
-  const briefs = useQuery({ queryKey: ['ai', 'briefs', query], queryFn: () => call(api.GET('/api/v2/ai/briefs/', { params: { query } })) });
+  const briefs = useQuery({
+    queryKey: ['ai', 'briefs', query],
+    queryFn: () => call(api.GET('/api/v2/ai/briefs/', { params: { query } })),
+  });
   return (
     <Stack>
       <Group justify="space-between">
         <Text size="sm" c="dimmed">
-          Ask an assistant or a pipeline for a draft, review what it wrote, and apply it as a page with suggestions.
+          Ask an assistant or a pipeline for a draft, review what it wrote, and apply it as a page
+          with suggestions.
         </Text>
         <Button onClick={() => go({ to: 'brief' })}>New brief</Button>
       </Group>
@@ -126,7 +179,11 @@ export function BriefList({ siteId }: { siteId?: number }) {
           { title: 'Updated', cell: (b) => new Date(b.updated_at).toLocaleString() },
           { title: 'Owner', cell: (b) => b.owner ?? '—' },
         ]}
-        empty={{ title: 'No briefs yet', description: 'Write a brief and let an assistant draft it.', action: <Button onClick={() => go({ to: 'brief' })}>New brief</Button> }}
+        empty={{
+          title: 'No briefs yet',
+          description: 'Write a brief and let an assistant draft it.',
+          action: <Button onClick={() => go({ to: 'brief' })}>New brief</Button>,
+        }}
       />
     </Stack>
   );
@@ -138,7 +195,10 @@ export function BriefWorkspace({ id, siteId }: { id?: string; siteId?: number })
   const brief = useQuery({
     queryKey: ['ai', 'brief', id],
     enabled: id !== undefined,
-    queryFn: () => call(api.GET('/api/v2/ai/briefs/{public_id}/', { params: { path: { public_id: id ?? '' } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/ai/briefs/{public_id}/', { params: { path: { public_id: id ?? '' } } })
+      ),
   });
   if (!id) return <BriefForm siteId={siteId} />;
   if (brief.isPending) return <Loader aria-label="Loading the brief" />;
@@ -192,21 +252,47 @@ function bodyOf(d: Draft) {
 }
 
 /** Where a draft goes: a page in the site that can have children, and a type it allows. */
-function PlaceFields({ site, parent, type, onChange, error, disabled }: { site: number | null; parent: number | null; type: string; onChange: (next: { parent: number | null; page_type: string }) => void; error?: unknown; disabled?: boolean }) {
+function PlaceFields({
+  site,
+  parent,
+  type,
+  onChange,
+  error,
+  disabled,
+}: {
+  site: number | null;
+  parent: number | null;
+  type: string;
+  onChange: (next: { parent: number | null; page_type: string }) => void;
+  error?: unknown;
+  disabled?: boolean;
+}) {
   const api = useApi();
-  const query = { ...(site ? { site } : {}), can_have_children: true, ordering: 'path', page_size: 100 };
-  const parents = useQuery({ queryKey: ['pages', query], queryFn: () => call(api.GET('/api/v2/content/pages/', { params: { query } })) });
+  const query = {
+    ...(site ? { site } : {}),
+    can_have_children: true,
+    ordering: 'path',
+    page_size: 100,
+  };
+  const parents = useQuery({
+    queryKey: ['pages', query],
+    queryFn: () => call(api.GET('/api/v2/content/pages/', { params: { query } })),
+  });
   const types = useQuery({
     queryKey: ['types', parent],
     enabled: parent !== null,
-    queryFn: () => call(api.GET('/api/v2/content/pages/{id}/types/', { params: { path: { id: parent ?? 0 } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/content/pages/{id}/types/', { params: { path: { id: parent ?? 0 } } })),
   });
   return (
     <Group grow align="start">
       <Select
         label="Where the draft goes"
         placeholder={parents.isPending ? 'Loading pages…' : "The site's home"}
-        data={(parents.data?.results ?? []).map((p) => ({ value: String(p.id), label: `${p.title} (${p.type_label})` }))}
+        data={(parents.data?.results ?? []).map((p) => ({
+          value: String(p.id),
+          label: `${p.title} (${p.type_label})`,
+        }))}
         value={parent ? String(parent) : null}
         clearable
         searchable
@@ -216,7 +302,11 @@ function PlaceFields({ site, parent, type, onChange, error, disabled }: { site: 
       />
       <Select
         label="Page type"
-        data={types.data?.length ? types.data.map((t) => ({ value: t.type, label: t.label })) : [{ value: type, label: type }]}
+        data={
+          types.data?.length
+            ? types.data.map((t) => ({ value: t.type, label: t.label }))
+            : [{ value: type, label: type }]
+        }
         value={type}
         allowDeselect={false}
         disabled={disabled}
@@ -227,7 +317,15 @@ function PlaceFields({ site, parent, type, onChange, error, disabled }: { site: 
   );
 }
 
-function BriefForm({ brief, siteId, onSaved }: { brief?: Brief; siteId?: number; onSaved?: () => void }) {
+function BriefForm({
+  brief,
+  siteId,
+  onSaved,
+}: {
+  brief?: Brief;
+  siteId?: number;
+  onSaved?: () => void;
+}) {
   const api = useApi();
   const go = useGo();
   const qc = useQueryClient();
@@ -238,13 +336,19 @@ function BriefForm({ brief, siteId, onSaved }: { brief?: Brief; siteId?: number;
   // A new brief, once the platform has it: saving again changes that one rather than making another.
   const [made, setMade] = useState<Brief | undefined>(undefined);
   const current = brief ?? made;
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((was) => ({ ...was, [key]: value }));
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+    setDraft((was) => ({ ...was, [key]: value }));
   const generate = useGenerate();
   const generating = useGenerating(current?.id);
   const save = useMutation<Brief, Error, { generate: boolean }>({
     mutationFn: () =>
       current
-        ? call(api.PATCH('/api/v2/ai/briefs/{public_id}/', { params: { path: { public_id: current.id } }, body: bodyOf(draft) }))
+        ? call(
+            api.PATCH('/api/v2/ai/briefs/{public_id}/', {
+              params: { path: { public_id: current.id } },
+              body: bodyOf(draft),
+            })
+          )
         : call(api.POST('/api/v2/ai/briefs/', { body: bodyOf(draft) })),
     onSuccess: (saved, { generate: andGenerate }) => {
       notifications.show({ message: andGenerate ? 'Brief saved: generating it' : 'Brief saved' });
@@ -273,7 +377,13 @@ function BriefForm({ brief, siteId, onSaved }: { brief?: Brief; siteId?: number;
     >
       <Stack maw={760}>
         {brief ? null : <Title order={3}>New brief</Title>}
-        <TextInput label="Title" description="Optional: the metadata step proposes one." value={draft.title} onChange={(e) => set('title', e.currentTarget.value)} error={fieldError(error, 'title')} />
+        <TextInput
+          label="Title"
+          description="Optional: the metadata step proposes one."
+          value={draft.title}
+          onChange={(e) => set('title', e.currentTarget.value)}
+          error={fieldError(error, 'title')}
+        />
         <SegmentedControl
           aria-label="What the brief starts from"
           value={draft.mode}
@@ -284,24 +394,58 @@ function BriefForm({ brief, siteId, onSaved }: { brief?: Brief; siteId?: number;
           ]}
         />
         {draft.mode === 'prompt' ? (
-          <Textarea label="Prompt" description="What to write: the topic, the angle, the audience, what to include." autosize minRows={4} value={draft.prompt} onChange={(e) => set('prompt', e.currentTarget.value)} error={fieldError(error, 'prompt')} />
+          <Textarea
+            label="Prompt"
+            description="What to write: the topic, the angle, the audience, what to include."
+            autosize
+            minRows={4}
+            value={draft.prompt}
+            onChange={(e) => set('prompt', e.currentTarget.value)}
+            error={fieldError(error, 'prompt')}
+          />
         ) : (
-          <Textarea label="Text" description="Used as it is; the platform only extracts its title, description and keywords." autosize minRows={6} value={draft.source_text} onChange={(e) => set('source_text', e.currentTarget.value)} error={fieldError(error, 'source_text')} />
+          <Textarea
+            label="Text"
+            description="Used as it is; the platform only extracts its title, description and keywords."
+            autosize
+            minRows={6}
+            value={draft.source_text}
+            onChange={(e) => set('source_text', e.currentTarget.value)}
+            error={fieldError(error, 'source_text')}
+          />
         )}
         <Group align="end" grow>
           <SegmentedControl
             aria-label="Who writes it"
             value={draft.writer}
-            onChange={(writerKind) => set('writer', writerKind === 'pipeline' ? 'pipeline' : 'assistant')}
+            onChange={(writerKind) =>
+              set('writer', writerKind === 'pipeline' ? 'pipeline' : 'assistant')
+            }
             data={[
               { value: 'assistant', label: 'An assistant' },
               { value: 'pipeline', label: 'A pipeline' },
             ]}
           />
           {draft.writer === 'assistant' ? (
-            <Select label="Assistant" placeholder="Choose one" data={options(assistants.data?.results)} value={draft.assistant} searchable onChange={(next) => set('assistant', next)} error={fieldError(error, 'assistant')} />
+            <Select
+              label="Assistant"
+              placeholder="Choose one"
+              data={options(assistants.data?.results)}
+              value={draft.assistant}
+              searchable
+              onChange={(next) => set('assistant', next)}
+              error={fieldError(error, 'assistant')}
+            />
           ) : (
-            <Select label="Pipeline" placeholder="Choose one" data={options(pipelines.data?.results)} value={draft.pipeline} searchable onChange={(next) => set('pipeline', next)} error={fieldError(error, 'pipeline')} />
+            <Select
+              label="Pipeline"
+              placeholder="Choose one"
+              data={options(pipelines.data?.results)}
+              value={draft.pipeline}
+              searchable
+              onChange={(next) => set('pipeline', next)}
+              error={fieldError(error, 'pipeline')}
+            />
           )}
         </Group>
         <Select
@@ -313,17 +457,45 @@ function BriefForm({ brief, siteId, onSaved }: { brief?: Brief; siteId?: number;
           onChange={(next) => set('output_schema', next || null)}
           error={fieldError(error, 'output_schema')}
         />
-        <OwnerFields value={draft} error={error} onChange={(next) => setDraft((current) => ({ ...current, ...next, parent: next.site === current.site ? current.parent : null }))} />
-        <PlaceFields site={draft.site} parent={draft.parent} type={draft.page_type} error={error} onChange={(next) => setDraft((current) => ({ ...current, ...next }))} />
+        <OwnerFields
+          value={draft}
+          error={error}
+          onChange={(next) =>
+            setDraft((current) => ({
+              ...current,
+              ...next,
+              parent: next.site === current.site ? current.parent : null,
+            }))
+          }
+        />
+        <PlaceFields
+          site={draft.site}
+          parent={draft.parent}
+          type={draft.page_type}
+          error={error}
+          onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
+        />
         {error ? <Alert color="red">{errorText(error)}</Alert> : null}
         {/* A brief's own view shows why generating it was refused; a new one shows it here until it opens. */}
         {brief ? null : <Refused error={generating.refused} />}
         <Group>
-          <Button variant="default" loading={save.isPending && !save.variables.generate} disabled={!text.trim() || busy} onClick={oneClick(() => submit(false))}>
+          <Button
+            variant="default"
+            loading={save.isPending && !save.variables.generate}
+            disabled={!text.trim() || busy}
+            onClick={oneClick(() => submit(false))}
+          >
             Save the brief
           </Button>
-          <Button type="submit" loading={(save.isPending && save.variables.generate) || generating.pending} disabled={!ready || busy} onClick={oneClick()}>
-            {current && current.status !== 'draft' ? 'Save and generate again' : 'Save and generate'}
+          <Button
+            type="submit"
+            loading={(save.isPending && save.variables.generate) || generating.pending}
+            disabled={!ready || busy}
+            onClick={oneClick()}
+          >
+            {current && current.status !== 'draft'
+              ? 'Save and generate again'
+              : 'Save and generate'}
           </Button>
         </Group>
       </Stack>
@@ -334,7 +506,9 @@ function BriefForm({ brief, siteId, onSaved }: { brief?: Brief; siteId?: number;
 function Metadata({ metadata }: { metadata: unknown }) {
   const meta = isRecord(metadata) ? metadata : {};
   // the directive is the chip beside the title, not a metadata row
-  const rows = Object.entries(meta).filter(([k, v]) => k !== 'directive' && v !== '' && !(Array.isArray(v) && v.length === 0));
+  const rows = Object.entries(meta).filter(
+    ([k, v]) => k !== 'directive' && v !== '' && !(Array.isArray(v) && v.length === 0)
+  );
   if (rows.length === 0) return <Text c="dimmed">No metadata.</Text>;
   return (
     <Table aria-label="Metadata">
@@ -360,7 +534,16 @@ function BriefView({ brief }: { brief: Brief }) {
   const generating = useGenerating(brief.id);
   const talk = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/ai/conversations/', { body: { title: `About: ${nameOf(brief)}`.slice(0, 200), from_brief: brief.id, assistant: brief.assistant ?? null, site: brief.site ?? null } })),
+      call(
+        api.POST('/api/v2/ai/conversations/', {
+          body: {
+            title: `About: ${nameOf(brief)}`.slice(0, 200),
+            from_brief: brief.id,
+            assistant: brief.assistant ?? null,
+            site: brief.site ?? null,
+          },
+        })
+      ),
     onSuccess: (conversation) => go({ to: 'conversation', id: conversation.id }),
   });
   const editable = brief.can_edit;
@@ -375,7 +558,8 @@ function BriefView({ brief }: { brief: Brief }) {
             <DirectiveChip metadata={brief.metadata} />
           </Group>
           <Text size="sm" c="dimmed">
-            {brief.owner ? `by ${brief.owner} · ` : ''}updated {new Date(brief.updated_at).toLocaleString()}
+            {brief.owner ? `by ${brief.owner} · ` : ''}updated{' '}
+            {new Date(brief.updated_at).toLocaleString()}
           </Text>
         </Stack>
         <Group gap="xs">
@@ -384,15 +568,24 @@ function BriefView({ brief }: { brief: Brief }) {
               {editing ? 'Close the brief' : 'Edit the brief'}
             </Button>
           ) : null}
-          <Button variant="default" loading={talk.isPending} disabled={!(brief.markdown || brief.source_text || brief.prompt)} onClick={oneClick(() => talk.mutate())}>
+          <Button
+            variant="default"
+            loading={talk.isPending}
+            disabled={!(brief.markdown || brief.source_text || brief.prompt)}
+            onClick={oneClick(() => talk.mutate())}
+          >
             Talk it over
           </Button>
         </Group>
       </Group>
       <ReadOnlyNote owner={brief.owner} can={editable} />
       {talk.isError ? <Alert color="red">{errorText(talk.error)}</Alert> : null}
-      {editing || (brief.status === 'draft' && editable) ? <BriefForm brief={brief} onSaved={() => setEditing(false)} /> : null}
-      {brief.status === 'draft' && !editable ? <Text c="dimmed">This brief has not been generated yet.</Text> : null}
+      {editing || (brief.status === 'draft' && editable) ? (
+        <BriefForm brief={brief} onSaved={() => setEditing(false)} />
+      ) : null}
+      {brief.status === 'draft' && !editable ? (
+        <Text c="dimmed">This brief has not been generated yet.</Text>
+      ) : null}
       {brief.status === 'generating' && brief.run ? (
         <Card withBorder>
           <Text fw={600} mb="xs">
@@ -407,7 +600,11 @@ function BriefView({ brief }: { brief: Brief }) {
             <Text size="sm">{brief.error || 'The run ended without a result.'}</Text>
             {editable ? (
               <Group>
-                <Button size="xs" loading={generating.pending} onClick={oneClick(() => generate.mutate({ id: brief.id, key: newKey() }))}>
+                <Button
+                  size="xs"
+                  loading={generating.pending}
+                  onClick={oneClick(() => generate.mutate({ id: brief.id, key: newKey() }))}
+                >
                   Generate again
                 </Button>
               </Group>
@@ -418,12 +615,18 @@ function BriefView({ brief }: { brief: Brief }) {
       <Refused error={generating.refused} />
       {brief.status === 'ready' || brief.status === 'applied' ? <Review brief={brief} /> : null}
       {/* The platform lets its owner (or staff) apply a brief, or anyone shown one an agent asked for. */}
-      {brief.status === 'ready' && (editable || brief.owner?.startsWith('agent:')) ? <Apply brief={brief} /> : null}
+      {brief.status === 'ready' && (editable || brief.owner?.startsWith('agent:')) ? (
+        <Apply brief={brief} />
+      ) : null}
       {brief.status === 'applied' && brief.page ? (
         <Alert color="grape" title="Applied as a draft">
           <Group gap="xs">
             <Text size="sm">Its text waits on the draft as suggestions.</Text>
-            <Button size="xs" variant="light" onClick={() => go({ to: 'page', id: brief.page ?? 0, tab: 'suggestions' })}>
+            <Button
+              size="xs"
+              variant="light"
+              onClick={() => go({ to: 'page', id: brief.page ?? 0, tab: 'suggestions' })}
+            >
               Open the draft
             </Button>
           </Group>
@@ -440,7 +643,11 @@ function Review({ brief }: { brief: Brief }) {
         <Title order={4} mb="xs">
           The draft, rendered
         </Title>
-        {brief.markdown ? <MarkdownView markdown={brief.markdown} label="The brief's Markdown, rendered" /> : <Text c="dimmed">No text.</Text>}
+        {brief.markdown ? (
+          <MarkdownView markdown={brief.markdown} label="The brief's Markdown, rendered" />
+        ) : (
+          <Text c="dimmed">No text.</Text>
+        )}
       </Card>
       <Stack>
         <Card withBorder>
@@ -466,12 +673,22 @@ function Apply({ brief }: { brief: Brief }) {
   const api = useApi();
   const go = useGo();
   const qc = useQueryClient();
-  const [place, setPlace] = useState({ parent: brief.parent ?? null, page_type: brief.page_type ?? 'cms.ArticlePage' });
+  const [place, setPlace] = useState({
+    parent: brief.parent ?? null,
+    page_type: brief.page_type ?? 'cms.ArticlePage',
+  });
   const apply = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/ai/briefs/{public_id}/apply/', { params: { path: { public_id: brief.id } }, body: { ...(place.parent ? { parent: place.parent } : {}), page_type: place.page_type } })),
+      call(
+        api.POST('/api/v2/ai/briefs/{public_id}/apply/', {
+          params: { path: { public_id: brief.id } },
+          body: { ...(place.parent ? { parent: place.parent } : {}), page_type: place.page_type },
+        })
+      ),
     onSuccess: (applied) => {
-      notifications.show({ message: `A draft with ${applied.suggestions.length} suggestion(s) to review` });
+      notifications.show({
+        message: `A draft with ${applied.suggestions.length} suggestion(s) to review`,
+      });
       void qc.invalidateQueries();
       go({ to: 'page', id: applied.page_id, tab: 'suggestions' });
     },
@@ -481,9 +698,16 @@ function Apply({ brief }: { brief: Brief }) {
       <Stack>
         <Title order={4}>Apply it as a draft</Title>
         <Text size="sm" c="dimmed">
-          A new draft page, never published: the text, its description and keywords arrive on it as suggestions you accept or reject in the editor.
+          A new draft page, never published: the text, its description and keywords arrive on it as
+          suggestions you accept or reject in the editor.
         </Text>
-        <PlaceFields site={brief.site ?? null} parent={place.parent} type={place.page_type} error={apply.error} onChange={setPlace} />
+        <PlaceFields
+          site={brief.site ?? null}
+          parent={place.parent}
+          type={place.page_type}
+          error={apply.error}
+          onChange={setPlace}
+        />
         {apply.isError ? <Alert color="red">{errorText(apply.error)}</Alert> : null}
         <Group>
           <Button loading={apply.isPending} onClick={oneClick(() => apply.mutate())}>

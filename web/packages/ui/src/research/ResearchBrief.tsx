@@ -19,12 +19,21 @@ export function ResearchBrief({ collection }: { collection: string }) {
   const markdown = String(field(run.data?.output, 'markdown') ?? '');
   const write = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/research/collections/{public_id}/research-brief/', { params: { path: { public_id: collection } }, body: { topic } })),
+      call(
+        api.POST('/api/v2/research/collections/{public_id}/research-brief/', {
+          params: { path: { public_id: collection } },
+          body: { topic },
+        })
+      ),
     onSuccess: (started) => setRunId(started.run.id),
   });
   const keep = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/research/sources/', { body: { kind: 'note', title: `Research brief: ${topic}`, text: markdown, collection } })),
+      call(
+        api.POST('/api/v2/research/sources/', {
+          body: { kind: 'note', title: `Research brief: ${topic}`, text: markdown, collection },
+        })
+      ),
     onSuccess: () => {
       notifications.show({ message: 'Kept in the collection as a note' });
       void qc.invalidateQueries({ queryKey: ['sources'] });
@@ -35,13 +44,20 @@ export function ResearchBrief({ collection }: { collection: string }) {
   return (
     <Stack>
       <Group align="end">
-        <TextInput label="Topic" flex={1} value={topic} onChange={(e) => setTopic(e.currentTarget.value)} />
+        <TextInput
+          label="Topic"
+          flex={1}
+          value={topic}
+          onChange={(e) => setTopic(e.currentTarget.value)}
+        />
         <Button disabled={!topic.trim()} loading={writing} onClick={() => write.mutate()}>
           Write a research brief
         </Button>
       </Group>
       {write.isError ? <Alert color="red">{errorText(write.error)}</Alert> : null}
-      {run.data?.is_final && run.data.status !== 'succeeded' ? <Alert color="red">{run.data.error || `The brief ${run.data.status}.`}</Alert> : null}
+      {run.data?.is_final && run.data.status !== 'succeeded' ? (
+        <Alert color="red">{run.data.error || `The brief ${run.data.status}.`}</Alert>
+      ) : null}
       {markdown ? (
         <Paper withBorder p="sm">
           <Text size="sm" style={{ whiteSpace: 'pre-wrap' }} aria-label="Research brief">

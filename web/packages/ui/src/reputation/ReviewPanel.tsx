@@ -9,7 +9,21 @@
 // place — the run followed until it ends, the text it replaced kept among the
 // reply's earlier versions. Choosing the review for the site's reviews file is
 // here too.
-import { Alert, Badge, Button, Checkbox, Group, Loader, Paper, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Switch,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReputationReply, ReputationReview } from '@zer0/api';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -17,7 +31,16 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { call, errorText } from '../call';
 import { useApi } from '../context';
 import { field, useRun } from '../research/runs';
-import { day, replyStatus, sentimentOf, stars, starsLabel, useReplies, useReview, when } from './shared';
+import {
+  day,
+  replyStatus,
+  sentimentOf,
+  stars,
+  starsLabel,
+  useReplies,
+  useReview,
+  when,
+} from './shared';
 
 const REPLY_MAX_BYTES = 4096;
 const INSTRUCTION_MAX = 500; // reputation/services.py INSTRUCTION_MAX
@@ -57,7 +80,12 @@ function Review({ review }: { review: ReputationReview }) {
   const ask = useMutation({
     mutationFn: (draft: boolean) => {
       const instruction = draft ? direction.trim() : '';
-      return call(api.POST('/api/v2/reputation/reviews/{public_id}/ask/', { ...path, body: { draft, instruction } }));
+      return call(
+        api.POST('/api/v2/reputation/reviews/{public_id}/ask/', {
+          ...path,
+          body: { draft, instruction },
+        })
+      );
     },
     onSuccess: (data, draft) => {
       setDirection('');
@@ -72,14 +100,18 @@ function Review({ review }: { review: ReputationReview }) {
     },
   });
   const feature = useMutation({
-    mutationFn: (featured: boolean) => call(api.POST('/api/v2/reputation/reviews/{public_id}/feature/', { ...path, body: { featured } })),
+    mutationFn: (featured: boolean) =>
+      call(
+        api.POST('/api/v2/reputation/reviews/{public_id}/feature/', { ...path, body: { featured } })
+      ),
     onSuccess: refresh,
   });
   const [text, setText] = useState('');
   // A review the business already answered offers a new reply on request, not a form under the answer.
   const [composing, setComposing] = useState(!review.reply);
   const write = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/reputation/replies/', { body: { review: review.id, text } })),
+    mutationFn: () =>
+      call(api.POST('/api/v2/reputation/replies/', { body: { review: review.id, text } })),
     onSuccess: () => {
       setText('');
       void refresh();
@@ -94,7 +126,9 @@ function Review({ review }: { review: ReputationReview }) {
   // Said beside the buttons that asked for it, not at the foot of the panel where it scrolls out of sight.
   const agent = asked ? <AgentStatus asked={asked} run={run} /> : null;
   const feeling = sentimentOf(review.analysis?.sentiment);
-  const waiting = replies.data?.results.find((r) => ['draft', 'approved', 'posting', 'failed'].includes(r.status));
+  const waiting = replies.data?.results.find((r) =>
+    ['draft', 'approved', 'posting', 'failed'].includes(r.status)
+  );
   const history = replies.data?.results.filter((r) => r !== waiting) ?? [];
   const failure = ask.error ?? feature.error ?? write.error;
 
@@ -110,7 +144,9 @@ function Review({ review }: { review: ReputationReview }) {
         {review.gone ? <Badge color="gray">no longer on Google</Badge> : null}
       </Group>
       <Paper withBorder p="sm">
-        <Text style={{ whiteSpace: 'pre-wrap' }}>{review.comment || '(a rating with no text)'}</Text>
+        <Text style={{ whiteSpace: 'pre-wrap' }}>
+          {review.comment || '(a rating with no text)'}
+        </Text>
       </Paper>
       {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
 
@@ -128,12 +164,14 @@ function Review({ review }: { review: ReputationReview }) {
           </Group>
           <Text size="sm">{review.analysis.summary}</Text>
           <Text size="xs" c="dimmed">
-            Read by the reputation agent {when(review.analyzed_at)} — a reading for you, never sent anywhere.
+            Read by the reputation agent {when(review.analyzed_at)} — a reading for you, never sent
+            anywhere.
           </Text>
         </Stack>
       ) : (
         <Text size="sm" c="dimmed">
-          The agent has not read this review{review.analyzed_at ? ' since its author changed it' : ''}.
+          The agent has not read this review
+          {review.analyzed_at ? ' since its author changed it' : ''}.
         </Text>
       )}
 
@@ -156,7 +194,15 @@ function Review({ review }: { review: ReputationReview }) {
 
       <Title order={5}>Reply</Title>
       {replies.isPending ? <Loader size="sm" /> : null}
-      {waiting ? <ReplyEditor key={waiting.updated_at} reply={waiting} busy={working} onAsked={setAsked} agent={agent} /> : null}
+      {waiting ? (
+        <ReplyEditor
+          key={waiting.updated_at}
+          reply={waiting}
+          busy={working}
+          onAsked={setAsked}
+          agent={agent}
+        />
+      ) : null}
       {!waiting && !review.gone && !composing ? (
         <Group>
           <Button variant="default" onClick={() => setComposing(true)}>
@@ -177,7 +223,12 @@ function Review({ review }: { review: ReputationReview }) {
             <Button loading={ask.isPending} disabled={working} onClick={() => ask.mutate(true)}>
               Draft a reply with AI
             </Button>
-            <Button variant="default" loading={ask.isPending} disabled={working} onClick={() => ask.mutate(false)}>
+            <Button
+              variant="default"
+              loading={ask.isPending}
+              disabled={working}
+              onClick={() => ask.mutate(false)}
+            >
               Read it with AI
             </Button>
           </Group>
@@ -191,7 +242,12 @@ function Review({ review }: { review: ReputationReview }) {
             onChange={(e) => setText(e.currentTarget.value)}
           />
           <Group>
-            <Button variant="light" disabled={!text.trim()} loading={write.isPending} onClick={() => write.mutate()}>
+            <Button
+              variant="light"
+              disabled={!text.trim()}
+              loading={write.isPending}
+              onClick={() => write.mutate()}
+            >
               Save as a draft
             </Button>
           </Group>
@@ -244,24 +300,40 @@ function ReplyEditor({
   const path = { params: { path: { public_id: reply.id } } };
   const refresh = () => qc.invalidateQueries({ queryKey: ['reputation'] });
   const save = useMutation({
-    mutationFn: () => call(api.PATCH('/api/v2/reputation/replies/{public_id}/', { ...path, body: { text } })),
+    mutationFn: () =>
+      call(api.PATCH('/api/v2/reputation/replies/{public_id}/', { ...path, body: { text } })),
     onSuccess: refresh,
   });
-  const approve = useMutation({ mutationFn: () => call(api.POST('/api/v2/reputation/replies/{public_id}/approve/', path)), onSuccess: refresh });
+  const approve = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/reputation/replies/{public_id}/approve/', path)),
+    onSuccess: refresh,
+  });
   const reject = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/reputation/replies/{public_id}/reject/', { ...path, body: { reason } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/reputation/replies/{public_id}/reject/', { ...path, body: { reason } })
+      ),
     onSuccess: refresh,
   });
   const post = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/reputation/replies/{public_id}/post/', { ...path, body: { force } })),
+    mutationFn: () =>
+      call(api.POST('/api/v2/reputation/replies/{public_id}/post/', { ...path, body: { force } })),
     onSuccess: refresh,
   });
   const changed = text !== reply.text;
   // The agent revises the text the person sees: an unsaved edit is saved first, so it is what the agent rewrites.
   const revise = useMutation({
     mutationFn: async ({ instruction, fresh }: { instruction: string; fresh: boolean }) => {
-      if (changed) await call(api.PATCH('/api/v2/reputation/replies/{public_id}/', { ...path, body: { text } }));
-      return call(api.POST('/api/v2/reputation/replies/{public_id}/revise/', { ...path, body: { instruction, fresh } }));
+      if (changed)
+        await call(
+          api.PATCH('/api/v2/reputation/replies/{public_id}/', { ...path, body: { text } })
+        );
+      return call(
+        api.POST('/api/v2/reputation/replies/{public_id}/revise/', {
+          ...path,
+          body: { instruction, fresh },
+        })
+      );
     },
     onSuccess: (data, { fresh }) => {
       setDirection('');
@@ -269,7 +341,9 @@ function ReplyEditor({
       if (!id) return;
       onAsked({
         run: id,
-        working: fresh ? 'The reputation agent is writing a new draft…' : 'The reputation agent is revising the draft…',
+        working: fresh
+          ? 'The reputation agent is writing a new draft…'
+          : 'The reputation agent is revising the draft…',
       });
     },
   });
@@ -285,8 +359,12 @@ function ReplyEditor({
       <Group gap="xs">
         <Badge color={status.color}>{status.label}</Badge>
         <Text size="xs" c="dimmed">
-          {reply.origin === 'agent' ? 'drafted by the reputation agent' : `drafted by ${reply.created_by ?? 'a person'}`}
-          {reply.approved_by ? ` · approved by ${reply.approved_by} ${when(reply.approved_at)}` : ''}
+          {reply.origin === 'agent'
+            ? 'drafted by the reputation agent'
+            : `drafted by ${reply.created_by ?? 'a person'}`}
+          {reply.approved_by
+            ? ` · approved by ${reply.approved_by} ${when(reply.approved_at)}`
+            : ''}
         </Text>
       </Group>
       {reply.error ? <Alert color="red">{reply.error}</Alert> : null}
@@ -311,16 +389,30 @@ function ReplyEditor({
         </Stack>
       ) : null}
       <Group>
-        <Button variant="default" disabled={!changed || busy} loading={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          variant="default"
+          disabled={!changed || busy}
+          loading={save.isPending}
+          onClick={() => save.mutate()}
+        >
           Save
         </Button>
         {reply.status === 'draft' || reply.status === 'failed' ? (
-          <Button disabled={changed || errors.length > 0 || busy} loading={approve.isPending} onClick={() => approve.mutate()}>
+          <Button
+            disabled={changed || errors.length > 0 || busy}
+            loading={approve.isPending}
+            onClick={() => approve.mutate()}
+          >
             Approve this text
           </Button>
         ) : null}
         {reply.status === 'approved' || reply.status === 'failed' ? (
-          <Button color="green" disabled={changed || held.length > 0 || busy} loading={post.isPending} onClick={() => post.mutate()}>
+          <Button
+            color="green"
+            disabled={changed || held.length > 0 || busy}
+            loading={post.isPending}
+            onClick={() => post.mutate()}
+          >
             Post to Google
           </Button>
         ) : null}
@@ -336,7 +428,12 @@ function ReplyEditor({
             ))}
           </Stack>
           {forceable.length ? (
-            <Checkbox mt="xs" label="I read what is on Google now; post anyway" checked={force} onChange={(e) => setForce(e.currentTarget.checked)} />
+            <Checkbox
+              mt="xs"
+              label="I read what is on Google now; post anyway"
+              checked={force}
+              onChange={(e) => setForce(e.currentTarget.checked)}
+            />
           ) : null}
         </Alert>
       ) : null}
@@ -347,7 +444,13 @@ function ReplyEditor({
           </Text>
           <Group gap="xs">
             {PRESETS.map((p) => (
-              <Button key={p.label} size="xs" variant="light" disabled={asking} onClick={() => revise.mutate({ instruction: p.instruction, fresh: false })}>
+              <Button
+                key={p.label}
+                size="xs"
+                variant="light"
+                disabled={asking}
+                onClick={() => revise.mutate({ instruction: p.instruction, fresh: false })}
+              >
                 {p.label}
               </Button>
             ))}
@@ -363,10 +466,20 @@ function ReplyEditor({
             onChange={(e) => setDirection(e.currentTarget.value)}
           />
           <Group>
-            <Button variant="light" disabled={asking || !direction.trim()} loading={revise.isPending} onClick={() => revise.mutate({ instruction: direction.trim(), fresh: false })}>
+            <Button
+              variant="light"
+              disabled={asking || !direction.trim()}
+              loading={revise.isPending}
+              onClick={() => revise.mutate({ instruction: direction.trim(), fresh: false })}
+            >
               Revise with AI
             </Button>
-            <Button variant="default" disabled={asking} loading={revise.isPending} onClick={() => revise.mutate({ instruction: direction.trim(), fresh: true })}>
+            <Button
+              variant="default"
+              disabled={asking}
+              loading={revise.isPending}
+              onClick={() => revise.mutate({ instruction: direction.trim(), fresh: true })}
+            >
               Write a new one with AI
             </Button>
           </Group>
@@ -375,7 +488,12 @@ function ReplyEditor({
       ) : null}
       {reply.history.length ? (
         <Stack gap={4}>
-          <Button variant="subtle" size="xs" w="fit-content" onClick={() => setEarlier((open) => !open)}>
+          <Button
+            variant="subtle"
+            size="xs"
+            w="fit-content"
+            onClick={() => setEarlier((open) => !open)}
+          >
             {earlier ? 'Hide' : 'Show'} earlier versions ({reply.history.length})
           </Button>
           {earlier
@@ -388,7 +506,12 @@ function ReplyEditor({
                     {v.text}
                   </Text>
                   {editable ? (
-                    <Button size="xs" variant="subtle" disabled={busy} onClick={() => setText(v.text)}>
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      disabled={busy}
+                      onClick={() => setText(v.text)}
+                    >
                       Use this text
                     </Button>
                   ) : null}
@@ -399,8 +522,19 @@ function ReplyEditor({
       ) : null}
       {reply.status !== 'posting' ? (
         <Group align="flex-end">
-          <Textarea label="Reason (optional)" value={reason} onChange={(e) => setReason(e.currentTarget.value)} autosize w={320} />
-          <Button variant="subtle" color="orange" loading={reject.isPending} onClick={() => reject.mutate()}>
+          <Textarea
+            label="Reason (optional)"
+            value={reason}
+            onChange={(e) => setReason(e.currentTarget.value)}
+            autosize
+            w={320}
+          />
+          <Button
+            variant="subtle"
+            color="orange"
+            loading={reject.isPending}
+            onClick={() => reject.mutate()}
+          >
             Reject
           </Button>
         </Group>
@@ -412,7 +546,9 @@ function ReplyEditor({
 /** Who replaced an earlier version of a reply, and what they asked the agent for. */
 function replacedBy(version: ReputationReply['history'][number]): string {
   if (version.by !== 'agent') return 'Before a person’s edit';
-  return version.instruction ? `Before the agent’s revision — asked: “${version.instruction}”` : 'Before the agent’s new draft';
+  return version.instruction
+    ? `Before the agent’s revision — asked: “${version.instruction}”`
+    : 'Before the agent’s new draft';
 }
 
 /** The agent's run, in words: working, failed with its reason, or done without changing anything and why. */
@@ -436,16 +572,23 @@ function AgentStatus({ asked, run }: { asked: Asked; run: ReturnType<typeof useR
       <Alert color="red" title="The agent could not finish">
         {unrecorded ? (
           <Text size="sm">
-            This platform has no AI model connected: it only replays answers recorded earlier, and has none for this. Whoever runs the platform sets a model
-            provider (LLM_BACKEND and its key) to draft and revise with AI; until then, edit the reply by hand.
+            This platform has no AI model connected: it only replays answers recorded earlier, and
+            has none for this. Whoever runs the platform sets a model provider (LLM_BACKEND and its
+            key) to draft and revise with AI; until then, edit the reply by hand.
           </Text>
         ) : null}
-        <Text size={unrecorded ? 'xs' : 'sm'} c={unrecorded ? 'dimmed' : undefined} mt={unrecorded ? 4 : 0}>
+        <Text
+          size={unrecorded ? 'xs' : 'sm'}
+          c={unrecorded ? 'dimmed' : undefined}
+          mt={unrecorded ? 4 : 0}
+        >
           {run.data.error || `The run ended ${run.data.status}.`}
         </Text>
       </Alert>
     );
   }
   const skipped = field(field(run.data.output, 'json'), 'skipped');
-  return typeof skipped === 'string' && skipped ? <Alert color="yellow">Nothing was changed: {skipped}.</Alert> : null;
+  return typeof skipped === 'string' && skipped ? (
+    <Alert color="yellow">Nothing was changed: {skipped}.</Alert>
+  ) : null;
 }

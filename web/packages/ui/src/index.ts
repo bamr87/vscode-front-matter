@@ -75,4 +75,11 @@ export { ContentSwitches, FlipModal, type Flip } from './sites/ContentSwitches';
 export { SiteView } from './sites/SiteView';
 export { Voice, type VoiceScope } from './voice';
 export { SuggestionInbox } from './SuggestionInbox';
-export { HOME, WORKSPACES, workspaceFor, type Workspace, type WorkspaceId, type WorkspaceProps } from './workspaces';
+export {
+  HOME,
+  WORKSPACES,
+  workspaceFor,
+  type Workspace,
+  type WorkspaceId,
+  type WorkspaceProps,
+} from './workspaces';

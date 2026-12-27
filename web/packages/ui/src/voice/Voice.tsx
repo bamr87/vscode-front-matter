@@ -11,7 +11,20 @@
 // The page and channel chosen are the scope. A host may hold it (SiteView
 // does, so it survives a change of tab) or leave it to the tab. While a new
 // scope resolves, the last resolution stays on screen.
-import { Accordion, Alert, Button, CopyButton, Grid, Group, Loader, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import {
+  Accordion,
+  Alert,
+  Button,
+  CopyButton,
+  Grid,
+  Group,
+  Loader,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
 import { useUncontrolled } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ResolvedVoice } from '@zer0/api';
@@ -30,21 +43,37 @@ export interface VoiceScope {
 
 const NO_SCOPE: VoiceScope = { page: null, channel: null };
 
-export function Voice({ siteId, scope, onScopeChange }: { siteId: number; scope?: VoiceScope; onScopeChange?: (scope: VoiceScope) => void }) {
+export function Voice({
+  siteId,
+  scope,
+  onScopeChange,
+}: {
+  siteId: number;
+  scope?: VoiceScope;
+  onScopeChange?: (scope: VoiceScope) => void;
+}) {
   const api = useApi();
-  const [current, setCurrent] = useUncontrolled<VoiceScope>({ value: scope, defaultValue: NO_SCOPE, onChange: onScopeChange });
+  const [current, setCurrent] = useUncontrolled<VoiceScope>({
+    value: scope,
+    defaultValue: NO_SCOPE,
+    onChange: onScopeChange,
+  });
   const { page, channel } = current;
   const channels = useChannels(siteId);
   const query = { page: page ?? undefined, channel: channel ?? undefined };
   const resolved = useQuery({
     queryKey: ['site-voice', siteId, query],
-    queryFn: () => call(api.GET('/api/v2/sites/{id}/voice/resolved/', { params: { path: { id: siteId }, query } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/sites/{id}/voice/resolved/', { params: { path: { id: siteId }, query } })
+      ),
     placeholderData: keepPreviousData,
   });
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        What this site’s voice is today, composed from every place the platform keeps one, and who reads each part. It is changed where each layer says.
+        What this site’s voice is today, composed from every place the platform keeps one, and who
+        reads each part. It is changed where each layer says.
       </Text>
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <PagePicker
@@ -59,7 +88,9 @@ export function Voice({ siteId, scope, onScopeChange }: { siteId: number; scope?
           description="Optional: the guard a distribution post meets"
           clearable
           placeholder="No channel"
-          data={(channels.data?.results ?? []).filter((c) => c.site === siteId).map((c) => ({ value: c.id, label: `${c.name} (${c.kind_label})` }))}
+          data={(channels.data?.results ?? [])
+            .filter((c) => c.site === siteId)
+            .map((c) => ({ value: c.id, label: `${c.name} (${c.kind_label})` }))}
           value={channel}
           onChange={(next) => setCurrent({ ...current, channel: next })}
         />
@@ -68,9 +99,16 @@ export function Voice({ siteId, scope, onScopeChange }: { siteId: number; scope?
       {resolved.isError ? <Alert color="red">{errorText(resolved.error)}</Alert> : null}
       {resolved.data ? <Overview voice={resolved.data} refreshing={resolved.isFetching} /> : null}
       <Grid gap="lg">
-        <Grid.Col span={{ base: 12, lg: 8 }}>{resolved.data ? <LayerList voice={resolved.data} /> : null}</Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 8 }}>
+          {resolved.data ? <LayerList voice={resolved.data} /> : null}
+        </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
-          <div style={{ position: 'sticky', top: 'calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-md))' }}>
+          <div
+            style={{
+              position: 'sticky',
+              top: 'calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-md))',
+            }}
+          >
             <TestText siteId={siteId} page={page} channel={channel} />
           </div>
         </Grid.Col>
@@ -94,9 +132,11 @@ function Overview({ voice, refreshing }: { voice: ResolvedVoice; refreshing: boo
     <Stack>
       <Alert color="blue" title="Who is told this voice">
         <Text size="sm">
-          A model is told the voice only when it asks, through the brand.rules tool. {asking.length} of the {voice.assistants.length} assistants you may run here list that tool
-          {asking.length ? ` (${asking.map((a) => a.name).join(', ')})` : ''}; the editor’s AI panel gives an assistant its own instructions and nothing else. The gates — the guard,
-          the brand review, the evals and the distribution guard — hold every page to the bans below.
+          A model is told the voice only when it asks, through the brand.rules tool. {asking.length}{' '}
+          of the {voice.assistants.length} assistants you may run here list that tool
+          {asking.length ? ` (${asking.map((a) => a.name).join(', ')})` : ''}; the editor’s AI panel
+          gives an assistant its own instructions and nothing else. The gates — the guard, the brand
+          review, the evals and the distribution guard — hold every page to the bans below.
         </Text>
       </Alert>
       <Group justify="space-between" align="center" wrap="nowrap">
@@ -114,7 +154,13 @@ function Overview({ voice, refreshing }: { voice: ResolvedVoice; refreshing: boo
           {refreshing ? <Loader size="xs" aria-label="Updating the voice" /> : null}
           <CopyButton value={voice.digest}>
             {({ copied, copy }) => (
-              <Button variant="subtle" size="compact-xs" onClick={copy} title={voice.digest} aria-label={`Copy the digest ${voice.digest}`}>
+              <Button
+                variant="subtle"
+                size="compact-xs"
+                onClick={copy}
+                title={voice.digest}
+                aria-label={`Copy the digest ${voice.digest}`}
+              >
                 {copied ? 'Copied' : `digest ${voice.digest.slice(0, 12)}`}
               </Button>
             )}
@@ -139,9 +185,13 @@ function LayerList({ voice }: { voice: ResolvedVoice }) {
           <Accordion.Panel>
             <Stack gap="xs">
               <Text size="sm">
-                {plural(voice.told.style_guides.length, 'style guide', 'style guides')}, and these banned phrases by name:
+                {plural(voice.told.style_guides.length, 'style guide', 'style guides')}, and these
+                banned phrases by name:
               </Text>
-              <Text size="sm">{voice.told.banned.map((name) => name ?? '(a ban with no name)').join(' · ') || 'none'}</Text>
+              <Text size="sm">
+                {voice.told.banned.map((name) => name ?? '(a ban with no name)').join(' · ') ||
+                  'none'}
+              </Text>
             </Stack>
           </Accordion.Panel>
         </Accordion.Item>

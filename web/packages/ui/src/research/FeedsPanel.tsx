@@ -22,12 +22,17 @@ export function FeedsPanel({ collection }: { collection: string | null }) {
   const [every, setEvery] = useState('60');
   const feeds = useQuery({
     queryKey: ['feeds'],
-    queryFn: () => call(api.GET('/api/v2/research/feeds/', { params: { query: { page_size: 100 } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/research/feeds/', { params: { query: { page_size: 100 } } })),
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['feeds'] });
   const subscribe = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/research/feeds/', { body: { url, interval_minutes: Number(every), collection } })),
+      call(
+        api.POST('/api/v2/research/feeds/', {
+          body: { url, interval_minutes: Number(every), collection },
+        })
+      ),
     onSuccess: () => {
       setUrl('');
       notifications.show({ message: 'Subscribed: its items arrive as sources' });
@@ -36,11 +41,21 @@ export function FeedsPanel({ collection }: { collection: string | null }) {
   });
   const toggle = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
-      call(api.PATCH('/api/v2/research/feeds/{public_id}/', { params: { path: { public_id: id } }, body: { active } })),
+      call(
+        api.PATCH('/api/v2/research/feeds/{public_id}/', {
+          params: { path: { public_id: id } },
+          body: { active },
+        })
+      ),
     onSuccess: refresh,
   });
   const now = useMutation({
-    mutationFn: (id: string) => call(api.POST('/api/v2/research/feeds/{public_id}/refresh/', { params: { path: { public_id: id } } })),
+    mutationFn: (id: string) =>
+      call(
+        api.POST('/api/v2/research/feeds/{public_id}/refresh/', {
+          params: { path: { public_id: id } },
+        })
+      ),
     onSuccess: () => notifications.show({ message: 'Refreshing the feed…' }),
   });
   const failure = subscribe.error ?? toggle.error ?? now.error;
@@ -48,9 +63,26 @@ export function FeedsPanel({ collection }: { collection: string | null }) {
   return (
     <Stack>
       <Group align="end">
-        <TextInput label="Feed address" placeholder="https://…/feed.xml" flex={1} value={url} onChange={(e) => setUrl(e.currentTarget.value)} />
-        <Select label="Check it" data={EVERY} value={every} allowDeselect={false} onChange={(value) => setEvery(value ?? '60')} w={180} />
-        <Button disabled={!url.trim()} loading={subscribe.isPending} onClick={() => subscribe.mutate()}>
+        <TextInput
+          label="Feed address"
+          placeholder="https://…/feed.xml"
+          flex={1}
+          value={url}
+          onChange={(e) => setUrl(e.currentTarget.value)}
+        />
+        <Select
+          label="Check it"
+          data={EVERY}
+          value={every}
+          allowDeselect={false}
+          onChange={(value) => setEvery(value ?? '60')}
+          w={180}
+        />
+        <Button
+          disabled={!url.trim()}
+          loading={subscribe.isPending}
+          onClick={() => subscribe.mutate()}
+        >
           Subscribe
         </Button>
       </Group>
@@ -79,16 +111,27 @@ export function FeedsPanel({ collection }: { collection: string | null }) {
                   ) : null}
                 </Table.Td>
                 <Table.Td>{feed.items}</Table.Td>
-                <Table.Td>{feed.last_checked_at ? new Date(feed.last_checked_at).toLocaleString() : 'not yet'}</Table.Td>
+                <Table.Td>
+                  {feed.last_checked_at
+                    ? new Date(feed.last_checked_at).toLocaleString()
+                    : 'not yet'}
+                </Table.Td>
                 <Table.Td>
                   <Switch
                     aria-label={`Keep reading ${feed.title || feed.url}`}
                     checked={feed.active ?? true}
-                    onChange={(e) => toggle.mutate({ id: feed.id, active: e.currentTarget.checked })}
+                    onChange={(e) =>
+                      toggle.mutate({ id: feed.id, active: e.currentTarget.checked })
+                    }
                   />
                 </Table.Td>
                 <Table.Td>
-                  <Button size="compact-xs" variant="light" disabled={feed.active === false} onClick={() => now.mutate(feed.id)}>
+                  <Button
+                    size="compact-xs"
+                    variant="light"
+                    disabled={feed.active === false}
+                    onClick={() => now.mutate(feed.id)}
+                  >
                     Refresh now
                   </Button>
                 </Table.Td>

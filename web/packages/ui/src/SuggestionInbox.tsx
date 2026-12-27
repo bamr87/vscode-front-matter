@@ -7,7 +7,19 @@
 // re-checks rights, locks and the page's current state on every decision; a
 // suggestion whose block has gone is marked stale and cannot be accepted.
 // Suggestions and runs are named by their public ids (UUIDs).
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Paper, Stack, Text, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Suggestion } from '@zer0/api';
@@ -40,14 +52,36 @@ export function SuggestionInbox({ siteId, pageId, runId, holdAccept }: Filters) 
     void qc.invalidateQueries();
   };
   const decide = useMutation({
-    mutationFn: ({ id, decision, reason }: { id: string; decision: 'accept' | 'reject'; reason?: string }) =>
-      call(api.POST('/api/v2/suggestions/{public_id}/{decision}/', { params: { path: { public_id: id, decision } }, body: reason ? { reason } : {} })),
-    onSuccess: (_, { decision }) => done(decision === 'accept' ? 'Accepted as a draft revision' : 'Rejected'),
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: string;
+      decision: 'accept' | 'reject';
+      reason?: string;
+    }) =>
+      call(
+        api.POST('/api/v2/suggestions/{public_id}/{decision}/', {
+          params: { path: { public_id: id, decision } },
+          body: reason ? { reason } : {},
+        })
+      ),
+    onSuccess: (_, { decision }) =>
+      done(decision === 'accept' ? 'Accepted as a draft revision' : 'Rejected'),
   });
   const acceptRun = useMutation({
     mutationFn: ({ run, ids }: { run: string; ids: string[] }) =>
-      call(api.POST('/api/v2/review/runs/{run_id}/accept/', { params: { path: { run_id: run } }, body: { ids } })),
-    onSuccess: (result) => done(`Accepted ${result.accepted.length} suggestion(s) as ${result.revision_ids.length} draft revision(s)`),
+      call(
+        api.POST('/api/v2/review/runs/{run_id}/accept/', {
+          params: { path: { run_id: run } },
+          body: { ids },
+        })
+      ),
+    onSuccess: (result) =>
+      done(
+        `Accepted ${result.accepted.length} suggestion(s) as ${result.revision_ids.length} draft revision(s)`
+      ),
   });
 
   if (inbox.isPending) return <Loader />;
@@ -55,7 +89,8 @@ export function SuggestionInbox({ siteId, pageId, runId, holdAccept }: Filters) 
   if (inbox.data.count === 0) return <Text c="dimmed">Nothing to review.</Text>;
 
   const runs = new Map<string, Suggestion[]>();
-  for (const s of inbox.data.results) runs.set(s.run_id ?? '', [...(runs.get(s.run_id ?? '') ?? []), s]);
+  for (const s of inbox.data.results)
+    runs.set(s.run_id ?? '', [...(runs.get(s.run_id ?? '') ?? []), s]);
   const failure = decide.error ?? acceptRun.error;
 
   return (
@@ -147,13 +182,23 @@ function SuggestionCard({ suggestion: s, busy, held, onOpen, onAccept, onReject 
         <Button size="xs" disabled={s.change.stale || busy || held} onClick={onAccept}>
           Accept
         </Button>
-        <Button size="xs" variant="default" disabled={busy} onClick={() => setRejecting(!rejecting)}>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={busy}
+          onClick={() => setRejecting(!rejecting)}
+        >
           Reject…
         </Button>
       </Group>
       {rejecting ? (
         <Group mt="xs" align="end">
-          <TextInput label="Why reject it?" value={reason} onChange={(e) => setReason(e.currentTarget.value)} flex={1} />
+          <TextInput
+            label="Why reject it?"
+            value={reason}
+            onChange={(e) => setReason(e.currentTarget.value)}
+            flex={1}
+          />
           <Button size="xs" color="red" disabled={busy} onClick={() => onReject(reason)}>
             Reject
           </Button>

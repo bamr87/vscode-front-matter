@@ -3,7 +3,18 @@
 // draft revision of the book saved against the revision the files were read
 // from (a newer one is refused, never overwritten). The manifest, the outline,
 // the notes and the chapters are edited in their own tabs.
-import { Alert, Button, Grid, Group, Loader, NavLink, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import {
+  Alert,
+  Button,
+  Grid,
+  Group,
+  Loader,
+  NavLink,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -16,7 +27,8 @@ export function BookFiles({ bookId, editable }: { bookId: number; editable: bool
   const qc = useQueryClient();
   const files = useQuery({
     queryKey: ['book-documents', bookId],
-    queryFn: () => call(api.GET('/api/v2/books/{id}/documents/', { params: { path: { id: bookId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/books/{id}/documents/', { params: { path: { id: bookId } } })),
   });
   const [open, setOpen] = useState<string | null>(null);
   const [edit, setEdit] = useState<string | null>(null);
@@ -27,7 +39,7 @@ export function BookFiles({ bookId, editable }: { bookId: number; editable: bool
         api.POST('/api/v2/books/{id}/documents/', {
           params: { path: { id: bookId } },
           body: { base_revision_id: files.data?.revision ?? null, ...change },
-        }),
+        })
       ),
     onSuccess: (saved, change) => {
       qc.setQueryData(['book-documents', bookId], saved);
@@ -58,7 +70,13 @@ export function BookFiles({ bookId, editable }: { bookId: number; editable: bool
           ))}
           {editable ? (
             <Group align="end" gap="xs" mt="sm">
-              <TextInput size="xs" label="New file" placeholder="guides/act-4-chapters-15-18.md" value={adding} onChange={(e) => setAdding(e.currentTarget.value)} />
+              <TextInput
+                size="xs"
+                label="New file"
+                placeholder="guides/act-4-chapters-15-18.md"
+                value={adding}
+                onChange={(e) => setAdding(e.currentTarget.value)}
+              />
               <Button
                 size="xs"
                 variant="light"
@@ -78,18 +96,37 @@ export function BookFiles({ bookId, editable }: { bookId: number; editable: bool
         {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
         {current ? (
           <Stack>
-            <Textarea label={current.path} autosize minRows={12} value={text} disabled={!editable} onChange={(e) => setEdit(e.currentTarget.value)} />
+            <Textarea
+              label={current.path}
+              autosize
+              minRows={12}
+              value={text}
+              disabled={!editable}
+              onChange={(e) => setEdit(e.currentTarget.value)}
+            />
             <Group>
-              <Button disabled={!editable || edit === null || edit === current.text} loading={save.isPending} onClick={() => save.mutate({ path: current.path, text })}>
+              <Button
+                disabled={!editable || edit === null || edit === current.text}
+                loading={save.isPending}
+                onClick={() => save.mutate({ path: current.path, text })}
+              >
                 Save draft
               </Button>
-              <Button variant="subtle" color="red" disabled={!editable} onClick={() => save.mutate({ path: current.path, text: null })}>
+              <Button
+                variant="subtle"
+                color="red"
+                disabled={!editable}
+                onClick={() => save.mutate({ path: current.path, text: null })}
+              >
                 Remove
               </Button>
             </Group>
           </Stack>
         ) : (
-          <Text c="dimmed">Pick a file. An act guide covering a chapter is what the book assistant reads beside the brief.</Text>
+          <Text c="dimmed">
+            Pick a file. An act guide covering a chapter is what the book assistant reads beside the
+            brief.
+          </Text>
         )}
       </Grid.Col>
     </Grid>
