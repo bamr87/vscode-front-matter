@@ -684,6 +684,8 @@ function Apply({ brief }: { brief: Brief }) {
     parent: brief.parent ?? null,
     page_type: brief.page_type ?? 'cms.ArticlePage',
   });
+  // With no place chosen, the platform puts the draft at the top of the brief's site.
+  const placeless = !place.parent && !brief.site;
   const apply = useMutation({
     mutationFn: () =>
       call(
@@ -717,9 +719,14 @@ function Apply({ brief }: { brief: Brief }) {
         />
         {apply.isError ? <Failure error={apply.error} /> : null}
         <Group>
-          <Button loading={apply.isPending} onClick={oneClick(() => apply.mutate())}>
+          <Button
+            disabled={placeless}
+            loading={apply.isPending}
+            onClick={oneClick(() => apply.mutate())}
+          >
             Apply as a draft
           </Button>
+          <Needs all={[placeless && 'where the draft goes']} />
         </Group>
       </Stack>
     </Card>

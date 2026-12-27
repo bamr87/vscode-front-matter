@@ -29,8 +29,10 @@ You can leave **Title** and **Output schema** alone: the assistant fills them in
 
 1. Open the brief and read **The draft, rendered**.
 2. If it misses the point, choose **Edit the brief**, change the prompt and generate it again. To discuss it first, choose **Talk it over**.
-3. Under **Apply it as a draft**, check where it goes and apply it.
-4. The new page opens on its suggestions. Accept the ones you want, then finish it in [the editor](write.md).
+3. Under **Apply it as a draft**, check **Where the draft goes**, then choose **Apply as a draft**.
+4. The new page opens on its suggestions. Accept the ones you want.
+
+The page is a draft now, and readers cannot see it. Finish it in [the editor](write.md), and publish it only when it is ready.
 
 ## Think it through first
 

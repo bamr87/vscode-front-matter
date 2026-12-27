@@ -169,6 +169,17 @@ describe('<BriefWorkspace>', () => {
     expect(await screen.findByRole('button', { name: 'Apply as a draft' })).toBeInTheDocument();
   });
 
+  it('asks where a finished brief goes before it can be applied', async () => {
+    const { api } = fakePlatform({ ...places, 'GET /api/v2/ai/briefs/b1/': () => brief({ status: 'ready', markdown: 'Text.', parent: null, site: null }) });
+    renderUi(<BriefWorkspace id="b1" />, { api });
+    expect(await screen.findByRole('button', { name: 'Apply as a draft' })).toBeDisabled();
+    expect(screen.getByText('Still needed: where the draft goes.')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Where the draft goes', { selector: 'input' }));
+    await userEvent.click(await screen.findByRole('option', { name: /Posts/ }));
+    expect(screen.getByRole('button', { name: 'Apply as a draft' })).toBeEnabled();
+    expect(screen.queryByText(/Still needed/)).toBeNull();
+  });
+
   it('says why a generation failed and asks again', async () => {
     const { api, calls } = fakePlatform({
       ...places,
