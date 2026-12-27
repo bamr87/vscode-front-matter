@@ -9,6 +9,6 @@ An editor finds a draft in the Write area's page list, changes its SEO title, an
 | Image | Viewport | What to look at |
 | --- | --- | --- |
 | `desktop-editing.png` | 1280×800 | The editor's SEO tab: the slug, the title tag with its character count against the 60 that search results show, the meta description, and the "unsaved" marker after the edit. |
-| `desktop-published.png` | 1280×800 | After Publish: the "Live" badge, Save draft disabled because nothing is unsaved, Unpublish now offered, and the Content tab with the page's fields and its Markdown block in the rich editor. |
+| `desktop-published.png` | 1280×800 | After Publish: the "Live" badge, Save draft disabled because nothing is unsaved, Unpublish and Distribute now offered, and the SEO tab still open on the title tag that was just published. |
 
 Raw data: [`report.json`](report.json).

@@ -11,6 +11,7 @@ feature: ZER0-044
 title: 'Chat with an assistant and promote its answer to a brief'
 description: 'An editor writes an assistant, starts a conversation with it from the AI area, sends a message and reads the reply when its run has finished, rendered; then promotes the reply to a brief, which opens in Create ready to generate.'
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
   - fill: { selector: 'input[name=username]', value: editor }

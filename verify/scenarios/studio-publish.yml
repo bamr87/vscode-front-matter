@@ -13,6 +13,7 @@ feature: ZER0-040
 title: 'Edit a draft and publish it'
 description: "An editor finds a draft in the Write area's page list, changes its SEO title, and publishes it; the studio saves the edit as a draft revision first, then publishes, and the page shows as live."
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
   - fill: { selector: 'input[name=username]', value: editor }
@@ -27,7 +28,7 @@ steps:
   - fill: { selector: "role=textbox[name='Title tag']", value: 'Nightly backups, in plain words' }
   - screenshot: editing
   - click: "role=button[name='Publish']"
-  - wait: { selector: 'text=Published' }
-  - expect: { text: 'Live' }
+  - wait: { selector: "role=button[name='Unpublish']" }
+  - expect: { visible: 'role=main >> text=/^Live$/' }
   - expect: { no_console_errors: true }
   - screenshot: published

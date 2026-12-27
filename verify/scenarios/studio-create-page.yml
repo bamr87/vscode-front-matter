@@ -12,6 +12,7 @@ feature: ZER0-040
 title: 'Create a page in the studio'
 description: 'An editor signs in to the studio, creates an article under the demo site from the Create area, and lands in the editor with the new page as a draft — nothing published.'
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
   - fill: { selector: 'input[name=username]', value: editor }

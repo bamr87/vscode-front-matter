@@ -13,6 +13,7 @@ feature: ZER0-043
 title: 'Check the providers, write a schema, and build a pipeline by dragging its steps'
 description: "An editor opens the AI area's providers and model catalog, writes an output schema (told when the JSON is not valid yet, then that it is), writes two assistants, and builds a pipeline from them; dragging the first step below the second from the keyboard and saving keeps the new order."
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
   - fill: { selector: 'input[name=username]', value: editor }

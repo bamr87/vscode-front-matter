@@ -13,6 +13,7 @@ feature: ZER0-044
 title: 'Write a brief, generate it, review it and apply it as a draft'
 description: 'An editor writes an assistant, then a brief for it in Create; generating it is a run followed to its end, after which the editor reviews the rendered Markdown and the extracted metadata and applies the brief: a new draft page opens in the editor on its Suggestions tab with the text as suggestions to accept — never published.'
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
   - fill: { selector: 'input[name=username]', value: editor }

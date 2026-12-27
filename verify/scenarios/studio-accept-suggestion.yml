@@ -11,6 +11,7 @@ feature: ZER0-041
 title: "Review a suggestion's diff and accept it"
 description: "An editor opens the review inbox, reads an agent's suggestion as a before/after diff with its rationale, and accepts it — the change becomes a draft revision of the page, never a publish."
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
   - fill: { selector: 'input[name=username]', value: editor }

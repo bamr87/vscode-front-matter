@@ -10,6 +10,6 @@ An editor writes an assistant, then a brief for it in Create; generating it is a
 | --- | --- | --- |
 | `desktop-brief-written.png` | 1280×800 | Create → Briefs → New brief: the prompt, "An assistant" with the assistant the scenario just wrote, the output schema left to the assistant's own, and where the draft goes (the demo site's Posts section) with its page type. |
 | `desktop-brief-ready.png` | 1280×800 | The brief after its run: status `ready`, the draft rendered from its Markdown (TipTap, read-only), and the metadata the second model call extracted — title, subtitle, author, date, description, excerpt, slug, keywords, tags — with "Apply it as a draft" below. |
-| `desktop-draft-with-suggestions.png` | 1280×800 | The editor on the new draft (badge "Draft", nothing published), opened on its Suggestions tab: the brief's run with its suggestions — the keywords, the description and the text's blocks — each a diff to accept or reject, and "Accept all 4 shown of run #…". |
+| `desktop-draft-with-suggestions.png` | 1280×800 | The editor on the new draft (badge "Draft", nothing published), opened on its Suggestions tab: the brief's run with its suggestions — the keywords, the description and the text's blocks — each a diff to accept or reject, and "Accept all 4 shown of run …". |
 
 Raw data: [`report.json`](report.json).
