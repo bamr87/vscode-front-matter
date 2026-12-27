@@ -49,7 +49,7 @@ def test_the_inbox_lists_pending_suggestions_with_before_and_after(article, run,
     assert set(rows) == {str(title.public_id), str(replace.public_id), str(insert.public_id)}
     assert rows[str(title.public_id)]["change"] == {
         "kind": "field",
-        "label": "seo_title",
+        "label": "Title tag",
         "before": "",
         "after": "Backups, explained",
         "stale": False,

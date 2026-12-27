@@ -636,7 +636,7 @@ def apply_brief(brief: Brief, *, user, parent=None, page_type: str = ""):
     keywords = [str(k).strip()[:64] for k in [*meta.get("keywords", []), *meta.get("tags", [])] if str(k).strip()]
     if keywords:
         proposals.append(("meta", "", "ai_keywords", {"value": list(dict.fromkeys(keywords))[:20]}))
-    rationale = f"From brief {brief.public_id}" + (f": {brief.prompt[:200]}" if brief.prompt else "")
+    rationale = f"From the brief “{brief}”"
     suggestions = _propose(page, _proposer(user, brief.run), proposals, rationale)
     brief.page, brief.status, brief.applied_at = page, Brief.APPLIED, timezone.now()
     brief.save(update_fields=["page", "status", "applied_at", "updated_at"])
