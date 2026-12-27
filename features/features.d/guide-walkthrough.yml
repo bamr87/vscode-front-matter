@@ -15,4 +15,5 @@ features:
     date: 2026-12-27
     tests:
       - verify/walkthrough/walkthrough.test.mjs
-    evidence: []
+    evidence:
+      - test/evidence/guide-walkthrough/

@@ -44,6 +44,23 @@ A small model fails for reasons of its own, and it can also succeed without read
 
 A failure is a reason to watch the video, not a verdict. Read the steps before changing a guide. One demo is one try: a change of a few words in the prompt has moved the same model from three goals in four to three in seven. To compare before and after, use `--measure`.
 
+## What it found
+
+Measured on 2026-12-27 with `qwen3-vl:8b-instruct`, each try from a fresh start:
+
+| Task | With the guide | No guide | Did the guide help? | One wrong instruction |
+| --- | --- | --- | --- | --- |
+| Sign in | 3/3 | – | it got there | – |
+| Publish a first page | 3/3 | 0/3 | yes | 3/3 |
+| Review what an assistant suggests | 3/3 | 3/3 | not needed: the screen is enough | 3/3 |
+| Let an assistant write the first draft | 4/5 | 0/5 | yes | 5/5 |
+| Turn an idea into a draft | 5/5 | 0/5 | yes | 5/5 |
+| Schedule a page | 3/3 | 3/3 | not needed: the screen is enough | 3/3 |
+| Find an answer in Help | 3/3 | – | it got there | – |
+
+- **It would miss a wrong line.** One wrong instruction never lowered a score here. A run finds where a reader gets lost, not every mistake in the text. The guides' own tests catch a guide that names a control which no longer exists.
+- **The brief and idea guides were rewritten because of what this model did**, and then measured with the same model. Before, they scored 1/3 and 2/3. The first rewrite of the idea guide scored 0/5: it said "choose the idea's title", and the window that opens has a field called Title. So the scores show that these guides now work for this model, and less about other readers.
+
 ## The sandbox
 
 `walkthrough.sh` starts one Podman pod with no network. It holds the platform, the model server and the browser, which can reach each other and nothing else. No credential, home folder or variable of yours goes in, and your model files are mounted read-only. Your own Ollama service is not used or changed. Every container runs without capabilities and is removed at the end. Only building the two images needs a network.
