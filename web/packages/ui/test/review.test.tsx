@@ -13,7 +13,11 @@ import { fakePlatform, nth, renderUi } from '../../../test/harness';
 
 const RUN = '7d1c5e3a-2b4f-4c6d-8e9f-0a1b2c3d4e5f';
 
-const suggestion = (id: string, change: Record<string, unknown>, rest: Record<string, unknown> = {}) => ({
+const suggestion = (
+  id: string,
+  change: Record<string, unknown>,
+  rest: Record<string, unknown> = {}
+) => ({
   id,
   op: 'meta',
   block_id: '',
@@ -35,21 +39,35 @@ const INBOX = {
   previous: null,
   results: [
     suggestion('s1', { before: 'Backups', after: 'Nightly backups, explained' }),
-    suggestion('s2', { kind: 'block', label: 'replace markdown', before: 'We copy it.', after: 'We copy it twice.' }, { op: 'replace', field: '' }),
+    suggestion(
+      's2',
+      {
+        kind: 'block',
+        label: 'replace markdown',
+        before: 'We copy it.',
+        after: 'We copy it twice.',
+      },
+      { op: 'replace', field: '' }
+    ),
   ],
 };
 
 describe('DiffView', () => {
   it('marks added and removed words', () => {
-    const { container } = renderUi(<DiffView before="We copy the site nightly" after="We copy the site twice a night" />, {
-      api: fakePlatform({}).api,
-    });
+    const { container } = renderUi(
+      <DiffView before="We copy the site nightly" after="We copy the site twice a night" />,
+      {
+        api: fakePlatform({}).api,
+      }
+    );
     expect(container.querySelector('del')?.textContent).toBe('nightly');
     expect(container.querySelector('ins')?.textContent).toBe('twice a night');
   });
 
   it('diffs blocks of text by line, and says when nothing changed', () => {
-    const { container } = renderUi(<DiffView before={'one\ntwo\n'} after={'one\nthree\n'} />, { api: fakePlatform({}).api });
+    const { container } = renderUi(<DiffView before={'one\ntwo\n'} after={'one\nthree\n'} />, {
+      api: fakePlatform({}).api,
+    });
     expect(container.querySelector('del')?.textContent).toBe('two\n');
     expect(container.querySelector('ins')?.textContent).toBe('three\n');
     renderUi(<DiffView before="same" after="same" />, { api: fakePlatform({}).api });
@@ -63,7 +81,10 @@ describe('<SuggestionInbox>', () => {
     const { container } = renderUi(<SuggestionInbox />, { api });
     expect(await screen.findByText('Run 7d1c5e3a')).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(2);
-    expect([...container.querySelectorAll('ins')].map((n) => n.textContent?.trim())).toEqual(['Nightly backups, explained', 'twice']);
+    expect([...container.querySelectorAll('ins')].map((n) => n.textContent?.trim())).toEqual([
+      'Nightly backups, explained',
+      'twice',
+    ]);
     expect(screen.getAllByText('Clearer for search.')).toHaveLength(2);
   });
 
@@ -72,11 +93,16 @@ describe('<SuggestionInbox>', () => {
       'GET /api/v2/review/suggestions/': () => INBOX,
       'POST /api/v2/suggestions/s1/accept/': () => ({ accepted: true, revision_id: 42 }),
       'POST /api/v2/suggestions/s2/reject/': () => ({ rejected: true }),
-      [`POST /api/v2/review/runs/${RUN}/accept/`]: () => ({ accepted: ['s1', 's2'], revision_ids: [43] }),
+      [`POST /api/v2/review/runs/${RUN}/accept/`]: () => ({
+        accepted: ['s1', 's2'],
+        revision_ids: [43],
+      }),
     });
     renderUi(<SuggestionInbox />, { api: platform.api });
     await userEvent.click(nth(await screen.findAllByRole('button', { name: 'Accept' })));
-    await waitFor(() => expect(platform.calls.some((c) => c.path === '/api/v2/suggestions/s1/accept/')).toBe(true));
+    await waitFor(() =>
+      expect(platform.calls.some((c) => c.path === '/api/v2/suggestions/s1/accept/')).toBe(true)
+    );
 
     await userEvent.click(nth(screen.getAllByRole('button', { name: 'Reject…' }), 1));
     await userEvent.type(screen.getByLabelText('Why reject it?'), 'not our voice');
@@ -87,9 +113,13 @@ describe('<SuggestionInbox>', () => {
       expect(rejected?.csrf).toBe('test-csrf');
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Accept all 2 shown of run 7d1c5e3a' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Accept all 2 shown of run 7d1c5e3a' })
+    );
     await waitFor(() => {
-      const accepted = platform.calls.find((c) => c.method === 'POST' && c.path === `/api/v2/review/runs/${RUN}/accept/`);
+      const accepted = platform.calls.find(
+        (c) => c.method === 'POST' && c.path === `/api/v2/review/runs/${RUN}/accept/`
+      );
       expect(accepted?.body).toEqual({ ids: ['s1', 's2'] });
     });
   });
@@ -98,25 +128,45 @@ describe('<SuggestionInbox>', () => {
     const shown = {
       ...INBOX,
       count: 2,
-      results: [suggestion('s4', { before: 'a', after: 'b' }), suggestion('s5', { stale: true, before: 'x', after: 'y' })],
+      results: [
+        suggestion('s4', { before: 'a', after: 'b' }),
+        suggestion('s5', { stale: true, before: 'x', after: 'y' }),
+      ],
     };
     const platform = fakePlatform({
       'GET /api/v2/review/suggestions/': () => shown,
       [`POST /api/v2/review/runs/${RUN}/accept/`]: () => ({ accepted: ['s4'], revision_ids: [44] }),
     });
     renderUi(<SuggestionInbox pageId={5} />, { api: platform.api });
-    await userEvent.click(await screen.findByRole('button', { name: 'Accept all 1 shown of run 7d1c5e3a' }));
-    await waitFor(() => expect(platform.calls.find((c) => c.method === 'POST')?.body).toEqual({ ids: ['s4'] }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Accept all 1 shown of run 7d1c5e3a' })
+    );
+    await waitFor(() =>
+      expect(platform.calls.find((c) => c.method === 'POST')?.body).toEqual({ ids: ['s4'] })
+    );
     expect(platform.calls.find((c) => c.method === 'GET')?.query.get('page_id')).toBe('5');
   });
 
   it('will not accept a stale suggestion, and says when there is nothing to review', async () => {
-    const stale = { ...INBOX, count: 1, results: [suggestion('s3', { stale: true, before: 'x', after: 'y' })] };
-    renderUi(<SuggestionInbox />, { api: fakePlatform({ 'GET /api/v2/review/suggestions/': () => stale }).api });
+    const stale = {
+      ...INBOX,
+      count: 1,
+      results: [suggestion('s3', { stale: true, before: 'x', after: 'y' })],
+    };
+    renderUi(<SuggestionInbox />, {
+      api: fakePlatform({ 'GET /api/v2/review/suggestions/': () => stale }).api,
+    });
     expect(await screen.findByText('stale')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
     renderUi(<SuggestionInbox />, {
-      api: fakePlatform({ 'GET /api/v2/review/suggestions/': () => ({ count: 0, next: null, previous: null, results: [] }) }).api,
+      api: fakePlatform({
+        'GET /api/v2/review/suggestions/': () => ({
+          count: 0,
+          next: null,
+          previous: null,
+          results: [],
+        }),
+      }).api,
     });
     expect(await screen.findByText('Nothing to review.')).toBeInTheDocument();
   });

@@ -10,7 +10,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
-    readonly details: Detail[] = [],
+    readonly details: Detail[] = []
   ) {
     super(message);
   }
@@ -38,7 +38,7 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
       response.status,
       envelope?.code ?? 'request.failed',
       envelope?.message ?? (response.statusText || `HTTP ${response.status}`),
-      envelope?.details ?? [],
+      envelope?.details ?? []
     );
   }
   return data;
