@@ -19,8 +19,12 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { resolver, theme } from '@zer0/tokens';
 import {
   ApiError,
+  AreaIntro,
   call,
-  errorText,
+  Failure,
+  guideAt,
+  guideOf,
+  HelpProvider,
   PageEditor,
   SitePicker,
   StudioProvider,
@@ -143,23 +147,26 @@ function Workbench({ connection, ids }: { connection: Connection; ids: readonly 
   if (!current) return null;
   return (
     <StudioProvider api={connection.api} stream={connection.stream} go={go}>
-      <Stack p="sm" gap="sm">
-        {shown.length > 1 ? (
-          <Group justify="space-between" wrap="nowrap" align="flex-end">
-            <Tabs value={current.id} onChange={(id) => id && setPlace({ id })}>
-              <Tabs.List aria-label="Workspaces">
-                {shown.map((w) => (
-                  <Tabs.Tab key={w.id} value={w.id} title={w.summary}>
-                    {w.label}
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs>
-            <SitePicker value={siteId} onChange={setSiteId} />
-          </Group>
-        ) : null}
-        <current.View siteId={siteId} at={place.at} />
-      </Stack>
+      <HelpProvider>
+        <Stack p="sm" gap="sm">
+          {shown.length > 1 ? (
+            <Group justify="space-between" wrap="nowrap" align="flex-end">
+              <Tabs value={current.id} onChange={(id) => id && setPlace({ id })}>
+                <Tabs.List aria-label="Workspaces">
+                  {shown.map((w) => (
+                    <Tabs.Tab key={w.id} value={w.id} title={guideOf(w.guide).summary}>
+                      {w.label}
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+              </Tabs>
+              <SitePicker value={siteId} onChange={setSiteId} />
+            </Group>
+          ) : null}
+          {current.id === 'help' ? null : <AreaIntro guide={guideAt(current, place.at)} />}
+          <current.View siteId={siteId} at={place.at} />
+        </Stack>
+      </HelpProvider>
     </StudioProvider>
   );
 }
@@ -192,7 +199,7 @@ function PageForFile({ file }: { file: OpenFile }) {
       call(api.GET('/api/v2/content/pages/', { params: { query: { source: file.path } } })),
   });
   if (found.isPending) return <Loader size="sm" />;
-  if (found.isError) return <Alert color="red">{errorText(found.error)}</Alert>;
+  if (found.isError) return <Failure error={found.error} />;
   const pages = found.data.results;
   const id = picked ?? (pages.length === 1 ? pages[0]?.id : undefined);
   if (id !== undefined) return <PageEditor key={id} pageId={id} />;

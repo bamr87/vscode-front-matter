@@ -1,7 +1,9 @@
-// The studio's areas (docs/plan/TARGET.md § The studio), in navigation order.
-// An area that is not built yet names the milestone that brings it
-// (docs/plan/PLAN.md), so the navigation shows the whole product from day one
-// and nobody mistakes an empty area for a broken one.
+// The studio's areas (docs/plan/TARGET.md § The studio), in navigation order:
+// the order content moves in — planned, made, published — then what runs the
+// sites and the automation. What each is for is its guide's own summary
+// (web/packages/ui/guides), so the navigation, the area and Help never
+// disagree. An area that is not built yet says so and what to use until it is
+// (docs/plan/PLAN.md § 3), so nobody mistakes it for a broken one.
 import {
   IconArrowsExchange,
   IconBook,
@@ -22,121 +24,84 @@ import {
   IconWorld,
   type Icon,
 } from '@tabler/icons-react';
+import type { GuideId } from '@zer0/ui';
+
+export type Group = 'Plan' | 'Make' | 'Publish' | 'Run';
+export const GROUPS: readonly Group[] = ['Plan', 'Make', 'Publish', 'Run'];
 
 export interface Area {
   path: string;
   label: string;
-  summary: string;
   icon: Icon;
-  /** The PLAN milestone that builds the area, while it is not built. */
-  milestone?: string;
+  /** The part of the work it belongs to; Home stands alone. */
+  group?: Group;
+  guide?: GuideId;
+  /** For an area that is not built yet: what it will hold, and where that is done until then. */
+  soon?: { text: string; href: string; label: string };
 }
 
 export const AREAS: Area[] = [
-  { path: '/', label: 'Home', summary: 'What needs attention.', icon: IconHome },
-  {
-    path: '/write',
-    label: 'Write',
-    summary: 'Pages across your sites, the editor, revisions.',
-    icon: IconPencil,
-  },
-  {
-    path: '/create',
-    label: 'Create',
-    summary: 'A new page of any type, a brief for AI to write, a conversation.',
-    icon: IconFilePlus,
-  },
-  {
-    path: '/ideas',
-    label: 'Ideas',
-    summary: 'Boards, brainstorm sessions, and promoting an idea to a brief.',
-    icon: IconBulb,
-  },
-  {
-    path: '/research',
-    label: 'Research',
-    summary: 'Sources and collections, capture, questions over sources, fact-checks.',
-    icon: IconSearch,
-  },
-  {
-    path: '/newsroom',
-    label: 'Newsroom',
-    summary:
-      'Desks, the story budget, the calendar, assignments, fronts, corrections, newsletters.',
-    icon: IconNews,
-  },
-  {
-    path: '/books',
-    label: 'Books',
-    summary: 'Books, outlines, chapters, characters, continuity, manuscripts.',
-    icon: IconBook,
-  },
-  {
-    path: '/review',
-    label: 'Review',
-    summary: 'Suggestions with their diffs: accept, reject, accept a whole run.',
-    icon: IconChecklist,
-  },
-  {
-    path: '/ai',
-    label: 'AI',
-    summary:
-      'Agent runs, assistants, pipelines, output schemas, conversations, providers, models and automations.',
-    icon: IconSparkles,
-  },
-  {
-    path: '/outbox',
-    label: 'Outbox',
-    summary:
-      'The outbox harness: the belt of handoffs between pipeline stations, arena trials, the claim desk and its calibration.',
-    icon: IconArrowsExchange,
-  },
-  {
-    path: '/sites',
-    label: 'Sites',
-    summary:
-      'The site registry and settings, render and deploy, monitoring, AIEO, improvement proposals.',
-    icon: IconWorld,
-  },
-  {
-    path: '/sites/aieo',
-    label: 'AIEO',
-    summary:
-      'Citability scores and audits, rewrites, patterns, agents, citations, connectors, priorities, reports.',
-    icon: IconTarget,
-  },
-  {
-    path: '/sites/switches',
-    label: 'Content switches',
-    summary:
-      'The content outlets’ GitHub Actions loops: their switches against the hub’s map, and flipping them.',
-    icon: IconToggleRight,
-  },
+  { path: '/', label: 'Home', guide: 'getting-started', icon: IconHome },
+  { path: '/ideas', label: 'Ideas', group: 'Plan', guide: 'ideas', icon: IconBulb },
+  { path: '/research', label: 'Research', group: 'Plan', guide: 'research', icon: IconSearch },
+  { path: '/newsroom', label: 'Newsroom', group: 'Plan', guide: 'newsroom', icon: IconNews },
+  { path: '/create', label: 'Create', group: 'Make', guide: 'create', icon: IconFilePlus },
+  { path: '/write', label: 'Write', group: 'Make', guide: 'write', icon: IconPencil },
+  { path: '/books', label: 'Books', group: 'Make', guide: 'books', icon: IconBook },
   {
     path: '/media',
     label: 'Media',
-    summary: 'The library, generation runs, compositions, the SVG studio.',
+    group: 'Make',
     icon: IconPhoto,
-    milestone: 'G6',
+    soon: {
+      text: 'Your images and documents will be managed here. Until then, upload and organise images in the platform admin.',
+      href: '/admin/images/',
+      label: 'Open images',
+    },
   },
+  { path: '/review', label: 'Review', group: 'Publish', guide: 'review', icon: IconChecklist },
   {
     path: '/distribution',
     label: 'Distribution',
-    summary: 'Channels, the queue, the ledger, statistics.',
+    group: 'Publish',
+    guide: 'distribution',
     icon: IconSend,
   },
   {
     path: '/reputation',
     label: 'Reputation',
-    summary:
-      'Google reviews and the replies drafted to them, what the reviews say, the business profile.',
+    group: 'Publish',
+    guide: 'reputation',
     icon: IconStar,
   },
+  { path: '/sites', label: 'Sites', group: 'Run', guide: 'sites', icon: IconWorld },
+  { path: '/sites/aieo', label: 'AIEO', group: 'Run', guide: 'aieo', icon: IconTarget },
+  {
+    path: '/sites/switches',
+    label: 'Content switches',
+    group: 'Run',
+    guide: 'switches',
+    icon: IconToggleRight,
+  },
+  { path: '/ai', label: 'AI', group: 'Run', guide: 'ai', icon: IconSparkles },
+  { path: '/outbox', label: 'Outbox', group: 'Run', guide: 'outbox', icon: IconArrowsExchange },
   {
     path: '/admin',
     label: 'Admin',
-    summary: 'People, groups and permissions, tokens, the audit log, jobs.',
+    group: 'Run',
     icon: IconSettings,
-    milestone: 'G3',
+    soon: {
+      text: 'People, groups and their permissions will be managed here. Until then, an administrator manages them on the platform’s own pages.',
+      href: '/django-admin/auth/',
+      label: 'Open people and groups',
+    },
   },
 ];
+
+/** The area a path is in: the most specific one, so /sites/aieo is AIEO and not Sites. */
+export function areaAt(pathname: string): Area | undefined {
+  const inside = AREAS.filter(
+    (area) => pathname === area.path || pathname.startsWith(`${area.path}/`)
+  );
+  return inside.sort((a, b) => b.path.length - a.path.length)[0];
+}

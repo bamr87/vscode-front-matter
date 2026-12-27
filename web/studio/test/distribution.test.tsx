@@ -53,8 +53,8 @@ function renderStudio(path: string, routes: Record<string, Handler> = {}) {
 }
 
 describe('the Distribution area', () => {
-  it('is built: no milestone, and its destinations are routes', () => {
-    expect(AREAS.find((area) => area.path === '/distribution')?.milestone).toBeUndefined();
+  it('is built, and its destinations are routes', () => {
+    expect(AREAS.find((area) => area.path === '/distribution')?.soon).toBeUndefined();
     expect(pathFor({ to: 'distribution' })).toBe('/distribution');
     expect(pathFor({ to: 'distribution', tab: 'channels' })).toBe('/distribution?tab=channels');
     expect(pathFor({ to: 'distribution-post', id: 'p1' })).toBe('/distribution/posts/p1');

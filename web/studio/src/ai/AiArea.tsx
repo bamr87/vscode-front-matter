@@ -5,6 +5,7 @@
 // for the others.
 import { Stack, Tabs, Title } from '@mantine/core';
 import {
+  AreaIntro,
   AssistantEditor,
   AssistantList,
   AutomationEditor,
@@ -83,7 +84,10 @@ export function AiArea() {
   const { siteId } = useSite();
   return (
     <Stack>
-      <Title order={2}>AI</Title>
+      <Stack gap={2}>
+        <Title order={2}>AI</Title>
+        <AreaIntro guide="ai" />
+      </Stack>
       <SectionTabs base="/ai" sections={SECTIONS} label="AI sections">
         <Routes>
           <Route index element={<RunList />} />

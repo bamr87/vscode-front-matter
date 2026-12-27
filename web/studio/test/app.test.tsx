@@ -2,7 +2,7 @@
 // headless API over the studio's own adapter, auth.tsx), signing in opens the
 // studio — or goes back to the admin that sent them — and the person menu
 // opens their account and signs out; every area of TARGET.md is in the navigation, an unbuilt
-// one names its milestone, and a workspace's destinations become routes.
+// one says what to use until it is built, and a workspace's destinations become routes.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -205,16 +205,41 @@ describe('signing in', () => {
 });
 
 describe('the shell and its routes', () => {
-  it('puts every area in the navigation and names the milestone of an unbuilt one', async () => {
-    const planned = AREAS.find((area) => area.milestone);
+  it('puts every area in the navigation, and an unbuilt one says what to use until then', async () => {
+    const planned = AREAS.find((area) => area.soon);
     if (!planned) throw new Error('every area is built: this test can go');
     renderStudio(planned.path);
     const nav = await screen.findByRole('navigation', { name: 'Areas' });
     for (const area of AREAS) expect(within(nav).getByText(area.label)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: planned.label })).toBeInTheDocument();
-    expect(
-      screen.getByText(new RegExp(`arrives with PLAN ${planned.milestone}`))
-    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: planned.soon?.label })).toHaveAttribute(
+      'href',
+      planned.soon?.href
+    );
+  });
+
+  it('opens the current area’s guide from Help, beside it, and any guide at /help/:guide', async () => {
+    renderStudio('/review');
+    await userEvent.click(await screen.findByRole('button', { name: 'Help' }));
+    const panel = await screen.findByRole('complementary', { name: 'Help' });
+    expect(await within(panel).findByRole('heading', { name: 'Review' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('aria-current', 'page'); // the work stays where it was
+    cleanup();
+    renderStudio('/help/glossary');
+    expect(await screen.findByRole('heading', { name: 'Glossary' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Help' })).toBeNull(); // the page is the help
+  });
+
+  it('opens Write on the status a Home count leads to', async () => {
+    const platform = renderStudio('/write?status=draft');
+    expect(await screen.findByRole('heading', { name: 'Write' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        platform.calls.some(
+          (c) => c.path === '/api/v2/content/pages/' && c.query.get('status') === 'draft'
+        )
+      ).toBe(true)
+    );
   });
 
   it('opens the Ideas and Research workspaces and a source at /research/sources/:id', async () => {

@@ -193,24 +193,39 @@ describe('the extension webviews', () => {
     expect(await screen.findByLabelText('Suggestions to review')).toHaveTextContent('1');
   });
 
+  it('has the same guides as the studio: under a tab, beside the work, asking the host for nothing', async () => {
+    const host = open('dashboard');
+    const workspaces = await screen.findByRole('tablist', { name: 'Workspaces' });
+    await userEvent.click(within(workspaces).getByRole('tab', { name: 'Review' }));
+    const before = host.sent.length;
+    await userEvent.click(await screen.findByRole('button', { name: 'How this works' }));
+    const panel = await screen.findByRole('complementary', { name: 'Help' });
+    expect(await within(panel).findByRole('heading', { name: 'Review' })).toBeInTheDocument();
+    expect(
+      within(workspaces).getByRole('tab', { name: 'Review', selected: true })
+    ).toBeInTheDocument();
+    expect(host.sent.slice(before).filter((m) => m.type !== 'api')).toEqual([]); // the guides are in the bundle: no link, no navigation
+  });
+
   it('has a workspace for every destination the studio has, each the studio area for that path', () => {
     // HOME's keys are the whole Destination union (the type checker holds it to that); each names a registered workspace.
     const ids = WORKSPACES.map((w) => w.id);
     expect(ids).toEqual([
       'home',
-      'write',
-      'create',
       'ideas',
       'research',
       'newsroom',
+      'create',
+      'write',
       'books',
       'review',
-      'ai',
-      'outbox',
-      'sites',
       'distribution',
       'reputation',
+      'sites',
+      'ai',
+      'outbox',
       'account',
+      'help',
     ]);
     for (const [to, id] of Object.entries(HOME)) {
       expect(ids, to).toContain(id);

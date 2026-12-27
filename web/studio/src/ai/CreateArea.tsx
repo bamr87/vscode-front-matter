@@ -3,7 +3,7 @@
 // reviewed, applied as a draft with suggestions), and conversations — the
 // same ones the AI area lists — to think a piece through first.
 import { Stack, Title } from '@mantine/core';
-import { BriefList, BriefWorkspace, ConversationList, CreatePage } from '@zer0/ui';
+import { AreaIntro, BriefList, BriefWorkspace, ConversationList, CreatePage } from '@zer0/ui';
 import { Route, Routes, useParams } from 'react-router';
 
 import { useSite } from '../site';
@@ -25,7 +25,10 @@ export function CreateArea() {
   const { siteId } = useSite();
   return (
     <Stack>
-      <Title order={2}>Create</Title>
+      <Stack gap={2}>
+        <Title order={2}>Create</Title>
+        <AreaIntro guide="create" />
+      </Stack>
       <SectionTabs base="/create" sections={SECTIONS} label="What to create">
         <Routes>
           <Route index element={<CreatePage siteId={siteId} />} />
