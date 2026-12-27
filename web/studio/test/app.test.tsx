@@ -176,7 +176,7 @@ describe('signing in', () => {
     });
     platform.state.signedIn = true;
     renderStudio('/', platform);
-    await userEvent.click(await screen.findByRole('button', { name: /Signed in as editor/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /signed in as editor/ }));
     expect(
       await screen.findByRole('menuitem', { name: 'Account and security' })
     ).toBeInTheDocument();

@@ -40,7 +40,7 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
-import { Failure } from '../help/help';
+import { Failure, Needs } from '../help/help';
 import {
   ALL,
   fieldError,
@@ -498,6 +498,12 @@ function BriefForm({
               ? 'Save and generate again'
               : 'Save and generate'}
           </Button>
+          <Needs
+            all={[
+              !text.trim() && (draft.mode === 'text' ? 'your text' : 'a prompt'),
+              draft.mode !== 'text' && writer === null && `which ${draft.writer} writes it`,
+            ]}
+          />
         </Group>
       </Stack>
     </form>

@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { Answer, newKey, once, oneClick, RunProgress } from '../ai/shared';
 import { call } from '../call';
 import { useApi } from '../context';
-import { Failure } from '../help/help';
+import { Failure, Needs } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
 export function Agents({ siteId }: { siteId?: number }) {
@@ -95,6 +95,12 @@ export function Agents({ siteId }: { siteId?: number }) {
         >
           Run the agent
         </Button>
+        <Needs
+          all={[
+            !agent && 'an agent',
+            !(pageId || content.trim() || notes.trim()) && 'a page, a text or notes',
+          ]}
+        />
       </Group>
       {run.isError ? <Failure error={run.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={setDone} /> : null}

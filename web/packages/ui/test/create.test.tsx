@@ -61,6 +61,33 @@ describe('<CreatePage>', () => {
     });
   });
 
+  it('asks where the page goes when there is a choice, and says what is still needed', async () => {
+    const { api, calls } = fakePlatform({
+      'GET /api/v2/content/pages/': () => ({
+        count: 2,
+        next: null,
+        previous: null,
+        results: [{ ...SECTION, id: 2, title: 'Demo site' }, SECTION],
+      }),
+      'GET /api/v2/content/pages/3/types/': () => [
+        { type: 'cms.ArticlePage', label: 'Article page' },
+      ],
+      'POST /api/v2/content/pages/': () => pageDetail({ id: 12, status: 'draft' }),
+    });
+    renderUi(<CreatePage siteId={1} />, { api });
+    await screen.findByText('Still needed: where it goes, a type, a title.');
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Where' }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Posts/ }));
+    // The one type Posts allows is chosen for the person.
+    await screen.findByText('Still needed: a title.');
+    await userEvent.type(screen.getByLabelText(/^Title/), 'Fresh idea');
+    expect(screen.queryByText(/Still needed/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(calls.at(-1)?.body).toMatchObject({ parent: 3 });
+  });
+
   it('hands the brief to the drafter when asked, and opens its run', async () => {
     const { api, calls } = platform();
     const { go } = renderUi(<CreatePage siteId={1} />, { api });

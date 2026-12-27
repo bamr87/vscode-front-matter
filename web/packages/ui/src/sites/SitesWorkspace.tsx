@@ -161,7 +161,9 @@ export function RegisterSite() {
   return (
     <Card withBorder>
       <Stack gap="xs">
-        <Title order={4}>Register a site</Title>
+        <Title order={3} size="h4">
+          Register a site
+        </Title>
         <Text size="sm" c="dimmed">
           Its pages are read in at once (a sync job you can follow); its files stay where they are.
         </Text>

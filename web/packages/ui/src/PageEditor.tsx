@@ -298,7 +298,7 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
                   Publish
                 </Button>
               </Explain>
-              <Popover position="bottom-end" withArrow>
+              <Popover position="bottom-end" withArrow trapFocus>
                 <Popover.Target>
                   <Button variant="light" disabled={busy || !!page.lock}>
                     Schedule…

@@ -24,7 +24,7 @@ import { useState } from 'react';
 import { newKey, once, oneClick, useProviders } from '../ai/shared';
 import { call, errorText } from '../call';
 import { useApi } from '../context';
-import { Failure, Term } from '../help/help';
+import { Failure, Needs, Term } from '../help/help';
 
 export function Citations({ siteId }: { siteId?: number }) {
   return (
@@ -113,6 +113,7 @@ function TrackQuestion({ siteId }: { siteId?: number }) {
           >
             Track it
           </Button>
+          <Needs all={[!prompt.trim() && 'a question', !domain.trim() && 'the site to look for']} />
         </Group>
         {track.isError ? <Failure error={track.error} /> : null}
       </Stack>

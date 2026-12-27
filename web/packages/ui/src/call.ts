@@ -44,9 +44,20 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
   return data;
 }
 
-/** A sentence a person can read: the message, then what each field said. */
+/** What one field said. A page's blocks go by the number the editor shows them under: `body.1` is its Block 2. */
+function said({ field, message }: Detail): string {
+  const block = /^body\.(\d+)$/.exec(field ?? '');
+  if (!block) return field ? `${field}: ${message}` : message;
+  const name = `Block ${Number(block[1]) + 1}`;
+  return /^\w+: This field is required\.$/.test(message)
+    ? `${name} is empty: write in it, or remove it.`
+    : `${name}: ${message}`;
+}
+
+/** A sentence a person can read: the message, then what each field said. "Validation failed" adds nothing to those. */
 export function errorText(error: unknown): string {
   if (!(error instanceof ApiError)) return String(error);
-  const fields = error.details.map((d) => (d.field ? `${d.field}: ${d.message}` : d.message));
-  return fields.length ? `${error.message} — ${fields.join('; ')}` : error.message;
+  const fields = error.details.map(said).join('; ');
+  if (!fields) return error.message;
+  return error.message === 'validation failed' ? fields : `${error.message} — ${fields}`;
 }

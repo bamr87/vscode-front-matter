@@ -30,6 +30,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import type { Block } from '@zer0/api';
+import { useState } from 'react';
 
 import { HelpTip } from './help/help';
 import { RichText } from './RichText';
@@ -92,10 +93,24 @@ interface Props {
   disabled?: boolean;
 }
 
+/** Puts the cursor in the block a person just added, so that they can write at once. */
+const enter = (section: HTMLElement | null) =>
+  section
+    ?.querySelector<HTMLElement>(
+      '[contenteditable=true], textarea, input:not([type=radio], [type=hidden], [aria-haspopup])'
+    )
+    ?.focus();
+
 /** A block type as a person reads it: `typed_table` is "typed table". */
 const nameOf = (type: string) => type.replace(/_/g, ' ').replace('html', 'HTML');
 
 export function BodyEditor({ blocks, onChange, disabled }: Props) {
+  const [added, setAdded] = useState<string | null>(null);
+  const add = (type: string) => {
+    const block = { type, value: NEW_BLOCKS[type] };
+    setAdded(keyOf(block));
+    onChange([...blocks, block]);
+  };
   const set = (at: number, block: Block, value: unknown) => {
     const next = { ...block, value };
     clientKeys.set(next, keyOf(block));
@@ -111,6 +126,7 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
       {blocks.map((block, i) => (
         <Paper
           key={keyOf(block)}
+          ref={keyOf(block) === added ? enter : undefined}
           p="sm"
           aria-label={`Block ${i + 1}: ${block.type}`}
           component="section"
@@ -164,7 +180,7 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
             size="xs"
             variant="default"
             disabled={disabled}
-            onClick={() => onChange([...blocks, { type, value: NEW_BLOCKS[type] }])}
+            onClick={() => add(type)}
           >
             + {nameOf(type)}
           </Button>

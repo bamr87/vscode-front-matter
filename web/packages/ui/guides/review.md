@@ -8,7 +8,7 @@ Assistants never edit your pages. They propose changes, and each one waits here 
 
 ## Decide on a suggestion
 
-1. Read what would change: removed text is marked in red, added text in green. The line above it says why it was proposed.
+1. Read what would change: removed text is struck through, and added text is marked in green. The line above it says why it was proposed.
 2. If you need context, choose the page's title to open it.
 3. Choose **Accept** to put the change into the draft.
 4. Or choose **Reject…**, add a reason if it helps, and choose **Reject**.

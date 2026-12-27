@@ -2,8 +2,8 @@
 // in the panel beside the work where the host has one (<HelpProvider>, the
 // studio and the extension's dashboard), else by going to the Help workspace
 // (the extension's narrow page view). What uses it lives here too — the line
-// under an area's title, the "?" beside a term, the reason on a button and
-// the message a person without a permission reads.
+// under an area's title, the "?" beside a term, the reason on a button, what
+// a form still needs and the message a person without a permission reads.
 import {
   ActionIcon,
   Alert,
@@ -109,6 +109,16 @@ export function Explain({ what, children }: { what: string; children: ReactNode 
       </Box>
     </Tooltip>
   );
+}
+
+/** Beside a form's button: what is missing before it can be used, in words; nothing once all of it is there. */
+export function Needs({ all }: { all: (string | false)[] }) {
+  const missing = all.filter(Boolean);
+  return missing.length ? (
+    <Text size="sm" c="dimmed">
+      Still needed: {missing.join(', ')}.
+    </Text>
+  ) : null;
 }
 
 /** Why a request failed. A missing permission is not a fault: it says who can grant one instead of alarming. */

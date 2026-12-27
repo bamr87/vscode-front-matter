@@ -15,6 +15,7 @@ import {
   Table,
   Text,
   TextInput,
+  VisuallyHidden,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
@@ -133,7 +134,9 @@ export function PageList({ siteId, status: first }: { siteId?: number; status?: 
                     <Term>Status</Term>
                   </Table.Th>
                   <Table.Th>Last edited</Table.Th>
-                  <Table.Th />
+                  <Table.Th>
+                    <VisuallyHidden>Pages inside</VisuallyHidden>
+                  </Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

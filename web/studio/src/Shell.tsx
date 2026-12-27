@@ -151,7 +151,7 @@ function PersonMenu({ person, mayLeave }: { person: Person; mayLeave: () => bool
         <ActionIcon
           variant="default"
           size="lg"
-          aria-label={`Signed in as ${person.username}`}
+          aria-label={`${person.name || person.username}, signed in as ${person.username}`}
           w="auto"
           px="xs"
         >

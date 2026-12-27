@@ -4,6 +4,16 @@
 // come from the tokens' light-dark() pairs rather than from two palettes here.
 import { createTheme, type CSSVariablesResolver } from '@mantine/core';
 
+// A window's ✕ is an icon: without a name a screen reader says only "button".
+const CLOSE = { defaultProps: { closeButtonProps: { 'aria-label': 'Close' } } };
+
+const STEPS = {
+  first: 'First page',
+  previous: 'Previous page',
+  next: 'Next page',
+  last: 'Last page',
+};
+
 export const theme = createTheme({
   primaryColor: 'blue',
   fontFamily: 'var(--zer0-sans)',
@@ -14,6 +24,13 @@ export const theme = createTheme({
   cursorType: 'pointer',
   components: {
     Paper: { defaultProps: { withBorder: true } },
+    Drawer: CLOSE,
+    Modal: CLOSE,
+    Pagination: {
+      defaultProps: {
+        getControlProps: (step: keyof typeof STEPS) => ({ 'aria-label': STEPS[step] }),
+      },
+    },
     Badge: { defaultProps: { radius: 'sm', tt: 'none', fw: 500 } },
   },
 });
@@ -31,6 +48,9 @@ export const roles: Record<string, string> = {
   '--mantine-color-anchor': 'var(--zer0-accent)',
   '--mantine-color-error': 'var(--zer0-err)',
   '--mantine-primary-color-filled': 'var(--zer0-accent-strong)',
+  // White on Mantine's own filled red is 3.3:1; two shades darker it passes.
+  '--mantine-color-red-filled': 'var(--mantine-color-red-8)',
+  '--mantine-color-red-filled-hover': 'var(--mantine-color-red-9)',
 };
 
 export const resolver: CSSVariablesResolver = () => ({ variables: {}, light: roles, dark: roles });

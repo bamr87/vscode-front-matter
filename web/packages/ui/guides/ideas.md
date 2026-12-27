@@ -8,9 +8,11 @@ This is where work starts, before there is a page. You collect ideas on boards, 
 
 ## Capture an idea
 
-1. Pick a board on the left, or stay in **Inbox** for an idea that has no board.
-2. Choose **Capture** and fill in **Idea**. **Notes** and **Tags** are optional.
+1. Choose **Capture** at the top right.
+2. Fill in **Idea**. **Notes** and **Tags** are optional.
 3. Choose **Capture** in the form to save it. It appears under **New**.
+
+The idea goes on the board that is open. To put it on another one, choose that board on the left first. **Inbox** holds the ideas that have no board.
 
 You can also capture an idea while you write, from the **Research** tab of the page editor. It lands in **Inbox**.
 
@@ -25,7 +27,7 @@ You can also capture an idea while you write, from the **Research** tab of the p
 
 1. Choose the idea's title to open it.
 2. Link any sources under **Research it rests on**, then choose **Save**. Promoting uses the saved idea, not your unsaved edits.
-3. Under **What it became**, pick **A brief**, **An article draft** or **A book draft**, and where the draft goes.
+3. Under **Turn it into**, pick **A brief**, **An article draft** or **A book draft**, and where the draft goes.
 4. Choose **Promote**.
 
 An article or book draft starts with your notes as its text. A brief is written by an assistant, straight away if **Have the Article writer write it now** is on. Read the result, then choose **Make it a draft**: its text arrives on the new page as suggestions to accept or reject. You can promote an idea once.

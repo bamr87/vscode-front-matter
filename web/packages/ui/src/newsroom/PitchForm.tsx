@@ -11,7 +11,7 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi } from '../context';
-import { Failure } from '../help/help';
+import { Failure, Needs } from '../help/help';
 
 export function PitchForm({
   desks,
@@ -108,6 +108,12 @@ export function PitchForm({
       ) : null}
       {pitch.error ? <Failure error={pitch.error} /> : null}
       <Group justify="flex-end">
+        <Needs
+          all={[
+            !desk && 'a desk',
+            !(headline.trim() || fromItem) && 'a headline or an item’s link',
+          ]}
+        />
         <Button
           loading={pitch.isPending}
           disabled={!desk || !(headline.trim() || fromItem)}

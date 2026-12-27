@@ -7,7 +7,7 @@ import { useState } from 'react';
 
 import { call } from '../call';
 import { useApi, useGo } from '../context';
-import { Failure } from '../help/help';
+import { Failure, Needs } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
 const COLOR: Record<string, string> = {
@@ -86,6 +86,7 @@ export function BriefCard({ briefId }: { briefId: string }) {
             >
               Make it a draft
             </Button>
+            <Needs all={[!brief.data.parent && !parent && 'where the draft goes']} />
           </>
         ) : null}
         {status === 'applied' && page ? (

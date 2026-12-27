@@ -21,6 +21,9 @@ steps:
   - wait: { selector: "role=heading[name='Home']" }
   - click: "role=link[name='Create']"
   - wait: { url: /studio/create }
+  - wait: { selector: 'text=Still needed: where it goes, a type, a title.' }
+  - click: "role=combobox[name='Where']"
+  - click: 'role=option[name=/^Demo site/]'
   - click: "role=combobox[name='Type']"
   - click: "role=option[name='Article page']"
   - fill: { selector: "role=textbox[name='Title']", value: 'A page from the studio scenario' }

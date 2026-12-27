@@ -23,7 +23,7 @@ import { useState } from 'react';
 import { oneClick } from '../ai/shared';
 import { call } from '../call';
 import { useApi, useGo } from '../context';
-import { Failure } from '../help/help';
+import { Failure, Needs } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { kindLabel, TEXT_UPDATES, useChannels } from './shared';
 
@@ -118,6 +118,13 @@ export function ComposeForm({
       />
       {compose.error ? <Failure error={compose.error} /> : null}
       <Group justify="flex-end">
+        <Needs
+          all={[
+            !channel && 'a channel',
+            kind === 'article' && !page && !storyId && 'a page',
+            kind === 'update' && !commentary.trim() && 'the text',
+          ]}
+        />
         <Button
           disabled={
             !channel ||

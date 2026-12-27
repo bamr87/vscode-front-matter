@@ -26,7 +26,7 @@ import { useState } from 'react';
 import { ConfirmButton } from '../ai/shared';
 import { call } from '../call';
 import { useApi, useGo } from '../context';
-import { Failure } from '../help/help';
+import { Failure, Needs } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { Sharing, sharedOf } from '../Sharing';
 import { BriefCard } from './BriefCard';
@@ -63,8 +63,18 @@ export function IdeaDrawer({
   );
 }
 
+/** What a person set up to promote the idea to. */
+interface Plan {
+  into: 'brief' | 'article' | 'book';
+  parent: number | null;
+  /** For a brief: have it written at once. */
+  now: boolean;
+}
+
 function IdeaDetail({ id, boards, onGone }: { id: string; boards: Board[]; onGone: () => void }) {
   const api = useApi();
+  // Kept here and not in the form: a save starts the form afresh, and promoting comes right after one.
+  const [plan, setPlan] = useState<Plan>({ into: 'brief', parent: null, now: true });
   const path = { params: { path: { public_id: id } } };
   const idea = useQuery({
     queryKey: ['idea', id],
@@ -72,10 +82,31 @@ function IdeaDetail({ id, boards, onGone }: { id: string; boards: Board[]; onGon
   });
   if (idea.isPending) return <Loader />;
   if (idea.isError) return <Failure error={idea.error} />;
-  return <IdeaForm key={idea.data.updated_at} idea={idea.data} boards={boards} onGone={onGone} />;
+  return (
+    <IdeaForm
+      key={idea.data.updated_at}
+      idea={idea.data}
+      boards={boards}
+      onGone={onGone}
+      plan={plan}
+      setPlan={(next) => setPlan({ ...plan, ...next })}
+    />
+  );
 }
 
-function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGone: () => void }) {
+function IdeaForm({
+  idea,
+  boards,
+  onGone,
+  plan: { into, parent, now },
+  setPlan,
+}: {
+  idea: Idea;
+  boards: Board[];
+  onGone: () => void;
+  plan: Plan;
+  setPlan: (next: Partial<Plan>) => void;
+}) {
   const api = useApi();
   const go = useGo();
   const qc = useQueryClient();
@@ -87,9 +118,6 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
   const [board, setBoard] = useState(idea.board ?? '');
   const [linked, setLinked] = useState(idea.sources.map((s) => s.id));
   const [shared, setShared] = useState(sharedOf(idea));
-  const [into, setInto] = useState<'brief' | 'article' | 'book'>('brief');
-  const [parent, setParent] = useState<number | null>(null);
-  const [now, setNow] = useState(true);
   const sources = useQuery({
     queryKey: ['sources', { page_size: 200 }],
     queryFn: () =>
@@ -209,7 +237,7 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
           onConfirm={() => remove.mutate()}
         />
       </Group>
-      <Divider label="What it became" />
+      <Divider label={idea.brief || page ? 'What it became' : 'Turn it into'} />
       {idea.brief ? <BriefCard briefId={idea.brief.id} /> : null}
       {page ? (
         <Button variant="light" onClick={() => go({ to: 'page', id: page.id })}>
@@ -220,7 +248,7 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
         <Stack gap="xs" aria-label="Promote">
           <SegmentedControl
             value={into}
-            onChange={(value) => setInto(value as typeof into)}
+            onChange={(value) => setPlan({ into: value as typeof into })}
             data={[
               { value: 'brief', label: 'A brief' },
               { value: 'article', label: 'An article draft' },
@@ -231,14 +259,14 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
             <Switch
               label="Have the Article writer write it now"
               checked={now}
-              onChange={(e) => setNow(e.currentTarget.checked)}
+              onChange={(e) => setPlan({ now: e.currentTarget.checked })}
             />
           ) : null}
           <PagePicker
             label={into === 'brief' ? 'Where its draft will go (optional)' : 'Where the draft goes'}
             parents
             value={parent}
-            onChange={setParent}
+            onChange={(id) => setPlan({ parent: id })}
           />
           <Button
             loading={promote.isPending}
@@ -248,10 +276,12 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
             Promote
           </Button>
           {edited ? (
-            <Text size="xs" c="dimmed">
+            <Text size="sm" c="dimmed">
               Save your changes first: promoting uses the saved idea.
             </Text>
-          ) : null}
+          ) : (
+            <Needs all={[into !== 'brief' && !parent && 'where the draft goes']} />
+          )}
         </Stack>
       ) : null}
     </Stack>

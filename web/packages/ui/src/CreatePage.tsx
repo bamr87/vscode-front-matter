@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 import { call } from './call';
 import { useApi, useGo, type Destination } from './context';
-import { Failure } from './help/help';
+import { Failure, Needs } from './help/help';
 
 export function CreatePage({ siteId }: { siteId?: number }) {
   const api = useApi();
@@ -23,7 +23,9 @@ export function CreatePage({ siteId }: { siteId?: number }) {
     queryKey: ['pages', parentQuery],
     queryFn: () => call(api.GET('/api/v2/content/pages/', { params: { query: parentQuery } })),
   });
-  const parentId = Number(parent ?? parents.data?.results[0]?.id ?? 0) || null;
+  // The only place there is, is the place; among several the person chooses, because a page is not easily moved later.
+  const places = parents.data?.results ?? [];
+  const parentId = Number(parent ?? (places.length === 1 ? places[0]?.id : 0)) || null;
   const types = useQuery({
     queryKey: ['types', parentId],
     enabled: parentId !== null,
@@ -60,7 +62,8 @@ export function CreatePage({ siteId }: { siteId?: number }) {
       <Select
         label="Where"
         description="The section or page the new page goes under"
-        data={parents.data.results.map((p) => ({
+        placeholder="Choose a section or a page"
+        data={places.map((p) => ({
           value: String(p.id),
           label: `${p.title} (${p.type_label})`,
         }))}
@@ -78,7 +81,7 @@ export function CreatePage({ siteId }: { siteId?: number }) {
         allowDeselect={false}
         disabled={!types.data?.length}
         placeholder={
-          types.data && !types.data.length ? 'Nothing can be created here' : 'Pick a type'
+          types.data && !types.data.length ? 'Nothing can be created here' : 'Choose a type'
         }
         onChange={setType}
       />
@@ -123,6 +126,9 @@ export function CreatePage({ siteId }: { siteId?: number }) {
         >
           {drafting ? 'Create and draft' : 'Create draft'}
         </Button>
+        <Needs
+          all={[!parentId && 'where it goes', !chosenType && 'a type', !title.trim() && 'a title']}
+        />
       </Group>
     </Stack>
   );

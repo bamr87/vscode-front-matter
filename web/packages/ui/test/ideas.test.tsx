@@ -419,6 +419,27 @@ describe('<IdeaDrawer> save', () => {
 });
 
 describe('<IdeaDrawer>', () => {
+  it('keeps what an idea is to become while the idea is saved, and says what is still needed', async () => {
+    let saved = idea('i1', 'Restore drills');
+    const { api } = fakePlatform({
+      'GET /api/v2/ideas/i1/': () => saved,
+      'GET /api/v2/research/sources/': () => page([]),
+      'GET /api/v2/content/pages/': () => page([]),
+      'PATCH /api/v2/ideas/i1/': () =>
+        (saved = idea('i1', 'Restore drills', { notes: 'Often.', updated_at: 'later' })),
+    });
+    renderUi(<IdeaDrawer ideaId="i1" boards={[]} onClose={() => undefined} />, { api });
+    await userEvent.click(await screen.findByRole('radio', { name: 'An article draft' }));
+    expect(screen.getByText('Still needed: where the draft goes.')).toBeInTheDocument();
+    expect(screen.getByText('Turn it into')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Notes'), 'Often.');
+    expect(screen.getByText(/^Save your changes first/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByText(/^Save your changes first/)).toBeNull());
+    expect(screen.getByRole('radio', { name: 'An article draft' })).toBeChecked();
+  });
+
   it('promotes an idea to an article draft and opens it', async () => {
     const section = { ...pageDetail(), id: 3, title: 'Posts', type_label: 'Collection page' };
     const { api, calls } = fakePlatform({

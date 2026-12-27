@@ -209,7 +209,9 @@ export function IdeasWorkspace({ siteId }: { siteId?: number }) {
               return (
                 <Stack key={column.value} gap="xs" aria-label={column.label}>
                   <Group gap="xs">
-                    <Title order={5}>{column.label}</Title>
+                    <Title order={3} size="h5">
+                      {column.label}
+                    </Title>
                     <Badge variant="light" color="gray">
                       {here.length}
                     </Badge>

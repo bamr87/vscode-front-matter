@@ -11,7 +11,7 @@ import type { Block } from '@zer0/api';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { BodyEditor, PageEditor, PageList, RevisionHistory } from '../src';
+import { ApiError, BodyEditor, errorText, PageEditor, PageList, RevisionHistory } from '../src';
 import {
   fakePlatform,
   pageDetail,
@@ -480,6 +480,25 @@ describe('<PageEditor>', () => {
   });
 });
 
+describe('errorText', () => {
+  const refused = (field: string, message: string) =>
+    errorText(
+      new ApiError(422, 'validation.failed', 'validation failed', [
+        { field, code: 'invalid', message },
+      ])
+    );
+
+  it('names a block as the editor does, and says what to do about an empty one', () => {
+    expect(refused('body.1', 'markdown: This field is required.')).toBe(
+      'Block 2 is empty: write in it, or remove it.'
+    );
+    expect(refused('body.0', 'heading: level: Select a valid choice.')).toBe(
+      'Block 1: heading: level: Select a valid choice.'
+    );
+    expect(refused('slug', 'This is taken.')).toBe('slug: This is taken.');
+  });
+});
+
 describe('<BodyEditor>', () => {
   // Blocks a person added and has not saved yet carry no id.
   const NEW_BLOCKS: Block[] = [
@@ -515,6 +534,15 @@ describe('<BodyEditor>', () => {
     );
     expect(screen.getByLabelText('Saved')).toHaveTextContent('THIRD block | SECOND block');
     expect(shown()).toEqual(['THIRD block', 'SECOND block']);
+  });
+
+  it('puts the cursor in a block as it is added', async () => {
+    renderUi(<Body />, { api: fakePlatform({}).api });
+    await userEvent.click(screen.getByRole('button', { name: '+ markdown' }));
+    const added = within(screen.getByLabelText('Block 4: markdown')).getByRole('textbox');
+    await waitFor(() => expect(added).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: '+ heading' }));
+    expect(within(screen.getByLabelText('Block 5: heading')).getByLabelText('text')).toHaveFocus();
   });
 
   it('keeps an edited new block in its place when a block above it goes', async () => {

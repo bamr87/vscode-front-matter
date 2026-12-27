@@ -18,7 +18,7 @@ A draft is never visible to readers. Assistants propose and draft, but they cann
 
 1. Open **Create**, choose **Where** the page goes and its **Type**, and give it a **Title**.
 2. Choose **Create draft**. The page opens in the editor.
-3. Write in the first block, or choose a block type at the bottom to add one.
+3. Under **Add a block**, choose the kind you need, such as `+ markdown` for text, and write in it.
 4. Choose **Save draft**, then **Preview** to see it as a reader will.
 5. Choose **Publish**.
 

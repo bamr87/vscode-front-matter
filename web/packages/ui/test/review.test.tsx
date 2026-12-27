@@ -80,7 +80,11 @@ describe('<SuggestionInbox>', () => {
     const { api } = fakePlatform({ 'GET /api/v2/review/suggestions/': () => INBOX });
     const { container } = renderUi(<SuggestionInbox />, { api });
     expect(await screen.findByText('Run 7d1c5e3a')).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(2);
+    // The cards have the same buttons, so each is named by what it changes and not by an id.
+    const cards = screen.getAllByRole('article');
+    expect(cards).toHaveLength(2);
+    expect(new Set(cards.map((card) => card.getAttribute('aria-label'))).size).toBe(2);
+    expect(cards[0]).toHaveAccessibleName(/: Nightly backups$/);
     expect([...container.querySelectorAll('ins')].map((n) => n.textContent?.trim())).toEqual([
       'Nightly backups, explained',
       'twice',
@@ -105,6 +109,9 @@ describe('<SuggestionInbox>', () => {
     );
 
     await userEvent.click(nth(screen.getAllByRole('button', { name: 'Reject…' }), 1));
+    // The button that opened the form now closes it, so there is one "Reject" to choose, and the cursor is in the form.
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Why reject it?')).toHaveFocus();
     await userEvent.type(screen.getByLabelText('Why reject it?'), 'not our voice');
     await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => {

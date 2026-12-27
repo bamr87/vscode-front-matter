@@ -9,7 +9,7 @@ There are three ways to start. **A page** gives you an empty draft to write in. 
 ## Create a page
 
 1. Under **Where**, choose the section or page the new one goes under.
-2. Choose a **Type**. Only the types that place allows are listed.
+2. Choose a **Type**. Only the types that place allows are listed, and the only one there is, is chosen for you.
 3. Enter a **Title**.
 4. Choose **Create draft**. The page opens in the editor.
 
@@ -19,7 +19,7 @@ To have a first draft written for you, fill in **Brief: what is it about?** and 
 
 1. Open **Briefs** and choose **New brief**.
 2. Keep **Write from a prompt**, and fill in **Prompt**: the topic, the angle, the readers, what to include. If you already have the text, choose **Use my text as it is** instead.
-3. Choose who writes it: an **Assistant**, or a **Pipeline** for work in several steps.
+3. Under **Assistant**, pick who writes it, such as the Article writer. For work in several steps, switch to **A pipeline** and pick one.
 4. Choose **Where the draft goes** and its **Page type**.
 5. Choose **Save and generate**, and wait while it is written.
 

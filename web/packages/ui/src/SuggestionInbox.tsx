@@ -171,7 +171,7 @@ function SuggestionCard({ suggestion: s, busy, held, onOpen, onAccept, onReject 
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   return (
-    <Paper p="sm" aria-label={`Suggestion ${s.id}`} component="article">
+    <Paper p="sm" aria-label={`${s.change.label}: ${s.target.title}`} component="article">
       <Group gap="xs" mb={4}>
         <Anchor component="button" type="button" fw={600} onClick={onOpen}>
           {s.target.title}
@@ -207,13 +207,14 @@ function SuggestionCard({ suggestion: s, busy, held, onOpen, onAccept, onReject 
           disabled={busy}
           onClick={() => setRejecting(!rejecting)}
         >
-          Reject…
+          {rejecting ? 'Cancel' : 'Reject…'}
         </Button>
       </Group>
       {rejecting ? (
         <Group mt="xs" align="end">
           <TextInput
             label="Why reject it?"
+            autoFocus
             value={reason}
             onChange={(e) => setReason(e.currentTarget.value)}
             flex={1}
