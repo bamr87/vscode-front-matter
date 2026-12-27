@@ -5,10 +5,11 @@
 // session client, EventSource and React Router; the extension's webviews
 // (PLAN G10) supply a postMessage client and their own panels. Nothing in
 // this package reads a URL, a cookie, storage or a global (eslint.config.js).
-import type { ApiClient } from '@zer0/api';
+import type { ApiClient, PageStatus } from '@zer0/api';
 import { createContext, use, type ReactNode } from 'react';
 
 import type { AuthHost } from './account/allauth';
+import type { GuideId } from './help/guides';
 
 /** A section of the AI area (G8; automations, G16). */
 export type AiSection =
@@ -43,7 +44,7 @@ export type AieoSection =
 /** Where a workspace asks to go; the host maps it to a route or a panel. */
 export type Destination =
   | { to: 'page'; id: number; tab?: 'suggestions' }
-  | { to: 'pages' }
+  | { to: 'pages'; status?: PageStatus }
   | { to: 'create' }
   | { to: 'run'; id: string }
   | { to: 'review'; runId?: string }
@@ -83,7 +84,9 @@ export type Destination =
   // The content outlets' switches, under Sites.
   | { to: 'switches' }
   // The person's account (G3): security, sessions, API tokens.
-  | { to: 'account'; section?: AccountSection };
+  | { to: 'account'; section?: AccountSection }
+  // The user guides; one without a guide is the list of them.
+  | { to: 'help'; guide?: GuideId };
 
 /** A section of the account menu (G3). */
 export type AccountSection = 'security' | 'sessions' | 'tokens';

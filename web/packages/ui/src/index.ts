@@ -50,6 +50,18 @@ export { Distribute } from './distribution/Compose';
 export { Distribution } from './distribution/Distribution';
 export { Reputation } from './reputation/Reputation';
 export { FieldsPanel, fromLocalInput, toLocalInput, type FieldValues } from './FieldsPanel';
+export { AREA_OF, guideOf, GUIDES, isGuide, type Guide, type GuideId } from './help/guides';
+export {
+  AreaIntro,
+  Explain,
+  Failure,
+  GuideLink,
+  HelpTip,
+  Term,
+  useHelp,
+  type HelpTarget,
+} from './help/help';
+export { HelpCenter, HelpProvider } from './help/HelpCenter';
 export { CaptureIdea } from './ideas/CaptureIdea';
 export { IdeasWorkspace } from './ideas/IdeasWorkspace';
 export { LevelBadge, type Level } from './LevelBadge';
@@ -76,6 +88,8 @@ export { SiteView } from './sites/SiteView';
 export { Voice, type VoiceScope } from './voice';
 export { SuggestionInbox } from './SuggestionInbox';
 export {
+  guideAt,
+  HelpWorkspace,
   HOME,
   WORKSPACES,
   workspaceFor,

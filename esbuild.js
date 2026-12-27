@@ -448,6 +448,8 @@ const targets = [
     target: 'es2022',
     format: 'iife',
     jsx: 'automatic',
+    // The user guides (web/packages/ui/guides/*.md), imported as text.
+    loader: { '.md': 'text' },
     external: [],
     plugins: [problemMatcherPlugin, webInstalled, bareImportGate(STUDIO_LIBRARIES)],
   },
