@@ -4,7 +4,6 @@
 // from (a newer one is refused, never overwritten). The manifest, the outline,
 // the notes and the chapters are edited in their own tabs.
 import {
-  Alert,
   Button,
   Grid,
   Group,
@@ -19,8 +18,9 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 export function BookFiles({ bookId, editable }: { bookId: number; editable: boolean }) {
   const api = useApi();
@@ -50,7 +50,7 @@ export function BookFiles({ bookId, editable }: { bookId: number; editable: bool
     },
   });
   if (files.isPending) return <Loader />;
-  if (files.isError) return <Alert color="red">{errorText(files.error)}</Alert>;
+  if (files.isError) return <Failure error={files.error} />;
   const current = files.data.documents.find((d) => d.path === open);
   const text = edit ?? current?.text ?? '';
   return (
@@ -93,7 +93,7 @@ export function BookFiles({ bookId, editable }: { bookId: number; editable: bool
         </Stack>
       </Grid.Col>
       <Grid.Col span={{ base: 12, md: 8 }}>
-        {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+        {save.isError ? <Failure error={save.error} /> : null}
         {current ? (
           <Stack>
             <Textarea

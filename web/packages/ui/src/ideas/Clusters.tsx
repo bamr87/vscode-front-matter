@@ -2,23 +2,13 @@
 // merge a person decides on, and the groups of related ideas. The platform
 // reads them from the vectors its workers stored, so this asks nothing of a
 // model; an idea saved a moment ago may still be "being read".
-import {
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Anchor, Badge, Button, Card, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 export function Clusters({ board, onOpen }: { board: string; onOpen: (id: string) => void }) {
   const api = useApi();
@@ -43,7 +33,7 @@ export function Clusters({ board, onOpen }: { board: string; onOpen: (id: string
   });
 
   if (found.isPending) return <Loader />;
-  if (found.isError) return <Alert color="red">{errorText(found.error)}</Alert>;
+  if (found.isError) return <Failure error={found.error} />;
   const { duplicates, clusters, pending } = found.data;
   const link = (idea: { id: string; title: string }) => (
     <Anchor component="button" type="button" onClick={() => onOpen(idea.id)}>
@@ -53,7 +43,7 @@ export function Clusters({ board, onOpen }: { board: string; onOpen: (id: string
 
   return (
     <Stack>
-      {merge.isError ? <Alert color="red">{errorText(merge.error)}</Alert> : null}
+      {merge.isError ? <Failure error={merge.error} /> : null}
       <Title order={4}>Likely duplicates</Title>
       {duplicates.length === 0 ? (
         <Text c="dimmed">No two ideas here are close enough to be one.</Text>

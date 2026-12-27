@@ -3,13 +3,14 @@
 // and shares a board or a collection. The platform decides: a row belongs only
 // to a site its owner edits, and only the owner (or staff) changes who sees it,
 // so a refusal comes back as the server's message, never a rule kept here.
-import { Alert, Button, Select, Stack, Textarea, TextInput, type MantineSize } from '@mantine/core';
+import { Button, Select, Stack, Textarea, TextInput, type MantineSize } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { Visibility } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from './call';
+import { call } from './call';
 import { useApi } from './context';
+import { Failure } from './help/help';
 
 export interface Shared {
   visibility: Visibility;
@@ -119,7 +120,7 @@ export function ListForm({ initial, siteId, action, pending, error, onSubmit }: 
         onChange={(e) => setDescription(e.currentTarget.value)}
       />
       <Sharing size="xs" value={shared} onChange={setShared} />
-      {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+      {error ? <Failure error={error} /> : null}
       <Button size="xs" type="submit" disabled={!name.trim()} loading={pending}>
         {action}
       </Button>

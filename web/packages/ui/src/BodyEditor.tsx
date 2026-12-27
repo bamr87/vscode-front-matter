@@ -25,11 +25,13 @@ import {
   Paper,
   Select,
   Stack,
+  Text,
   Textarea,
   TextInput,
 } from '@mantine/core';
 import type { Block } from '@zer0/api';
 
+import { HelpTip } from './help/help';
 import { RichText } from './RichText';
 import { TableFields } from './TableFields';
 
@@ -90,6 +92,9 @@ interface Props {
   disabled?: boolean;
 }
 
+/** A block type as a person reads it: `typed_table` is "typed table". */
+const nameOf = (type: string) => type.replace(/_/g, ' ').replace('html', 'HTML');
+
 export function BodyEditor({ blocks, onChange, disabled }: Props) {
   const set = (at: number, block: Block, value: unknown) => {
     const next = { ...block, value };
@@ -112,7 +117,7 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
           data-block-id={block.id}
         >
           <Group justify="space-between" mb="xs">
-            <Badge variant="outline">{block.type}</Badge>
+            <Badge variant="outline">{nameOf(block.type)}</Badge>
             <Group gap={4}>
               <ActionIcon
                 variant="subtle"
@@ -149,6 +154,10 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
         </Paper>
       ))}
       <Group gap="xs">
+        <Text size="sm" c="dimmed">
+          Add a block
+        </Text>
+        <HelpTip term="Block" />
         {Object.keys(NEW_BLOCKS).map((type) => (
           <Button
             key={type}
@@ -157,7 +166,7 @@ export function BodyEditor({ blocks, onChange, disabled }: Props) {
             disabled={disabled}
             onClick={() => onChange([...blocks, { type, value: NEW_BLOCKS[type] }])}
           >
-            + {type}
+            + {nameOf(type)}
           </Button>
         ))}
       </Group>

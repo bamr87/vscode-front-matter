@@ -8,7 +8,6 @@
 // bans on its chapters among them; its other files are saved the same way, one
 // at a time.
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -28,10 +27,11 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
 import { DiffView } from '../DiffView';
 import { FieldsPanel, type FieldValues } from '../FieldsPanel';
+import { Failure } from '../help/help';
 import { StatusBadge } from '../StatusBadge';
 import { BookAssist } from './BookAssist';
 import { BookFiles } from './BookFiles';
@@ -65,7 +65,7 @@ export function BookView({ bookId }: { bookId: number }) {
     queryFn: () => call(api.GET('/api/v2/books/{id}/', { params: { path: { id: bookId } } })),
   });
   if (book.isPending) return <Loader />;
-  if (book.isError) return <Alert color="red">{errorText(book.error)}</Alert>;
+  if (book.isError) return <Failure error={book.error} />;
   const data = book.data;
   return (
     <Stack>
@@ -215,7 +215,7 @@ export function BookFields({
     },
   });
   if (page.isPending) return <Loader />;
-  if (page.isError) return <Alert color="red">{errorText(page.error)}</Alert>;
+  if (page.isError) return <Failure error={page.error} />;
   const specs = page.data.field_specs
     .filter((spec) => names.includes(spec.name))
     .sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
@@ -228,7 +228,7 @@ export function BookFields({
         disabled={!editable}
         onChange={(name, value) => setEdits((e) => ({ ...e, [name]: value }))}
       />
-      {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+      {save.isError ? <Failure error={save.error} /> : null}
       <Group>
         <Button
           disabled={!dirty || !editable}
@@ -364,7 +364,7 @@ function Chapters({ book }: { book: BookDetail }) {
           </Button>
         </Group>
       ) : null}
-      {add.isError ? <Alert color="red">{errorText(add.error)}</Alert> : null}
+      {add.isError ? <Failure error={add.error} /> : null}
     </Stack>
   );
 }
@@ -377,7 +377,7 @@ export function Checks({ bookId, path }: { bookId: number; path?: string }) {
       call(api.GET('/api/v2/books/{id}/issues/', { params: { path: { id: bookId } } })),
   });
   if (issues.isPending) return <Loader size="sm" />;
-  if (issues.isError) return <Alert color="red">{errorText(issues.error)}</Alert>;
+  if (issues.isError) return <Failure error={issues.error} />;
   const shown = issues.data.filter((issue) => path === undefined || issue.path === path);
   if (shown.length === 0) return <Text c="dimmed">No findings.</Text>;
   const byFile = new Map<string, BookIssue[]>();
@@ -430,7 +430,7 @@ function Manuscript({ bookId }: { bookId: number }) {
           {withOutline ? 'Without the outline' : 'With the outline'}
         </Button>
       </Group>
-      {built.isError ? <Alert color="red">{errorText(built.error)}</Alert> : null}
+      {built.isError ? <Failure error={built.error} /> : null}
       {built.data ? (
         <Card withBorder>
           <Group justify="space-between">

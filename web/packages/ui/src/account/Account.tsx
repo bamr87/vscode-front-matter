@@ -29,8 +29,10 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useAuthHost, type AccountSection } from '../context';
+import { Failure } from '../help/help';
 import {
   authData,
   authResult,
@@ -758,7 +760,7 @@ export function Tokens() {
           }}
         >
           <Stack gap="xs">
-            {issue.isError ? <Alert color="red">{errorText(issue.error)}</Alert> : null}
+            {issue.isError ? <Failure error={issue.error} /> : null}
             <Group align="flex-end">
               <TextInput
                 label="Where it is used"
@@ -795,8 +797,8 @@ export function Tokens() {
           </Stack>
         </form>
       </Paper>
-      {tokens.isError ? <Alert color="red">{errorText(tokens.error)}</Alert> : null}
-      {revoke.isError ? <Alert color="red">{errorText(revoke.error)}</Alert> : null}
+      {tokens.isError ? <Failure error={tokens.error} /> : null}
+      {revoke.isError ? <Failure error={revoke.error} /> : null}
       <Table aria-label="API tokens">
         <Table.Thead>
           <Table.Tr>
@@ -822,14 +824,13 @@ export function Tokens() {
               <Table.Td>{day(token.last_used_at)}</Table.Td>
               <Table.Td>
                 {token.state === 'active' ? (
-                  <Button
+                  <ConfirmButton
                     size="xs"
                     variant="default"
-                    color="red"
-                    onClick={() => revoke.mutate(token.id)}
-                  >
-                    Revoke {token.name}
-                  </Button>
+                    label={`Revoke ${token.name}`}
+                    question="Revoke this token? Whatever uses it stops working at once."
+                    onConfirm={() => revoke.mutate(token.id)}
+                  />
                 ) : (
                   <Badge color="gray">{token.state}</Badge>
                 )}

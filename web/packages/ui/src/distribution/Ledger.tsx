@@ -2,13 +2,14 @@
 // attempts that may have landed marked unconfirmed — and its statistics: the
 // latest aggregate counts LinkedIn or X reported for each of the channels' own
 // posts, the most seen first, with the totals. Nothing about who engaged.
-import { Alert, Anchor, Badge, Loader, Select, Table, Text } from '@mantine/core';
+import { Anchor, Badge, Loader, Select, Table, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { DistributionLedgerEntry } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { kindLabel, useChannels, when } from './shared';
 
 const METRICS = [
@@ -67,7 +68,7 @@ export function Ledger({ siteId }: { siteId?: number }) {
     <>
       <ChannelFilter siteId={siteId} value={channel} onChange={setChannel} />
       {ledger.isPending ? <Loader /> : null}
-      {ledger.isError ? <Alert color="red">{errorText(ledger.error)}</Alert> : null}
+      {ledger.isError ? <Failure error={ledger.error} /> : null}
       {ledger.isSuccess && ledger.data.results.length === 0 ? (
         <Text c="dimmed">Nothing has been published yet.</Text>
       ) : null}
@@ -142,7 +143,7 @@ export function Statistics({ siteId }: { siteId?: number }) {
         channel’s panel). Nothing about who engaged is read or kept.
       </Text>
       {ledger.isPending ? <Loader /> : null}
-      {ledger.isError ? <Alert color="red">{errorText(ledger.error)}</Alert> : null}
+      {ledger.isError ? <Failure error={ledger.error} /> : null}
       {ledger.isSuccess && measured.length === 0 ? (
         <Text c="dimmed">No statistics yet.</Text>
       ) : null}

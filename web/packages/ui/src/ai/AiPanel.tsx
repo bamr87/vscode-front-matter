@@ -23,8 +23,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Block, PageDetail, Run } from '@zer0/api';
 import { useEffect, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import {
   isRecord,
   newKey,
@@ -301,7 +302,7 @@ export function AiPanel({ page, dirty, held, onReview }: Props) {
           Suggest
         </Button>
       </Group>
-      {run.isError ? <Alert color="red">{errorText(run.error)}</Alert> : null}
+      {run.isError ? <Failure error={run.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={finished} /> : null}
       {done && done.status === 'succeeded' ? (
         <Alert

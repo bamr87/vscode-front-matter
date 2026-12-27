@@ -24,8 +24,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Source } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { Sharing, sharedOf } from '../Sharing';
 import { entities, strings, WAITING } from './runs';
@@ -66,7 +68,7 @@ export function SourceView({ sourceId }: { sourceId: string }) {
   });
 
   if (source.isPending) return <Loader />;
-  if (source.isError) return <Alert color="red">{errorText(source.error)}</Alert>;
+  if (source.isError) return <Failure error={source.error} />;
   const s = source.data;
   const summarizing = WAITING.has(s.summary_run?.status ?? '');
   const failure = summarize.error ?? refetch.error ?? remove.error;
@@ -101,14 +103,12 @@ export function SourceView({ sourceId }: { sourceId: string }) {
               Fetch again
             </Button>
           ) : null}
-          <Button
-            variant="subtle"
-            color="red"
-            loading={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
-            Delete
-          </Button>
+          <ConfirmButton
+            label="Delete"
+            question="Delete this source? Its quotes and citations go too."
+            busy={remove.isPending}
+            onConfirm={() => remove.mutate()}
+          />
         </Group>
       </Group>
       {s.error ? (
@@ -116,7 +116,7 @@ export function SourceView({ sourceId }: { sourceId: string }) {
           {s.error}
         </Alert>
       ) : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       <Card withBorder>
         <Group justify="space-between" mb="xs">
           <Title order={4}>Summary</Title>
@@ -272,11 +272,7 @@ function Quotes({ sourceId }: { sourceId: string }) {
           Keep
         </Button>
       </Group>
-      {add.isError || remove.isError ? (
-        <Alert color="red" mt="xs">
-          {errorText(add.error ?? remove.error)}
-        </Alert>
-      ) : null}
+      {add.isError || remove.isError ? <Failure error={add.error ?? remove.error} mt="xs" /> : null}
     </Card>
   );
 }
@@ -313,11 +309,7 @@ function WhoSees({ source }: { source: Source }) {
           Save
         </Button>
       </Group>
-      {save.isError ? (
-        <Alert color="red" mt="xs">
-          {errorText(save.error)}
-        </Alert>
-      ) : null}
+      {save.isError ? <Failure error={save.error} mt="xs" /> : null}
     </Card>
   );
 }
@@ -371,11 +363,7 @@ function CitedBy({ sourceId }: { sourceId: string }) {
           Cite
         </Button>
       </Group>
-      {cite.isError ? (
-        <Alert color="red" mt="xs">
-          {errorText(cite.error)}
-        </Alert>
-      ) : null}
+      {cite.isError ? <Failure error={cite.error} mt="xs" /> : null}
     </Card>
   );
 }

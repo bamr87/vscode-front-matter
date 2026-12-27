@@ -5,8 +5,9 @@ import { Alert, Badge, Button, Card, Group, ScrollArea, Stack, Text } from '@man
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
 const COLOR: Record<string, string> = {
@@ -43,8 +44,7 @@ export function BriefCard({ briefId }: { briefId: string }) {
     onSuccess: (applied) => go({ to: 'page', id: applied.page_id }),
   });
 
-  if (!brief.data)
-    return brief.isError ? <Alert color="red">{errorText(brief.error)}</Alert> : null;
+  if (!brief.data) return brief.isError ? <Failure error={brief.error} /> : null;
   const { status, title, markdown, error, page } = brief.data;
   const failure = write.error ?? apply.error;
   return (
@@ -57,7 +57,7 @@ export function BriefCard({ briefId }: { briefId: string }) {
           </Badge>
         </Group>
         {error ? <Alert color="red">{error}</Alert> : null}
-        {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+        {failure ? <Failure error={failure} /> : null}
         {status === 'draft' || status === 'failed' ? (
           <Button loading={write.isPending} onClick={() => write.mutate()}>
             Write it

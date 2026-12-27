@@ -23,8 +23,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { RunStatus, shortId } from '../RunTimeline';
 import { useFollowRun, type BookTaskKey, type Finding, type TaskOutput } from './types';
 
@@ -89,7 +90,7 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
   }, [finished, qc]);
 
   if (tasks.isPending) return <Loader size="sm" />;
-  if (tasks.isError) return <Alert color="red">{errorText(tasks.error)}</Alert>;
+  if (tasks.isError) return <Failure error={tasks.error} />;
   if (chosen === undefined) return null;
 
   return (
@@ -140,7 +141,7 @@ export function BookAssist({ bookId, chapterId, onOutline }: Props) {
             {showContext ? 'Hide' : 'What it reads'}
           </Button>
         </Group>
-        {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+        {start.isError ? <Failure error={start.error} /> : null}
         {showContext && context.data ? (
           <ScrollArea.Autosize mah={320}>
             <Code block className="zer0-prose">

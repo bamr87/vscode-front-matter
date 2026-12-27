@@ -38,8 +38,8 @@ import { useQueries } from '@tanstack/react-query';
 import type { Story, StoryStatus } from '@zer0/api';
 import { useState, type ReactNode } from 'react';
 
-import { errorText } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { MoveDialog } from './MoveDialog';
 import {
   IN_PROGRESS,
@@ -156,9 +156,9 @@ export function Board({ query, onOpen }: { query: StoriesQuery; onOpen: (id: str
 
   return (
     <Stack>
-      {failed?.error ? <Alert color="red">{errorText(failed.error)}</Alert> : null}
+      {failed?.error ? <Failure error={failed.error} /> : null}
       {refused ? <Alert color="orange">{refused}</Alert> : null}
-      {move.error ? <Alert color="red">{errorText(move.error)}</Alert> : null}
+      {move.error ? <Failure error={move.error} /> : null}
       <ScrollArea type="auto" offsetScrollbars>
         <DndContext sensors={sensors} onDragEnd={onDragEnd}>
           <Group align="flex-start" wrap="nowrap" gap="sm">

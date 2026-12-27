@@ -33,8 +33,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DistributionPostDetail } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { LevelBadge } from '../LevelBadge';
 import { kindLabel, statusOf, usePost, when } from './shared';
 
@@ -43,7 +45,7 @@ const FORCEABLE = ['guard_error', 'already_published', 'publish_unconfirmed'];
 export function PostPanel({ postId }: { postId: string }) {
   const post = usePost(postId);
   if (post.isPending) return <Loader />;
-  if (post.isError) return <Alert color="red">{errorText(post.error)}</Alert>;
+  if (post.isError) return <Failure error={post.error} />;
   return <Panel key={post.data.updated_at} post={post.data} />;
 }
 
@@ -238,7 +240,7 @@ function Panel({ post }: { post: DistributionPostDetail }) {
           ))}
         </Stack>
       ) : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
       <TextInput
         label="Title"
@@ -283,7 +285,9 @@ function Panel({ post }: { post: DistributionPostDetail }) {
         </Group>
       ) : null}
 
-      <Title order={5}>Brand guard</Title>
+      <Term term="Brand guard">
+        <Title order={5}>Brand guard</Title>
+      </Term>
       <Stack gap={4} aria-label="Brand guard">
         {post.guard.map((finding, i) => (
           <Group key={i} gap="xs" wrap="nowrap" align="flex-start">
@@ -330,14 +334,12 @@ function Panel({ post }: { post: DistributionPostDetail }) {
           </Button>
         ) : null}
         {['draft', 'rejected'].includes(post.status) ? (
-          <Button
-            variant="subtle"
-            color="red"
-            loading={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
-            Delete
-          </Button>
+          <ConfirmButton
+            label="Delete"
+            question="Delete this post? Its text goes with it."
+            busy={remove.isPending}
+            onConfirm={() => remove.mutate()}
+          />
         ) : null}
       </Group>
       {post.status === 'draft' && post.channel_cadence ? (
@@ -437,7 +439,7 @@ function Panel({ post }: { post: DistributionPostDetail }) {
               onChange={(e) => setForce(e.currentTarget.checked)}
             />
           ) : null}
-          {publish.error ? <Alert color="red">{errorText(publish.error)}</Alert> : null}
+          {publish.error ? <Failure error={publish.error} /> : null}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirming(false)}>
               Cancel

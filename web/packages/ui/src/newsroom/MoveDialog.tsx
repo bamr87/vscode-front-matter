@@ -5,24 +5,15 @@
 // second click that says so: publication cannot be taken back from readers,
 // feeds and newsletters. The platform decides; a refusal is shown here, and
 // nothing moves until it agrees.
-import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  Select,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { Story, StoryStatus } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
 import { fromLocalInput, toLocalInput } from '../FieldsPanel';
+import { Failure } from '../help/help';
 import { moveLabel, needOf, useMove, type MoveBody } from './shared';
 
 const PROMPT = {
@@ -120,7 +111,7 @@ function MoveForm({
           onChange={(e) => setValue(e.currentTarget.value)}
         />
       )}
-      {move.error ? <Alert color="red">{errorText(move.error)}</Alert> : null}
+      {move.error ? <Failure error={move.error} /> : null}
       <Group justify="flex-end">
         <Button variant="default" onClick={onDone}>
           Cancel

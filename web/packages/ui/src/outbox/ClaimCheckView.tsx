@@ -20,8 +20,9 @@ import type { ClaimCheckDetail } from '@zer0/api';
 import { useState } from 'react';
 
 import { newKey, once, oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { parseJson, POLL_MS, RunStatusBadge, shown, useCan, WAITING, when, YesNo } from './shared';
 
 export function ClaimCheckView({ checkId }: { checkId: string }) {
@@ -42,7 +43,7 @@ export function ClaimCheckView({ checkId }: { checkId: string }) {
         : false,
   });
   if (check.isPending) return <Loader aria-label="Loading the check" />;
-  if (check.isError) return <Alert color="red">{errorText(check.error)}</Alert>;
+  if (check.isError) return <Failure error={check.error} />;
   const c = check.data;
   const verdicts = c.report?.claims ?? [];
   const resolution = new Map((c.resolutions ?? []).map((r) => [r.claim_id, r]));
@@ -214,7 +215,7 @@ function Resolve({ check }: { check: ClaimCheckDetail }) {
         />
       ))}
       {check.resolution_error ? <Alert color="red">{check.resolution_error}</Alert> : null}
-      {resolve.isError ? <Alert color="red">{errorText(resolve.error)}</Alert> : null}
+      {resolve.isError ? <Failure error={resolve.error} /> : null}
       {busy ? <Text c="dimmed">Resolving…</Text> : null}
       <Group>
         <Button

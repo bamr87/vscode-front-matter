@@ -29,9 +29,10 @@ import { useUncontrolled } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ResolvedVoice } from '@zer0/api';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
 import { useChannels } from '../distribution/shared';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { banTotals, LayerCard, plural, ReaderMap } from './Layers';
 import { TestText } from './TestText';
@@ -96,7 +97,7 @@ export function Voice({
         />
       </SimpleGrid>
       {resolved.isPending ? <Loader aria-label="Loading the voice" /> : null}
-      {resolved.isError ? <Alert color="red">{errorText(resolved.error)}</Alert> : null}
+      {resolved.isError ? <Failure error={resolved.error} /> : null}
       {resolved.data ? <Overview voice={resolved.data} refreshing={resolved.isFetching} /> : null}
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, lg: 8 }}>

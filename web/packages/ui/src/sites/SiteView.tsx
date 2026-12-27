@@ -35,8 +35,9 @@ import type { SiteDetail, SiteSettings } from '@zer0/api';
 import { useState } from 'react';
 
 import { fieldError, newKey, once, oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Explain, Failure } from '../help/help';
 import { JobLog, JobStatus } from './JobLog';
 import { DoctorBadges, rendersWith, when } from './SitesWorkspace';
 import { Voice, type VoiceScope } from '../voice';
@@ -46,17 +47,17 @@ const ACTIONS: { kind: Kind; label: string; help: string }[] = [
   {
     kind: 'sync',
     label: 'Sync',
-    help: 'Read the files into the platform; a file changed by hand updates its page.',
+    help: 'Reads the site’s files into the studio. A page whose file was changed by hand is updated, and goes live here at once unless the file is a draft.',
   },
   {
     kind: 'export',
     label: 'Write back',
-    help: 'Write the pages into the files; a file changed by hand since is never overwritten.',
+    help: 'Writes the live pages into the site’s files. A file changed by hand since the last sync is never overwritten.',
   },
   {
     kind: 'doctor',
     label: 'Run the doctor',
-    help: 'Check the site against the platform’s contract.',
+    help: 'Checks the site’s files for mistakes. It changes nothing.',
   },
 ];
 
@@ -72,7 +73,7 @@ export function SiteView({ siteId }: { siteId: number }) {
   const [voiceScope, setVoiceScope] = useState<VoiceScope>({ page: null, channel: null });
 
   if (site.isPending) return <Loader />;
-  if (site.isError) return <Alert color="red">{errorText(site.error)}</Alert>;
+  if (site.isError) return <Failure error={site.error} />;
   const s = site.data;
   return (
     <Stack>
@@ -144,24 +145,25 @@ function Actions({ site, onStarted }: { site: SiteDetail; onStarted: (id: string
     <Stack gap="xs">
       <Group>
         {ACTIONS.map((action) => (
-          <Button
-            key={action.kind}
-            variant={action.kind === 'sync' ? 'filled' : 'light'}
-            title={action.help}
-            loading={start.isPending && start.variables.kind === action.kind}
-            disabled={start.isPending}
-            onClick={oneClick(() => start.mutate({ kind: action.kind, key: newKey() }))}
-          >
-            {action.label}
-          </Button>
+          <Explain key={action.kind} what={action.help}>
+            <Button
+              variant={action.kind === 'sync' ? 'filled' : 'light'}
+              loading={start.isPending && start.variables.kind === action.kind}
+              disabled={start.isPending}
+              onClick={oneClick(() => start.mutate({ kind: action.kind, key: newKey() }))}
+            >
+              {action.label}
+            </Button>
+          </Explain>
         ))}
         <Switch
           label="Write back drafts too"
+          description="Also writes unpublished edits. On a page that is already live, they become public the next time the site is built."
           checked={drafts}
           onChange={(e) => setDrafts(e.currentTarget.checked)}
         />
       </Group>
-      {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+      {start.isError ? <Failure error={start.error} /> : null}
     </Stack>
   );
 }
@@ -304,7 +306,7 @@ function RegistryForm({ site }: { site: SiteDetail }) {
             onChange={(e) => set({ deploy_target: e.currentTarget.value })}
           />
         </Group>
-        {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+        {save.isError ? <Failure error={save.error} /> : null}
         {editable ? (
           <Group>
             <Button loading={save.isPending} onClick={oneClick(() => save.mutate())}>
@@ -328,7 +330,7 @@ function SettingsForm({ siteId, editable }: { siteId: number; editable: boolean 
       call(api.GET('/api/v2/sites/{id}/settings/', { params: { path: { id: siteId } } })),
   });
   if (settings.isPending) return <Loader />;
-  if (settings.isError) return <Alert color="red">{errorText(settings.error)}</Alert>;
+  if (settings.isError) return <Failure error={settings.error} />;
   return <SettingsFields siteId={siteId} initial={settings.data} editable={editable} />;
 }
 
@@ -410,6 +412,7 @@ function SettingsFields({
             {text('search_console_property', 'Search Console property')}
             <NumberInput
               label="Monthly AI budget (USD)"
+              description="Recorded only: it does not limit spending. The limit is each provider’s, under AI, Providers."
               disabled={!editable}
               min={0}
               decimalScale={2}
@@ -480,7 +483,7 @@ function SettingsFields({
           </Stack>
         </Card>
       </SimpleGrid>
-      {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+      {save.isError ? <Failure error={save.error} /> : null}
       {editable ? (
         <Group>
           <Button loading={save.isPending} onClick={oneClick(() => save.mutate())}>
@@ -592,7 +595,7 @@ function Findings({ siteId }: { siteId: number }) {
         />
       </Group>
       {findings.isPending ? <Loader /> : null}
-      {findings.isError ? <Alert color="red">{errorText(findings.error)}</Alert> : null}
+      {findings.isError ? <Failure error={findings.error} /> : null}
       {findings.data?.length === 0 ? (
         <Text c="dimmed">Nothing found — or the doctor has not run yet.</Text>
       ) : null}

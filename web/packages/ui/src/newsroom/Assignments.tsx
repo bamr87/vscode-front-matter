@@ -3,7 +3,7 @@
 import { Alert, Anchor, Badge, Loader, SegmentedControl, Stack, Table, Text } from '@mantine/core';
 import { useState } from 'react';
 
-import { errorText } from '../call';
+import { Failure } from '../help/help';
 import { IN_PROGRESS, shownOf, statusOf, useStories, when, type StoriesQuery } from './shared';
 
 export function Assignments({
@@ -39,7 +39,7 @@ export function Assignments({
       {stories.isPending ? (
         <Loader />
       ) : stories.isError ? (
-        <Alert color="red">{errorText(stories.error)}</Alert>
+        <Failure error={stories.error} />
       ) : rows.length === 0 ? (
         <Text c="dimmed">Nothing in the making here.</Text>
       ) : (

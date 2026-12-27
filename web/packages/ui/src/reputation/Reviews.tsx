@@ -3,7 +3,6 @@
 // sentiment and its "needs a person" flag — with the reply waiting for each.
 // Opening one asks the host to go to it, so a review's panel has an address.
 import {
-  Alert,
   Anchor,
   Badge,
   Checkbox,
@@ -17,8 +16,9 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   day,
   replyStatus,
@@ -97,7 +97,7 @@ export function Reviews({ siteId }: { siteId?: number }) {
         />
       </Group>
       {reviews.isPending ? <Loader /> : null}
-      {reviews.isError ? <Alert color="red">{errorText(reviews.error)}</Alert> : null}
+      {reviews.isError ? <Failure error={reviews.error} /> : null}
       {reviews.isSuccess && reviews.data.results.length === 0 ? (
         <Text c="dimmed">
           No reviews here. Connect a profile under Profiles and sync it — reviews arrive with every

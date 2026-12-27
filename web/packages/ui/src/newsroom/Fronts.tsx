@@ -5,7 +5,6 @@
 // from the site's published stories, newest first, searched as one types.
 import {
   ActionIcon,
-  Alert,
   Button,
   Card,
   Group,
@@ -21,8 +20,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Front, FrontSlot } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { useDesks, usePublishedPicker } from './shared';
 
 export const slugify = (text: string) =>
@@ -65,7 +65,7 @@ function SiteFronts({ siteId, deskId }: { siteId: number; deskId?: string }) {
     },
   });
   if (fronts.isPending) return <Loader />;
-  if (fronts.isError) return <Alert color="red">{errorText(fronts.error)}</Alert>;
+  if (fronts.isError) return <Failure error={fronts.error} />;
   const all = fronts.data.results;
   const front = all.find((f) => f.id === chosen) ?? all[0];
   return (
@@ -93,7 +93,7 @@ function SiteFronts({ siteId, deskId }: { siteId: number; deskId?: string }) {
           Add the front
         </Button>
       </Group>
-      {create.error ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+      {create.error ? <Failure error={create.error} /> : null}
       {front ? (
         <FrontEditor key={`${front.id}:${front.updated_at}`} front={front} siteId={siteId} />
       ) : (
@@ -216,16 +216,16 @@ function FrontEditor({ front, siteId }: { front: Front; siteId: number }) {
             Save the front
           </Button>
         </Group>
-        {save.error ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+        {save.error ? <Failure error={save.error} /> : null}
       </Stack>
       <Stack>
-        <Title order={4}>As readers see it</Title>
+        <Title order={4}>What this front holds now</Title>
         {shown.isPending ? (
           <Loader size="sm" />
         ) : shown.isError ? (
-          <Alert color="red">{errorText(shown.error)}</Alert>
+          <Failure error={shown.error} />
         ) : (
-          <List type="ordered" aria-label="The front as readers see it">
+          <List type="ordered" aria-label="What this front holds now">
             {shown.data.map((slot) => (
               <List.Item key={slot.position}>
                 {slot.story ? slot.story.headline : <Text c="dimmed">nothing to show yet</Text>}

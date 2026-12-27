@@ -8,7 +8,6 @@
 // and its input starts empty every time. Home shows the default provider's
 // status (ProviderStatus).
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -32,6 +31,7 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   fieldError,
   isRecord,
@@ -150,7 +150,7 @@ export function ProviderList() {
   });
 
   if (providers.isPending) return <Loader aria-label="Loading providers" />;
-  if (providers.isError) return <Alert color="red">{errorText(providers.error)}</Alert>;
+  if (providers.isError) return <Failure error={providers.error} />;
   const failure = check.error ?? makeDefault.error;
   return (
     <Stack>
@@ -159,7 +159,7 @@ export function ProviderList() {
           ? 'Configure a provider, test it, sync its models and choose the default. A credential is stored encrypted and never shown again.'
           : 'The model providers the platform can use. People who configure providers change them.'}
       </Text>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       <Table aria-label="Providers">
         <Table.Thead>
           <Table.Tr>
@@ -387,7 +387,7 @@ function ProviderForm({
         </Group>
         <TextInput
           label="Monthly budget (USD)"
-          description="New runs are refused once it is spent this month; empty for none."
+          description="New assistant, pipeline and conversation runs are refused once it is spent this month; empty for none. Built-in agents have their own limit per job."
           inputMode="decimal"
           value={form.monthly_budget_usd}
           onChange={(e) => set('monthly_budget_usd', e.currentTarget.value)}
@@ -403,7 +403,7 @@ function ProviderForm({
           validationError="This is not valid JSON"
           error={fieldError(error, 'extra')}
         />
-        {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+        {error ? <Failure error={error} /> : null}
         <Group justify="end">
           <Button type="submit" loading={save.isPending}>
             Save

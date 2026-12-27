@@ -28,8 +28,9 @@ import type { AieoAudit, AieoAuditKind } from '@zer0/api';
 import { useState } from 'react';
 
 import { MarkdownView, newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { ScoreCard } from './ScoreCard';
 import { gradeColor, readLinkMap, readPages, readScore } from './score';
@@ -163,7 +164,7 @@ export function Audits({ siteId }: { siteId?: number }) {
               Audit
             </Button>
           </Group>
-          {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+          {start.isError ? <Failure error={start.error} /> : null}
           {runId ? (
             <RunProgress
               key={runId}
@@ -192,7 +193,7 @@ export function AuditView({ id }: { id: string }) {
     refetchInterval: (query) =>
       query.state.data && ['pending', 'running'].includes(query.state.data.status) ? 2000 : false,
   });
-  if (audit.isError) return <Alert color="red">{errorText(audit.error)}</Alert>;
+  if (audit.isError) return <Failure error={audit.error} />;
   const row = audit.data;
   if (!row) return null;
   return (
@@ -308,7 +309,7 @@ function ReportButton({ id }: { id: string }) {
         title={report.data?.filename ?? 'Report'}
         size="xl"
       >
-        {report.isError ? <Alert color="red">{errorText(report.error)}</Alert> : null}
+        {report.isError ? <Failure error={report.error} /> : null}
         {report.data ? (
           <Stack>
             <CopyButton value={report.data.markdown}>
@@ -337,7 +338,7 @@ function History({ siteId, onOpen }: { siteId?: number; onOpen: (id: string) => 
   return (
     <Stack gap="xs">
       <Title order={4}>History</Title>
-      {audits.isError ? <Alert color="red">{errorText(audits.error)}</Alert> : null}
+      {audits.isError ? <Failure error={audits.error} /> : null}
       {rows.length === 0 && audits.isSuccess ? <Text c="dimmed">No audits yet.</Text> : null}
       {rows.length ? (
         <Table aria-label="Audit history" highlightOnHover>

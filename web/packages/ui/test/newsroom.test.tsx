@@ -19,7 +19,7 @@ import { Calendar, monthGrid } from '../src/newsroom/Calendar';
 import { Fronts } from '../src/newsroom/Fronts';
 import { Newsletters } from '../src/newsroom/Newsletters';
 import { PitchForm } from '../src/newsroom/PitchForm';
-import { fakePlatform, renderUi, Reply } from '../../../test/harness';
+import { fakePlatform, nth, renderUi, Reply } from '../../../test/harness';
 
 const STORIES = '/api/v2/newsroom/stories/';
 
@@ -458,7 +458,7 @@ describe('fronts and newsletters', () => {
     });
     renderUi(<Fronts siteId={1} />, { api: platform.api });
     expect(
-      await within(await screen.findByLabelText('The front as readers see it')).findByText(
+      await within(await screen.findByLabelText('What this front holds now')).findByText(
         'Bridge closes'
       )
     ).toBeInTheDocument();
@@ -551,6 +551,12 @@ describe('fronts and newsletters', () => {
     );
     expect(await screen.findByText(/1\. Bridge closes/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Send to 2 confirmed subscribers' }));
+    // Real people get it: the first click asks, and only the second sends.
+    expect(await screen.findByText(/It cannot be taken back/)).toBeInTheDocument();
+    expect(platform.calls.some((c) => c.path === '/api/v2/newsroom/issues/i1/send/')).toBe(false);
+    await userEvent.click(
+      nth(screen.getAllByRole('button', { name: 'Send to 2 confirmed subscribers' }), 1)
+    );
     await waitFor(() =>
       expect(platform.calls.some((c) => c.path === '/api/v2/newsroom/issues/i1/send/')).toBe(true)
     );
@@ -605,6 +611,9 @@ describe('a send that stopped', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Monday' }));
     await userEvent.click(
       await screen.findByRole('button', { name: 'Resume sending, if it has stopped' })
+    );
+    await userEvent.click(
+      nth(await screen.findAllByRole('button', { name: 'Resume sending, if it has stopped' }), 1)
     );
     expect(await screen.findByText('this issue is being sent')).toBeInTheDocument();
   });

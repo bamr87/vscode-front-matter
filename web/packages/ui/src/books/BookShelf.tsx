@@ -24,8 +24,9 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import type { BookSummary } from './types';
 
 export const BOOK_STATUS_COLOR: Record<string, string> = {
@@ -57,7 +58,7 @@ export function BookShelf() {
       {starting === 'template' ? <NewBook /> : null}
       {starting === 'premise' ? <PremiseToBook /> : null}
       {shelf.isPending ? <Loader /> : null}
-      {shelf.isError ? <Alert color="red">{errorText(shelf.error)}</Alert> : null}
+      {shelf.isError ? <Failure error={shelf.error} /> : null}
       {shelf.data && shelf.data.length === 0 ? <Text c="dimmed">No books yet.</Text> : null}
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         {(shelf.data ?? []).map((book) => (
@@ -136,7 +137,7 @@ function NewBook() {
           value={fields.genre}
           onChange={(e) => setFields({ ...fields, genre: e.currentTarget.value })}
         />
-        {create.isError ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+        {create.isError ? <Failure error={create.error} /> : null}
         <Group>
           <Button
             disabled={!fields.title.trim()}
@@ -220,7 +221,7 @@ export function PremiseToBook() {
             </Button>
           </Group>
         ) : null}
-        {outline.isError ? <Alert color="red">{errorText(outline.error)}</Alert> : null}
+        {outline.isError ? <Failure error={outline.error} /> : null}
         {brief.data?.status === 'generating' ? (
           <Group gap="xs">
             <Loader size="xs" />
@@ -266,7 +267,7 @@ export function PremiseToBook() {
                 ))}
               </Table.Tbody>
             </Table>
-            {create.isError ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+            {create.isError ? <Failure error={create.error} /> : null}
             <Group>
               <Button loading={create.isPending} onClick={() => create.mutate()}>
                 Create this book

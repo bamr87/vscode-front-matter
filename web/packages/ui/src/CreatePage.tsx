@@ -2,22 +2,13 @@
 // with a brief (topic, audience, notes), and optionally handed to the drafter
 // agent, whose first draft comes back as suggestions to review rather than
 // as an edit (the agent only proposes).
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Group,
-  Loader,
-  Select,
-  Stack,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { Button, Checkbox, Group, Loader, Select, Stack, Textarea, TextInput } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from './call';
+import { call } from './call';
 import { useApi, useGo, type Destination } from './context';
+import { Failure } from './help/help';
 
 export function CreatePage({ siteId }: { siteId?: number }) {
   const api = useApi();
@@ -62,7 +53,7 @@ export function CreatePage({ siteId }: { siteId?: number }) {
   });
 
   if (parents.isPending) return <Loader />;
-  if (parents.isError) return <Alert color="red">{errorText(parents.error)}</Alert>;
+  if (parents.isError) return <Failure error={parents.error} />;
 
   return (
     <Stack maw={640}>
@@ -123,7 +114,7 @@ export function CreatePage({ siteId }: { siteId?: number }) {
           />
         </>
       ) : null}
-      {create.isError ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+      {create.isError ? <Failure error={create.error} /> : null}
       <Group>
         <Button
           disabled={!title.trim() || !chosenType || !parentId}

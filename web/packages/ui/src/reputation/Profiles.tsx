@@ -31,6 +31,7 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { EDITABLE, editStatus, useProfile, useProfiles, when } from './shared';
 
 function stateOf(p: ReputationProfile): { label: string; color: string } {
@@ -54,7 +55,7 @@ export function Profiles({ siteId }: { siteId?: number }) {
         <Button onClick={() => setAdding(true)}>Set up a profile</Button>
       </Group>
       {profiles.isPending ? <Loader /> : null}
-      {profiles.isError ? <Alert color="red">{errorText(profiles.error)}</Alert> : null}
+      {profiles.isError ? <Failure error={profiles.error} /> : null}
       {profiles.isSuccess && profiles.data.results.length === 0 ? (
         <Text c="dimmed">
           No profile yet. Set one up for a site, then connect it with the Google account that
@@ -134,7 +135,7 @@ function NewProfile({ onDone }: { onDone: (id: string) => void }) {
   });
   return (
     <Stack>
-      {create.error ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+      {create.error ? <Failure error={create.error} /> : null}
       <Select
         label="Site"
         data={(sites.data ?? []).map((s) => ({ value: String(s.id), label: s.name || s.hostname }))}
@@ -167,7 +168,7 @@ export function ProfilePanel({
 }) {
   const profile = useProfile(profileId);
   if (profile.isPending) return <Loader />;
-  if (profile.isError) return <Alert color="red">{errorText(profile.error)}</Alert>;
+  if (profile.isError) return <Failure error={profile.error} />;
   return <Profile key={profile.data.updated_at} profile={profile.data} returned={connecting} />;
 }
 
@@ -245,7 +246,7 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
           {profile.last_error}
         </Alert>
       ) : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
       <Title order={5}>Connection</Title>
       <Group>
@@ -283,7 +284,9 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
         />
       ) : null}
 
-      <Title order={5}>Replies</Title>
+      <Term term="Armed">
+        <Title order={5}>Replies</Title>
+      </Term>
       <Switch
         label="Auto draft — the reputation agent reads each new review and drafts a reply (never posts one)"
         checked={profile.auto_draft}
@@ -463,7 +466,7 @@ function Edits({ profile }: { profile: ReputationProfile }) {
   return (
     <Stack gap="xs">
       <Title order={5}>Edit the profile</Title>
-      {propose.error ? <Alert color="red">{errorText(propose.error)}</Alert> : null}
+      {propose.error ? <Failure error={propose.error} /> : null}
       {EDITABLE.map((f) => (
         <TextInput
           key={f.name}

@@ -5,7 +5,6 @@
 // and shared with a site's editors or everyone — beside the list of boards.
 // Every change goes through /api/v2/ideas/.
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -24,8 +23,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Idea, IdeaStatus } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { ListForm, WHO, type ListValues } from '../Sharing';
 import { Brainstorm } from './Brainstorm';
 import { CaptureIdea } from './CaptureIdea';
@@ -196,12 +196,10 @@ export function IdeasWorkspace({ siteId }: { siteId?: number }) {
             )}
           </Card>
         ) : null}
-        {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+        {failure ? <Failure error={failure} /> : null}
         {view === 'clusters' ? <Clusters board={board} onOpen={setOpen} /> : null}
         {view === 'board' && ideas.isPending ? <Loader /> : null}
-        {view === 'board' && ideas.isError ? (
-          <Alert color="red">{errorText(ideas.error)}</Alert>
-        ) : null}
+        {view === 'board' && ideas.isError ? <Failure error={ideas.error} /> : null}
         {view === 'board' && ideas.data ? (
           <SimpleGrid cols={{ base: 1, md: 2, lg: 4 }}>
             {COLUMNS.map((column) => {

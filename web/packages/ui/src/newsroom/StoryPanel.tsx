@@ -31,10 +31,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components, StoryDetail, StoryStatus } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
 import { fromLocalInput, toLocalInput } from '../FieldsPanel';
 import { Distribute } from '../distribution/Compose';
+import { Failure } from '../help/help';
 import { RunStatus, shortId } from '../RunTimeline';
 import { MoveDialog } from './MoveDialog';
 import {
@@ -107,7 +108,7 @@ export function StoryPanel({ storyId, notice }: { storyId: string; notice?: stri
       query.state.data?.ai_runs.some((r) => !FINAL.includes(r.run.status)) ? 1500 : false,
   });
   if (story.isPending) return <Loader />;
-  if (story.isError) return <Alert color="red">{errorText(story.error)}</Alert>;
+  if (story.isError) return <Failure error={story.error} />;
   return (
     <Stack>
       {notice ? <Alert color="yellow">{notice}</Alert> : null}
@@ -187,7 +188,7 @@ function Panel({ story }: { story: StoryDetail }) {
         </Text>
       </Group>
       <Title order={3}>{story.headline}</Title>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
       <Group gap="xs" aria-label="Moves">
         {story.moves
@@ -230,6 +231,8 @@ function Panel({ story }: { story: StoryDetail }) {
         />
         <Select
           label="Reporter"
+          description={desks ?? 'Saved as soon as you choose.'}
+          disabled={!story.is_editor}
           searchable
           data={(people.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
           value={story.assignee ? String(story.assignee.id) : null}
@@ -371,14 +374,21 @@ function Panel({ story }: { story: StoryDetail }) {
             </Group>
           ) : null}
           {r.kind === 'draft' && r.run.status === 'succeeded' && !story.page ? (
-            <Button
-              size="xs"
-              w="fit-content"
-              loading={applyDraft.isPending}
-              onClick={() => applyDraft.mutate()}
-            >
-              Make the AI's draft the story's page
-            </Button>
+            <Group gap="xs">
+              <Button
+                size="xs"
+                loading={applyDraft.isPending}
+                disabled={story.status !== 'assigned'}
+                onClick={() => applyDraft.mutate()}
+              >
+                Make the AI's draft the story's page
+              </Button>
+              {story.status !== 'assigned' ? (
+                <Text size="xs" c="dimmed">
+                  Assign the story first: the draft then becomes its page.
+                </Text>
+              ) : null}
+            </Group>
           ) : null}
           {r.kind === 'headlines' && r.run.status === 'succeeded' ? (
             <Button
@@ -516,9 +526,7 @@ function Corrections({ story }: { story: StoryDetail }) {
         value={note}
         onChange={(e) => setNote(e.currentTarget.value)}
       />
-      {(move.error ?? ask.error) ? (
-        <Alert color="red">{errorText(move.error ?? ask.error)}</Alert>
-      ) : null}
+      {(move.error ?? ask.error) ? <Failure error={move.error ?? ask.error} /> : null}
       <Button
         w="fit-content"
         disabled={!note.trim()}

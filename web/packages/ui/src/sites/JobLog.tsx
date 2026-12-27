@@ -22,8 +22,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { JobLine } from '@zer0/api';
 import { useEffect, useRef, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useStream } from '../context';
+import { Failure } from '../help/help';
 
 export const JOB_COLOR: Record<string, string> = {
   succeeded: 'teal',
@@ -113,7 +114,7 @@ export function JobLog({ jobId, title }: { jobId: string; title?: string }) {
   });
 
   if (job.isPending) return <Loader />;
-  if (job.isError) return <Alert color="red">{errorText(job.error)}</Alert>;
+  if (job.isError) return <Failure error={job.error} />;
   const j = job.data;
   return (
     <Stack gap="xs">
@@ -140,7 +141,7 @@ export function JobLog({ jobId, title }: { jobId: string; title?: string }) {
         {j.created_by ? `${j.created_by} · ` : ''}started {new Date(j.created_at).toLocaleString()}
         {j.finished_at ? ` · ended ${new Date(j.finished_at).toLocaleString()}` : ''}
       </Text>
-      {cancel.isError ? <Alert color="red">{errorText(cancel.error)}</Alert> : null}
+      {cancel.isError ? <Failure error={cancel.error} /> : null}
       {j.error ? <Alert color="red">{j.error}</Alert> : null}
       <ScrollArea.Autosize mah={360} type="auto">
         <Code block aria-label="Job log">
@@ -193,7 +194,7 @@ function Artifact({ jobId, name, size }: { jobId: string; name: string; size: nu
         </Text>
       </Group>
       {open && content.isPending ? <Loader size="xs" /> : null}
-      {open && content.isError ? <Alert color="red">{errorText(content.error)}</Alert> : null}
+      {open && content.isError ? <Failure error={content.error} /> : null}
       {open && content.data !== undefined ? (
         <ScrollArea.Autosize mah={240} type="auto">
           <Code block aria-label={name}>

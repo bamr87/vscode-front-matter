@@ -28,8 +28,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReputationReply, ReputationReview } from '@zer0/api';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { field, useRun } from '../research/runs';
 import {
   day,
@@ -63,7 +64,7 @@ interface Asked {
 export function ReviewPanel({ reviewId }: { reviewId: string }) {
   const review = useReview(reviewId);
   if (review.isPending) return <Loader />;
-  if (review.isError) return <Alert color="red">{errorText(review.error)}</Alert>;
+  if (review.isError) return <Failure error={review.error} />;
   // Keyed on the reply on Google, so a reply that lands (posted here or found by a sync) folds the compose form away.
   return <Review key={review.data.replied ?? 'unanswered'} review={review.data} />;
 }
@@ -148,7 +149,7 @@ function Review({ review }: { review: ReputationReview }) {
           {review.comment || '(a rating with no text)'}
         </Text>
       </Paper>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
       <Title order={5}>What it says</Title>
       {review.analysis ? (
@@ -368,7 +369,7 @@ function ReplyEditor({
         </Text>
       </Group>
       {reply.error ? <Alert color="red">{reply.error}</Alert> : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       <Textarea
         aria-label="The reply"
         description={`${bytes(text)} of ${REPLY_MAX_BYTES} bytes Google takes${changed && reply.status === 'approved' ? ' — saving sends it back to draft' : ''}`}
@@ -553,7 +554,7 @@ function replacedBy(version: ReputationReply['history'][number]): string {
 
 /** The agent's run, in words: working, failed with its reason, or done without changing anything and why. */
 function AgentStatus({ asked, run }: { asked: Asked; run: ReturnType<typeof useRun> }) {
-  if (run.isError) return <Alert color="red">{errorText(run.error)}</Alert>;
+  if (run.isError) return <Failure error={run.error} />;
   if (!run.data?.is_final) {
     return (
       <Group gap="xs">

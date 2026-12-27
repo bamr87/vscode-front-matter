@@ -4,7 +4,6 @@
 // reputation agent's readings, the sentiment and topics across them, and the
 // words customers use most. One profile's, or every profile's a person sees.
 import {
-  Alert,
   Badge,
   Group,
   Loader,
@@ -21,8 +20,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReputationInsights } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { SENTIMENTS, useProfiles } from './shared';
 
 const show = (value: number | null | undefined, suffix = '') =>
@@ -82,7 +82,7 @@ export function Insights({ siteId }: { siteId?: number }) {
         w={260}
       />
       {insights.isPending ? <Loader /> : null}
-      {insights.isError ? <Alert color="red">{errorText(insights.error)}</Alert> : null}
+      {insights.isError ? <Failure error={insights.error} /> : null}
       {insights.data ? <Figures data={insights.data} /> : null}
     </Stack>
   );

@@ -3,7 +3,6 @@
 // and what it costs. The catalog fills from a provider's "Sync models"
 // (Providers); an assistant picks its model from here.
 import {
-  Alert,
   Badge,
   Button,
   EmptyState,
@@ -20,8 +19,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { ModelEntry } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { ALL, isRecord, useProviders } from './shared';
 
 const price = (value: string | null) => (value === null ? '—' : `$${Number(value)}`);
@@ -89,7 +89,7 @@ export function ModelCatalog() {
         />
       </Group>
       {models.isPending ? <Loader aria-label="Loading models" /> : null}
-      {models.isError ? <Alert color="red">{errorText(models.error)}</Alert> : null}
+      {models.isError ? <Failure error={models.error} /> : null}
       {models.data && shown.length === 0 ? (
         <EmptyState
           title={models.data.results.length ? 'No model matches' : 'No models in the catalog yet'}

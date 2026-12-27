@@ -17,8 +17,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 
 export function AskPanel({ collection }: { collection: string | null }) {
   const api = useApi();
@@ -55,7 +56,7 @@ export function AskPanel({ collection }: { collection: string | null }) {
           Ask
         </Button>
       </Group>
-      {ask.isError ? <Alert color="red">{errorText(ask.error)}</Alert> : null}
+      {ask.isError ? <Failure error={ask.error} /> : null}
       {questions.isPending ? <Loader /> : null}
       {(questions.data?.results ?? []).map((question) => (
         <Card

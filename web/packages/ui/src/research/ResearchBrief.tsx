@@ -6,8 +6,9 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { field, useRun } from './runs';
 
 export function ResearchBrief({ collection }: { collection: string }) {
@@ -54,7 +55,7 @@ export function ResearchBrief({ collection }: { collection: string }) {
           Write a research brief
         </Button>
       </Group>
-      {write.isError ? <Alert color="red">{errorText(write.error)}</Alert> : null}
+      {write.isError ? <Failure error={write.error} /> : null}
       {run.data?.is_final && run.data.status !== 'succeeded' ? (
         <Alert color="red">{run.data.error || `The brief ${run.data.status}.`}</Alert>
       ) : null}

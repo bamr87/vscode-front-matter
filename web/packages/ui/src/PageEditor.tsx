@@ -53,6 +53,7 @@ import { call, errorText } from './call';
 import { useApi, useSetDirty } from './context';
 import { Distribute } from './distribution/Compose';
 import { FieldsPanel, fromLocalInput, type FieldValues } from './FieldsPanel';
+import { Explain, Failure, GuideLink, HelpTip } from './help/help';
 import { PageResearch } from './research/PageResearch';
 import { RevisionHistory } from './RevisionHistory';
 import { StatusBadge } from './StatusBadge';
@@ -141,7 +142,7 @@ export function PageEditor({ pageId, tab }: { pageId: number; tab?: 'suggestions
   });
 
   if (page.isPending) return <Loader />;
-  if (page.isError) return <Alert color="red">{errorText(page.error)}</Alert>;
+  if (page.isError) return <Failure error={page.error} />;
   return (
     <Draft
       page={page.data}
@@ -235,6 +236,7 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
           <Group gap="xs">
             <Title order={2}>{String(fields.title ?? page.title)}</Title>
             <StatusBadge status={page.status} />
+            <HelpTip term="Status" />
             {dirty ? (
               <Badge color="orange" variant="dot">
                 unsaved
@@ -247,35 +249,55 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
           </Text>
         </Stack>
         <Group gap="xs">
-          <Button
-            variant={askingAi ? 'filled' : 'light'}
-            aria-expanded={askingAi}
-            aria-controls="zer0-ai-panel"
-            onClick={() => setAskingAi((open) => !open)}
-          >
-            AI
-          </Button>
+          <Explain what="Ask an assistant to change this page. Its answer waits as suggestions: nothing changes until you accept it.">
+            <Button
+              variant={askingAi ? 'filled' : 'light'}
+              aria-expanded={askingAi}
+              aria-controls="zer0-ai-panel"
+              onClick={() => setAskingAi((open) => !open)}
+            >
+              AI
+            </Button>
+          </Explain>
           <Anchor href={page.preview_url} target="_blank" rel="noreferrer" size="sm">
             Preview
           </Anchor>
-          <Distribute pageId={page.id} siteId={page.site_id ?? undefined} disabled={!page.live} />
-          <Button
-            variant="default"
-            disabled={!dirty || !editable}
-            loading={busy}
-            onClick={() => run('save', changes, reviewed)}
+          <Explain
+            what={
+              page.live
+                ? 'Draft a post that shares this page. Someone approves it before it goes out.'
+                : 'Publish the page first: a post links to the live page.'
+            }
           >
-            Save draft
-          </Button>
+            <Distribute pageId={page.id} siteId={page.site_id ?? undefined} disabled={!page.live} />
+          </Explain>
+          <Explain
+            what={
+              dirty
+                ? 'Keeps your edits as a new draft. Readers see no change.'
+                : 'No unsaved edits.'
+            }
+          >
+            <Button
+              variant="default"
+              disabled={!dirty || !editable}
+              loading={busy}
+              onClick={() => run('save', changes, reviewed)}
+            >
+              Save draft
+            </Button>
+          </Explain>
           {can.publish ? (
             <>
-              <Button
-                disabled={!!page.lock}
-                loading={busy}
-                onClick={() => run('publish', changes, reviewed)}
-              >
-                Publish
-              </Button>
+              <Explain what="Saves your edits and puts the page live now.">
+                <Button
+                  disabled={!!page.lock}
+                  loading={busy}
+                  onClick={() => run('publish', changes, reviewed)}
+                >
+                  Publish
+                </Button>
+              </Explain>
               <Popover position="bottom-end" withArrow>
                 <Popover.Target>
                   <Button variant="light" disabled={busy || !!page.lock}>
@@ -314,7 +336,9 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
                 </Popover.Dropdown>
               </Popover>
             </>
-          ) : null}
+          ) : (
+            <GuideLink guide="permissions">Why can I not publish?</GuideLink>
+          )}
           {page.status === 'scheduled' && can.publish ? (
             <Button
               variant="subtle"
@@ -325,14 +349,16 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
             </Button>
           ) : null}
           {page.live && can.unpublish ? (
-            <Button
-              variant="subtle"
-              color="red"
-              disabled={busy}
-              onClick={() => run('unpublish', null, reviewed)}
-            >
-              Unpublish
-            </Button>
+            <Explain what="Takes the page down now. It stays here as a draft.">
+              <Button
+                variant="subtle"
+                color="red"
+                disabled={busy}
+                onClick={() => run('unpublish', null, reviewed)}
+              >
+                Unpublish
+              </Button>
+            </Explain>
           ) : null}
         </Group>
       </Group>
@@ -351,8 +377,8 @@ function Draft({ page, own, tab: firstTab, busy, failure, run }: DraftProps) {
         <Alert color="orange" title="This page changed while you were editing">
           <Stack gap="xs">
             <Text size="sm">
-              Someone saved a newer revision. Your edits are still here, but saving them over it
-              will be refused until you load the latest.
+              Someone saved a newer revision. Your edits are still here so you can copy them, but
+              they cannot be saved over it: load the latest, then add yours again.
             </Text>
             <Group gap="xs">
               <Button size="xs" variant="default" onClick={() => setKept(latest)}>

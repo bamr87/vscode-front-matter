@@ -5,14 +5,15 @@
 // brief, the idea or the story. A run that was limited or skipped says why.
 // Runs are their automation's owner's (and staff's): what it heard, it heard
 // with the owner's permissions, so someone it is shared with is told so.
-import { Accordion, Alert, Anchor, Badge, Button, Group, Loader, Stack, Text } from '@mantine/core';
+import { Accordion, Anchor, Badge, Button, Group, Loader, Stack, Text } from '@mantine/core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { AutomationRun, AutomationRunStatus } from '@zer0/api';
 import type { ReactNode } from 'react';
 
 import { JsonView } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { shortId } from '../RunTimeline';
 
 const COLOR: Record<AutomationRunStatus, string> = {
@@ -57,7 +58,7 @@ export function AutomationRuns({
 }) {
   const runs = useAutomationRuns(automation);
   if (runs.isPending) return <Loader aria-label="Loading the runs" />;
-  if (runs.isError) return <Alert color="red">{errorText(runs.error)}</Alert>;
+  if (runs.isError) return <Failure error={runs.error} />;
   const shown = runs.data.pages.flatMap((page) => page.results);
   if (shown.length === 0 && owner !== undefined) {
     return (

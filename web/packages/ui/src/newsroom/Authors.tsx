@@ -2,7 +2,6 @@
 // a desk's editor — and each author's page: their published stories, newest
 // first, the same list a site's author page shows.
 import {
-  Alert,
   Anchor,
   Button,
   Card,
@@ -18,8 +17,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { when } from './shared';
 
 export function Authors() {
@@ -48,7 +48,7 @@ export function Authors() {
         {authors.isPending ? (
           <Loader />
         ) : authors.isError ? (
-          <Alert color="red">{errorText(authors.error)}</Alert>
+          <Failure error={authors.error} />
         ) : authors.data.count === 0 ? (
           <Text c="dimmed">No authors yet.</Text>
         ) : (
@@ -71,7 +71,7 @@ export function Authors() {
             <TextInput label="Name" value={form.name} onChange={set('name')} />
             <Textarea label="Bio" autosize minRows={2} value={form.bio} onChange={set('bio')} />
             <TextInput label="Email" type="email" value={form.email} onChange={set('email')} />
-            {add.error ? <Alert color="red">{errorText(add.error)}</Alert> : null}
+            {add.error ? <Failure error={add.error} /> : null}
             <Button
               w="fit-content"
               disabled={!form.name.trim()}
@@ -102,7 +102,7 @@ function AuthorPage({ id }: { id: string }) {
       ),
   });
   if (author.isPending) return <Loader />;
-  if (author.isError) return <Alert color="red">{errorText(author.error)}</Alert>;
+  if (author.isError) return <Failure error={author.error} />;
   return (
     <Stack gap="xs" aria-label="Author page">
       <Title order={4}>{author.data.name}</Title>

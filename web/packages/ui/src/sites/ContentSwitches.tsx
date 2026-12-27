@@ -41,6 +41,7 @@ import { useState } from 'react';
 import { fieldError, newKey, once, oneClick, useMe } from '../ai/shared';
 import { ApiError, call, errorText } from '../call';
 import { useApi } from '../context';
+import { Failure, Term } from '../help/help';
 import { JobLog } from './JobLog';
 
 /** What a person asked to flip: one switch of an outlet, or every switch of it (`variable` null). */
@@ -86,15 +87,15 @@ export function ContentSwitches() {
       </Alert>
     );
   if (board.isPending) return <Loader aria-label="Reading the switches" />;
-  if (board.isError) return <Alert color="red">{errorText(board.error)}</Alert>;
+  if (board.isError) return <Failure error={board.error} />;
   const { hub, credential, outlets } = board.data;
   const canFlip = credential.set && !credential.error;
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        Each outlet’s content loops run on GitHub Actions, each gated by a repository variable. The
-        hub’s switch map is their record and the variables its projections: a flip here writes the
-        variable, and the hub’s console is where the map records it.
+        Each site’s scheduled robots run on GitHub, and each has a switch. Flipping one here changes
+        the real setting at once. The hub’s map is the list of what each switch should be: have the
+        change recorded there too, or it shows as drift.
       </Text>
       <Group gap="xs">
         <Text size="sm">
@@ -184,11 +185,17 @@ function OutletCard({
                   <Table.Th>Workflow</Table.Th>
                   <Table.Th>Variable</Table.Th>
                   <Table.Th>Switch</Table.Th>
-                  <Table.Th>Semantics</Table.Th>
+                  <Table.Th>
+                    <Term>Semantics</Term>
+                  </Table.Th>
                   <Table.Th>Live</Table.Th>
                   <Table.Th>Effective</Table.Th>
-                  <Table.Th>Map</Table.Th>
-                  <Table.Th>Drift</Table.Th>
+                  <Table.Th>
+                    <Term>Map</Term>
+                  </Table.Th>
+                  <Table.Th>
+                    <Term>Drift</Term>
+                  </Table.Th>
                   <Table.Th>Hold</Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -396,7 +403,7 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
       title={flip ? `Switch ${flip.target} ${scope}?` : ''}
     >
       {preview.isPending ? <Loader aria-label="Reading what the flip would write" /> : null}
-      {preview.isError ? <Alert color="red">{errorText(preview.error)}</Alert> : null}
+      {preview.isError ? <Failure error={preview.error} /> : null}
       {plan && !apply.data ? (
         <Stack>
           <Table.ScrollContainer minWidth={620}>
@@ -462,7 +469,7 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
             onChange={(event) => setReason(event.currentTarget.value)}
             error={fieldError(apply.error, 'reason')}
           />
-          {apply.error && !changed ? <Alert color="red">{errorText(apply.error)}</Alert> : null}
+          {apply.error && !changed ? <Failure error={apply.error} /> : null}
           {changed ? (
             <Alert color="orange" title="The switches changed since this preview">
               <Group justify="space-between">
@@ -542,7 +549,7 @@ function SwitchSettings() {
     },
   });
   if (config.isPending) return <Loader size="sm" />;
-  if (config.isError) return <Alert color="red">{errorText(config.error)}</Alert>;
+  if (config.isError) return <Failure error={config.error} />;
   return (
     <Card withBorder component="section" aria-label="Outlets and credential">
       <form
@@ -579,7 +586,7 @@ function SwitchSettings() {
               onChange={(event) => setForget(event.currentTarget.checked)}
             />
           ) : null}
-          {save.error ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+          {save.error ? <Failure error={save.error} /> : null}
           <Group justify="end">
             <Button
               type="submit"

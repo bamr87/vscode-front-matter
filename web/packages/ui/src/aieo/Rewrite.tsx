@@ -21,9 +21,10 @@ import type { AieoRewriteMode, Run } from '@zer0/api';
 import { useState } from 'react';
 
 import { MarkdownView, newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
 import { DiffView } from '../DiffView';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
 const MODES: { value: AieoRewriteMode; label: string }[] = [
@@ -139,7 +140,7 @@ export function Rewrite({ siteId, pattern, pageId: fixedPage, onReview }: Props)
           {pattern ? 'Apply the pattern' : 'Rewrite'}
         </Button>
       </Group>
-      {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+      {start.isError ? <Failure error={start.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={setDone} /> : null}
       {done ? (
         <Outcome

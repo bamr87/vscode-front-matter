@@ -4,7 +4,6 @@
 // maximum, criteria or whether it is scored — the scorer reads the change —
 // and anyone may apply a pattern to a page (suggestions) or a text (a draft).
 import {
-  Alert,
   Badge,
   Button,
   Group,
@@ -23,8 +22,9 @@ import type { AieoPattern } from '@zer0/api';
 import { useState } from 'react';
 
 import { MarkdownView, useMe } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { Rewrite } from './Rewrite';
 
 export function Patterns({ siteId }: { siteId?: number }) {
@@ -37,7 +37,7 @@ export function Patterns({ siteId }: { siteId?: number }) {
   const chosen = patterns.data?.find((p) => p.name === open);
   return (
     <Stack>
-      {patterns.isError ? <Alert color="red">{errorText(patterns.error)}</Alert> : null}
+      {patterns.isError ? <Failure error={patterns.error} /> : null}
       <Table aria-label="Pattern library" highlightOnHover>
         <Table.Thead>
           <Table.Tr>
@@ -154,7 +154,7 @@ function PatternView({ pattern, siteId }: { pattern: AieoPattern; siteId?: numbe
                 Save the pattern
               </Button>
             </Group>
-            {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+            {save.isError ? <Failure error={save.error} /> : null}
           </Stack>
         ) : (
           <MarkdownView markdown={pattern.body} label="The pattern's criteria" />

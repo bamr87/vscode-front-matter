@@ -20,7 +20,7 @@ export function SitePicker({
     <Select
       aria-label="Site"
       size="xs"
-      w={190}
+      w={{ base: 120, sm: 190 }}
       data={[
         { value: '', label: 'All sites' },
         ...(sites.data ?? []).map((s) => ({ value: String(s.id), label: s.name })),

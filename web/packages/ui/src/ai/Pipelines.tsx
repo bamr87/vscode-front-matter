@@ -23,7 +23,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   ActionIcon,
-  Alert,
   Badge,
   Button,
   Card,
@@ -41,8 +40,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Pipeline, StepSource, Visibility } from '@zer0/api';
 import { useRef, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   ConfirmButton,
   fieldError,
@@ -109,7 +109,7 @@ export function PipelineEditor({ id }: { id?: string }) {
       ),
   });
   if (id && existing.isPending) return <Loader aria-label="Loading the pipeline" />;
-  if (id && existing.isError) return <Alert color="red">{errorText(existing.error)}</Alert>;
+  if (id && existing.isError) return <Failure error={existing.error} />;
   return <PipelineForm key={existing.data?.updated_at ?? 'new'} pipeline={existing.data} />;
 }
 
@@ -219,7 +219,7 @@ function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
         ) : null}
       </Group>
       {pipeline ? <ReadOnlyNote owner={pipeline.owner} can={editable} /> : null}
-      {remove.isError ? <Alert color="red">{errorText(remove.error)}</Alert> : null}
+      {remove.isError ? <Failure error={remove.error} /> : null}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -277,7 +277,7 @@ function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
               {fieldError(error, 'steps')}
             </Text>
           ) : null}
-          {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+          {error ? <Failure error={error} /> : null}
           {editable ? (
             <Group>
               <Button variant="default" onClick={add}>

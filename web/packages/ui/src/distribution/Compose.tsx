@@ -21,8 +21,9 @@ import type { DistributionPostDetail } from '@zer0/api';
 import { useState } from 'react';
 
 import { oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { kindLabel, TEXT_UPDATES, useChannels } from './shared';
 
@@ -47,6 +48,8 @@ export function ComposeForm({
   const [commentary, setCommentary] = useState('');
   const all = channels.data?.results ?? [];
   const chosen = all.find((c) => c.id === channel);
+  // A newsletter sends a story, and this form offers pages: only a story's own Distribute can fill one.
+  const needsStory = chosen?.kind === 'email' && !storyId;
   const compose = useMutation({
     mutationFn: () =>
       call(
@@ -82,6 +85,12 @@ export function ComposeForm({
         value={channel}
         onChange={setChannel}
       />
+      {needsStory ? (
+        <Alert color="gray">
+          A newsletter sends a newsroom story. Open the story in Newsroom and choose Distribute
+          there.
+        </Alert>
+      ) : null}
       {chosen && TEXT_UPDATES.includes(chosen.kind) && !storyId && !pageId ? (
         <SegmentedControl
           value={kind}
@@ -107,11 +116,12 @@ export function ComposeForm({
         value={commentary}
         onChange={(e) => setCommentary(e.currentTarget.value)}
       />
-      {compose.error ? <Alert color="red">{errorText(compose.error)}</Alert> : null}
+      {compose.error ? <Failure error={compose.error} /> : null}
       <Group justify="flex-end">
         <Button
           disabled={
             !channel ||
+            needsStory ||
             (kind === 'article' && !page && !storyId) ||
             (kind === 'update' && !commentary.trim())
           }

@@ -26,8 +26,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Step } from '@zer0/api';
 import { useEffect, useRef, useState } from 'react';
 
-import { call, errorText } from './call';
+import { call } from './call';
 import { useApi, useGo, useStream } from './context';
+import { Failure, Term } from './help/help';
 
 const COLOR: Record<string, string> = {
   succeeded: 'teal',
@@ -115,7 +116,7 @@ export function RunTimeline({ runId }: { runId: string }) {
   const { run, steps, final } = useLiveRun(runId);
 
   if (run.isPending) return <Loader />;
-  if (run.isError) return <Alert color="red">{errorText(run.error)}</Alert>;
+  if (run.isError) return <Failure error={run.error} />;
 
   return (
     <Stack>
@@ -178,16 +179,20 @@ export function RunList() {
     queryFn: () => call(api.GET('/api/v2/agent-runs/')),
   });
   if (runs.isPending) return <Loader />;
-  if (runs.isError) return <Alert color="red">{errorText(runs.error)}</Alert>;
+  if (runs.isError) return <Failure error={runs.error} />;
   if (runs.data.results.length === 0) return <Text c="dimmed">No agent runs yet.</Text>;
   return (
     <Table highlightOnHover>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th>Run</Table.Th>
+          <Table.Th>
+            <Term>Run</Term>
+          </Table.Th>
           <Table.Th>Agent</Table.Th>
           <Table.Th>Status</Table.Th>
-          <Table.Th>Trigger</Table.Th>
+          <Table.Th>
+            <Term>Trigger</Term>
+          </Table.Th>
           <Table.Th>Started</Table.Th>
         </Table.Tr>
       </Table.Thead>

@@ -22,8 +22,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AieoBrandContext } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo, type Destination } from '../context';
+import { Failure } from '../help/help';
 
 const DOCUMENTS = [
   ['brand_voice', 'Brand voice'],
@@ -59,7 +60,7 @@ function Lifecycle({ siteId }: { siteId: number }) {
     queryFn: () =>
       call(api.GET('/api/v2/aieo/lifecycle/', { params: { query: { site: siteId } } })),
   });
-  if (stages.isError) return <Alert color="red">{errorText(stages.error)}</Alert>;
+  if (stages.isError) return <Failure error={stages.error} />;
   const s = stages.data;
   if (!s) return null;
   const doors: [string, number, Destination][] = [
@@ -103,7 +104,7 @@ function BrandContext({ siteId }: { siteId: number }) {
     queryFn: () =>
       call(api.GET('/api/v2/aieo/context/{site_id}/', { params: { path: { site_id: siteId } } })),
   });
-  if (context.isError) return <Alert color="red">{errorText(context.error)}</Alert>;
+  if (context.isError) return <Failure error={context.error} />;
   return context.data ? (
     <ContextForm key={context.data.updated_at} siteId={siteId} saved={context.data} />
   ) : null;
@@ -179,7 +180,7 @@ function ContextForm({ siteId, saved }: { siteId: number; saved: AieoBrandContex
             Save the context
           </Button>
         </Group>
-        {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+        {save.isError ? <Failure error={save.error} /> : null}
       </Stack>
     </Paper>
   );

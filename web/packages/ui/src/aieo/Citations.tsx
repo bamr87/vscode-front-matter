@@ -3,7 +3,6 @@
 // kept — with share of voice per engine and week by week. An engine is a
 // provider of the AI layer; each check is a run of the citation probe.
 import {
-  Alert,
   Badge,
   Button,
   Group,
@@ -25,6 +24,7 @@ import { useState } from 'react';
 import { newKey, once, oneClick, useProviders } from '../ai/shared';
 import { call, errorText } from '../call';
 import { useApi } from '../context';
+import { Failure, Term } from '../help/help';
 
 export function Citations({ siteId }: { siteId?: number }) {
   return (
@@ -114,7 +114,7 @@ function TrackQuestion({ siteId }: { siteId?: number }) {
             Track it
           </Button>
         </Group>
-        {track.isError ? <Alert color="red">{errorText(track.error)}</Alert> : null}
+        {track.isError ? <Failure error={track.error} /> : null}
       </Stack>
     </Paper>
   );
@@ -140,7 +140,7 @@ function Queries({ siteId }: { siteId?: number }) {
   return (
     <Stack gap="xs">
       <Title order={4}>Tracked questions</Title>
-      {queries.isError ? <Alert color="red">{errorText(queries.error)}</Alert> : null}
+      {queries.isError ? <Failure error={queries.error} /> : null}
       {queries.data?.results.length === 0 ? (
         <Text c="dimmed">No questions tracked yet.</Text>
       ) : null}
@@ -266,8 +266,10 @@ function ShareOfVoice({ siteId }: { siteId?: number }) {
     data?.weeks.find((w) => w.week === week && w.engine === engine);
   return (
     <Stack gap="xs">
-      <Title order={4}>Share of voice</Title>
-      {share.isError ? <Alert color="red">{errorText(share.error)}</Alert> : null}
+      <Term term="Share of voice">
+        <Title order={4}>Share of voice</Title>
+      </Term>
+      {share.isError ? <Failure error={share.error} /> : null}
       {data && !data.engines.length ? (
         <Text c="dimmed">No answers yet in the last {data.days} days.</Text>
       ) : null}

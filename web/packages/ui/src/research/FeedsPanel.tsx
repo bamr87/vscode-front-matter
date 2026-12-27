@@ -1,13 +1,14 @@
 // Feeds: subscribe to an RSS or Atom feed (the platform refreshes it on a
 // schedule and turns each new item into a source), see when each was last
 // read and what went wrong, pause one, or refresh it now (not while paused).
-import { Alert, Button, Group, Select, Stack, Switch, Table, Text, TextInput } from '@mantine/core';
+import { Button, Group, Select, Stack, Switch, Table, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 const EVERY = [
   { value: '60', label: 'Every hour' },
@@ -86,7 +87,7 @@ export function FeedsPanel({ collection }: { collection: string | null }) {
           Subscribe
         </Button>
       </Group>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       {feeds.data?.results.length === 0 ? <Text c="dimmed">No feeds yet.</Text> : null}
       {feeds.data?.results.length ? (
         <Table>

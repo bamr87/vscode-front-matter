@@ -8,8 +8,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { Rewrite } from './Rewrite';
 import { ScoreCard } from './ScoreCard';
 import { readScore } from './score';
@@ -69,7 +70,9 @@ export function PageScore({ pageId, dirty, held, onReview }: Props) {
   return (
     <Stack gap="sm" aria-label="Citability">
       <Group justify="space-between">
-        <Title order={4}>Citability</Title>
+        <Term term="Citability">
+          <Title order={4}>Citability</Title>
+        </Term>
         <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'aieo' })}>
           Open AIEO
         </Anchor>
@@ -77,7 +80,7 @@ export function PageScore({ pageId, dirty, held, onReview }: Props) {
       {dirty ? (
         <Alert color="yellow">Save first: the score and the rewrites read the saved draft.</Alert>
       ) : null}
-      {latest.isError ? <Alert color="red">{errorText(latest.error)}</Alert> : null}
+      {latest.isError ? <Failure error={latest.error} /> : null}
       {audit.data ? (
         <>
           <ScoreCard scored={readScore(audit.data.result, audit.data)} compact />
@@ -106,7 +109,7 @@ export function PageScore({ pageId, dirty, held, onReview }: Props) {
           Score this page
         </Button>
       </Group>
-      {score.isError ? <Alert color="red">{errorText(score.error)}</Alert> : null}
+      {score.isError ? <Failure error={score.error} /> : null}
       {runId ? (
         <RunProgress
           key={runId}

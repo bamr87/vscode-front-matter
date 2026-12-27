@@ -4,7 +4,6 @@
 // and tried on a prompt with the run followed live. An assistant only
 // proposes: what it answers is something a person reads, accepts or drops.
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -24,8 +23,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Assistant, components, Visibility } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   ALL,
   ConfirmButton,
@@ -111,7 +111,7 @@ export function AssistantEditor({ id }: { id?: string }) {
       ),
   });
   if (id && existing.isPending) return <Loader aria-label="Loading the assistant" />;
-  if (id && existing.isError) return <Alert color="red">{errorText(existing.error)}</Alert>;
+  if (id && existing.isError) return <Failure error={existing.error} />;
   return <AssistantForm key={existing.data?.updated_at ?? 'new'} assistant={existing.data} />;
 }
 
@@ -233,7 +233,7 @@ function AssistantForm({ assistant }: { assistant?: Assistant }) {
             {editable ? (
               <ConfirmButton
                 label="Delete"
-                question={`Delete ${assistant.name}? Pipelines that use it keep it from going.`}
+                question={`Delete ${assistant.name}? This cannot be undone. If a pipeline uses it, remove it from the pipeline first.`}
                 busy={remove.isPending}
                 onConfirm={() => remove.mutate()}
               />
@@ -242,7 +242,7 @@ function AssistantForm({ assistant }: { assistant?: Assistant }) {
         ) : null}
       </Group>
       {assistant ? <ReadOnlyNote owner={assistant.owner} can={editable} /> : null}
-      {remove.isError ? <Alert color="red">{errorText(remove.error)}</Alert> : null}
+      {remove.isError ? <Failure error={remove.error} /> : null}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -323,6 +323,7 @@ function AssistantForm({ assistant }: { assistant?: Assistant }) {
           <Group grow align="start">
             <NumberInput
               label="Temperature"
+              description="How varied the wording is: low is steady, high is more surprising."
               min={0}
               max={2}
               step={0.1}
@@ -343,6 +344,7 @@ function AssistantForm({ assistant }: { assistant?: Assistant }) {
             />
             <NumberInput
               label="Max tokens"
+              description="The longest answer allowed: 1,000 tokens is about 750 English words."
               min={1}
               max={128000}
               step={256}
@@ -368,7 +370,7 @@ function AssistantForm({ assistant }: { assistant?: Assistant }) {
           ) : null}
           <Select
             label="Output schema"
-            description="Optional. The answer must match it, and is rendered to Markdown through its template."
+            description="Optional. The parts an answer must have, such as headline, summary and body."
             data={[{ value: '', label: 'None: a plain answer' }, ...options(schemas.data?.results)]}
             value={draft.output_schema ?? ''}
             allowDeselect={false}
@@ -391,7 +393,7 @@ function AssistantForm({ assistant }: { assistant?: Assistant }) {
             error={error}
             onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
           />
-          {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+          {error ? <Failure error={error} /> : null}
           {editable ? (
             <Group>
               <Button

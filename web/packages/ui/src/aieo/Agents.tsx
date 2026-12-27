@@ -4,14 +4,15 @@
 // page, with the site's brand context. Each is a bundled assistant (AI →
 // Assistants) and only proposes: its structured answer is shown here, and in
 // the editor's AI panel an answer lands on the page as suggestions.
-import { Alert, Button, Group, Select, Stack, Text, Textarea } from '@mantine/core';
+import { Button, Group, Select, Stack, Text, Textarea } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Run } from '@zer0/api';
 import { useState } from 'react';
 
 import { Answer, newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
 export function Agents({ siteId }: { siteId?: number }) {
@@ -49,7 +50,7 @@ export function Agents({ siteId }: { siteId?: number }) {
   });
   return (
     <Stack gap="sm">
-      {agents.isError ? <Alert color="red">{errorText(agents.error)}</Alert> : null}
+      {agents.isError ? <Failure error={agents.error} /> : null}
       <Select
         label="Agent"
         placeholder="Choose an agent"
@@ -95,7 +96,7 @@ export function Agents({ siteId }: { siteId?: number }) {
           Run the agent
         </Button>
       </Group>
-      {run.isError ? <Alert color="red">{errorText(run.error)}</Alert> : null}
+      {run.isError ? <Failure error={run.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={setDone} /> : null}
       {done ? <Answer run={done} /> : null}
     </Stack>

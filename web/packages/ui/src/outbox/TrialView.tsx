@@ -6,8 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { ArenaRow } from '@zer0/api';
 
 import { JsonView } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { POLL_MS, RunStatusBadge, shown, WAITING, when, YesNo } from './shared';
 
 /** One ledger line as the harness's `watch` prints it. */
@@ -43,7 +44,7 @@ export function TrialView({ trialId }: { trialId: string }) {
     refetchInterval: (q) => (WAITING.has(q.state.data?.status ?? null) ? POLL_MS : false),
   });
   if (trial.isPending) return <Loader aria-label="Loading the trial" />;
-  if (trial.isError) return <Alert color="red">{errorText(trial.error)}</Alert>;
+  if (trial.isError) return <Failure error={trial.error} />;
   const t = trial.data;
   const r = t.result;
   return (

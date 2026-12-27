@@ -40,6 +40,7 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   ALL,
   fieldError,
@@ -202,7 +203,7 @@ export function BriefWorkspace({ id, siteId }: { id?: string; siteId?: number })
   });
   if (!id) return <BriefForm siteId={siteId} />;
   if (brief.isPending) return <Loader aria-label="Loading the brief" />;
-  if (brief.isError) return <Alert color="red">{errorText(brief.error)}</Alert>;
+  if (brief.isError) return <Failure error={brief.error} />;
   return <BriefView brief={brief.data} />;
 }
 
@@ -450,7 +451,7 @@ function BriefForm({
         </Group>
         <Select
           label="Output schema"
-          description="Optional: the shape of the result; else the assistant's own."
+          description="Optional: the parts the result must have. Leave it on the assistant's own if you are not sure."
           data={[{ value: '', label: "The assistant's own" }, ...options(schemas.data?.results)]}
           value={draft.output_schema ?? ''}
           allowDeselect={false}
@@ -475,7 +476,7 @@ function BriefForm({
           error={error}
           onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
         />
-        {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+        {error ? <Failure error={error} /> : null}
         {/* A brief's own view shows why generating it was refused; a new one shows it here until it opens. */}
         {brief ? null : <Refused error={generating.refused} />}
         <Group>
@@ -579,7 +580,7 @@ function BriefView({ brief }: { brief: Brief }) {
         </Group>
       </Group>
       <ReadOnlyNote owner={brief.owner} can={editable} />
-      {talk.isError ? <Alert color="red">{errorText(talk.error)}</Alert> : null}
+      {talk.isError ? <Failure error={talk.error} /> : null}
       {editing || (brief.status === 'draft' && editable) ? (
         <BriefForm brief={brief} onSaved={() => setEditing(false)} />
       ) : null}
@@ -708,7 +709,7 @@ function Apply({ brief }: { brief: Brief }) {
           error={apply.error}
           onChange={setPlace}
         />
-        {apply.isError ? <Alert color="red">{errorText(apply.error)}</Alert> : null}
+        {apply.isError ? <Failure error={apply.error} /> : null}
         <Group>
           <Button loading={apply.isPending} onClick={oneClick(() => apply.mutate())}>
             Apply as a draft

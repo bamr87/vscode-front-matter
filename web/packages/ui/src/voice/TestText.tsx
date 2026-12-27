@@ -4,14 +4,15 @@
 // scope they were found under — change the page or the channel and they go —
 // and arrive in a live region, so a screen reader announces the verdict.
 // Ctrl+Enter (⌘+Enter) tests, as it sends elsewhere in the studio.
-import { Alert, Button, Group, Paper, Stack, Text, Textarea, Title } from '@mantine/core';
+import { Button, Group, Paper, Stack, Text, Textarea, Title } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import type { VoiceFinding } from '@zer0/api';
 import { useState } from 'react';
 
 import { oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { LevelBadge } from '../LevelBadge';
 import { plural } from './Layers';
 
@@ -77,7 +78,7 @@ export function TestText({
           </Button>
         </Group>
         <div role="status">
-          {test.isError && current ? <Alert color="red">{errorText(test.error)}</Alert> : null}
+          {test.isError && current ? <Failure error={test.error} /> : null}
           {test.data && current ? <Findings findings={test.data.findings} /> : null}
         </div>
       </Stack>

@@ -6,8 +6,9 @@
 import { Alert, Anchor, Grid, Loader, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PageEditor } from '../PageEditor';
 import { BookAssist } from './BookAssist';
 import { Checks } from './BookView';
@@ -20,7 +21,7 @@ export function ChapterWriter({ bookId, chapterId }: { bookId: number; chapterId
     queryFn: () => call(api.GET('/api/v2/books/{id}/', { params: { path: { id: bookId } } })),
   });
   if (book.isPending) return <Loader />;
-  if (book.isError) return <Alert color="red">{errorText(book.error)}</Alert>;
+  if (book.isError) return <Failure error={book.error} />;
   const chapter = book.data.chapter_list.find((c) => c.id === chapterId);
   return (
     <Stack>

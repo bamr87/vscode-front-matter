@@ -20,8 +20,9 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 type Kind = 'angles' | 'headlines' | 'outlines';
 interface Proposed {
@@ -140,7 +141,7 @@ export function Brainstorm({ boardId }: { boardId?: string | null }) {
           </Button>
         ) : null}
       </Group>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       {thinking && !ask.isPending ? (
         <Group gap="xs">
           <Loader size="xs" />

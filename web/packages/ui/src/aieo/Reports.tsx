@@ -3,7 +3,6 @@
 // distribution, the pattern heatmap and the most common gaps — or one site's
 // own report from its audit (the Audit tab).
 import {
-  Alert,
   Badge,
   Button,
   CopyButton,
@@ -20,8 +19,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { MarkdownView, newKey, once, oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { gradeColor } from './score';
 
 export function Reports({ siteId }: { siteId?: number }) {
@@ -77,7 +77,7 @@ export function Reports({ siteId }: { siteId?: number }) {
               Audit them
             </Button>
           </Group>
-          {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+          {start.isError ? <Failure error={start.error} /> : null}
         </Stack>
       </Paper>
       {batch ? <Batch batch={batch} /> : null}
@@ -132,7 +132,7 @@ function Batch({ batch }: { batch: string }) {
           The summary report
         </Button>
       </Group>
-      {summary.isError ? <Alert color="red">{errorText(summary.error)}</Alert> : null}
+      {summary.isError ? <Failure error={summary.error} /> : null}
       {summary.data ? (
         <Paper withBorder p="md">
           <CopyButton value={summary.data.markdown}>

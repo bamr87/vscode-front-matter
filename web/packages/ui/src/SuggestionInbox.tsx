@@ -13,6 +13,7 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   Group,
   Loader,
   Paper,
@@ -25,9 +26,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Suggestion } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from './call';
+import { call } from './call';
 import { useApi, useGo } from './context';
 import { DiffView } from './DiffView';
+import { Explain, Failure, GuideLink, Term } from './help/help';
 import { shortId } from './RunTimeline';
 
 interface Filters {
@@ -85,8 +87,17 @@ export function SuggestionInbox({ siteId, pageId, runId, holdAccept }: Filters) 
   });
 
   if (inbox.isPending) return <Loader />;
-  if (inbox.isError) return <Alert color="red">{errorText(inbox.error)}</Alert>;
-  if (inbox.data.count === 0) return <Text c="dimmed">Nothing to review.</Text>;
+  if (inbox.isError) return <Failure error={inbox.error} />;
+  if (inbox.data.count === 0) {
+    return (
+      <EmptyState
+        title="Nothing to review."
+        description="When an assistant or an agent proposes a change, it waits here until a person accepts or rejects it."
+      >
+        <GuideLink guide="review" />
+      </EmptyState>
+    );
+  }
 
   const runs = new Map<string, Suggestion[]>();
   for (const s of inbox.data.results)
@@ -96,7 +107,7 @@ export function SuggestionInbox({ siteId, pageId, runId, holdAccept }: Filters) 
   return (
     <Stack>
       {holdAccept ? <Alert color="yellow">{holdAccept}</Alert> : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       {[...runs.entries()].map(([run, items]) => {
         const acceptable = items.filter((s) => !s.change.stale).map((s) => s.id);
         return (
@@ -167,9 +178,9 @@ function SuggestionCard({ suggestion: s, busy, held, onOpen, onAccept, onReject 
         </Anchor>
         <Badge variant="outline">{s.change.label}</Badge>
         {s.change.stale ? (
-          <Badge color="red" title="The block it changes is gone">
-            stale
-          </Badge>
+          <Term term="Stale">
+            <Badge color="red">stale</Badge>
+          </Term>
         ) : null}
       </Group>
       {s.rationale ? (
@@ -179,9 +190,17 @@ function SuggestionCard({ suggestion: s, busy, held, onOpen, onAccept, onReject 
       ) : null}
       <DiffView before={s.change.before} after={s.change.after} />
       <Group gap="xs" mt="sm">
-        <Button size="xs" disabled={s.change.stale || busy || held} onClick={onAccept}>
-          Accept
-        </Button>
+        <Explain
+          what={
+            s.change.stale
+              ? 'The block it changes is gone, so it can only be rejected.'
+              : 'Makes a new draft with this change. Nothing is published.'
+          }
+        >
+          <Button size="xs" disabled={s.change.stale || busy || held} onClick={onAccept}>
+            Accept
+          </Button>
+        </Explain>
         <Button
           size="xs"
           variant="default"

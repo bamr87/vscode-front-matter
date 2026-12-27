@@ -3,7 +3,6 @@
 // work's journey; the dead letters; and, for people who may, sending as the editor station and running the relay
 // now. The ledger is the record, read through the platform — nothing here keeps a copy.
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -24,8 +23,9 @@ import type { BeltSummary, Handoff, HandoffKind } from '@zer0/api';
 import { useState } from 'react';
 
 import { JsonView } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure, Term } from '../help/help';
 import { SendHandoff } from './SendHandoff';
 import { useCan, when } from './shared';
 
@@ -65,7 +65,7 @@ export function Belt() {
   });
 
   if (summary.isPending) return <Loader aria-label="Loading the belt" />;
-  if (summary.isError) return <Alert color="red">{errorText(summary.error)}</Alert>;
+  if (summary.isError) return <Failure error={summary.error} />;
   const belt = summary.data;
   return (
     <Stack>
@@ -84,7 +84,7 @@ export function Belt() {
           </Button>
         </Group>
       </Group>
-      {deliver.isError ? <Alert color="red">{errorText(deliver.error)}</Alert> : null}
+      {deliver.isError ? <Failure error={deliver.error} /> : null}
       {deliver.isSuccess && belt.pending > 0 ? (
         <Text size="sm" c="dimmed">
           The relay is on its way: {belt.pending} record{belt.pending === 1 ? '' : 's'} waiting.
@@ -208,7 +208,9 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
   const pages = Math.max(1, Math.ceil((messages.data?.count ?? 0) / PAGE));
   return (
     <Stack gap="xs">
-      <Title order={4}>Messages</Title>
+      <Term term="Handoff">
+        <Title order={4}>Messages</Title>
+      </Term>
       <Group align="flex-end">
         <Select
           label="Kind"
@@ -237,7 +239,7 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
         />
       </Group>
       {messages.isPending ? <Loader aria-label="Loading messages" /> : null}
-      {messages.isError ? <Alert color="red">{errorText(messages.error)}</Alert> : null}
+      {messages.isError ? <Failure error={messages.error} /> : null}
       {messages.data?.count === 0 ? (
         <Text c="dimmed">
           No message on the ledger{kind || station || trace ? ' matches' : ' yet'}.
@@ -326,7 +328,7 @@ function MessageView({ id, canSend, onTrace, onReply }: MessageViewProps) {
     enabled: Boolean(trace),
   });
   if (message.isPending) return <Loader aria-label="Loading the message" />;
-  if (message.isError) return <Alert color="red">{errorText(message.error)}</Alert>;
+  if (message.isError) return <Failure error={message.error} />;
   const m = message.data;
   return (
     <Stack>
@@ -343,7 +345,7 @@ function MessageView({ id, canSend, onTrace, onReply }: MessageViewProps) {
       <JsonView label="Payload" value={m.payload} />
       {m.ref ? <JsonView label="What it is about" value={m.ref} /> : null}
       <Title order={5}>Its piece of work</Title>
-      {journey.isError ? <Alert color="red">{errorText(journey.error)}</Alert> : null}
+      {journey.isError ? <Failure error={journey.error} /> : null}
       <Table aria-label="Journey">
         <Table.Tbody>
           {(journey.data?.messages ?? []).map((step) => (
@@ -375,8 +377,10 @@ function DeadLetters({ count }: { count: number }) {
   });
   return (
     <Stack gap="xs">
-      <Title order={4}>Dead letters</Title>
-      {dead.isError ? <Alert color="red">{errorText(dead.error)}</Alert> : null}
+      <Term term="Dead letters">
+        <Title order={4}>Dead letters</Title>
+      </Term>
+      {dead.isError ? <Failure error={dead.error} /> : null}
       {dead.data?.length === 0 ? <Text c="dimmed">The relay has refused nothing.</Text> : null}
       {dead.data?.length ? (
         <Table aria-label="Dead letters">

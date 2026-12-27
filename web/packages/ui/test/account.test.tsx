@@ -401,6 +401,9 @@ describe('the account menu', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByLabelText('New token')).toBeNull();
     await userEvent.click(within(table).getByRole('button', { name: 'Revoke VS Code' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke VS Code' })
+    );
     await waitFor(() => expect(platform.calls.some((c) => c.method === 'DELETE')).toBe(true));
   });
 

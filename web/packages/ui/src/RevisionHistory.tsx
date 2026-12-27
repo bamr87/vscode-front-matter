@@ -1,14 +1,15 @@
 // A page's revisions, newest first: compare any one with the latest (each
 // changed field and the body as Markdown, diffed) and revert to it — which
 // makes a new draft revision with its content and never publishes.
-import { Alert, Badge, Button, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
+import { Badge, Button, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from './call';
+import { call } from './call';
 import { useApi } from './context';
 import { DiffView } from './DiffView';
+import { Failure } from './help/help';
 
 const asText = (value: unknown) =>
   typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value);
@@ -54,11 +55,11 @@ export function RevisionHistory({ pageId, canEdit }: { pageId: number; canEdit: 
   });
 
   if (revisions.isPending) return <Loader />;
-  if (revisions.isError) return <Alert color="red">{errorText(revisions.error)}</Alert>;
+  if (revisions.isError) return <Failure error={revisions.error} />;
 
   return (
     <Stack>
-      {revert.isError ? <Alert color="red">{errorText(revert.error)}</Alert> : null}
+      {revert.isError ? <Failure error={revert.error} /> : null}
       <Table>
         <Table.Thead>
           <Table.Tr>

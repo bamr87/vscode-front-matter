@@ -35,9 +35,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DistributionChannel, DistributionKind } from '@zer0/api';
 import { useState } from 'react';
 
-import { oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { ConfirmButton, oneClick } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import {
   CONNECTS,
   KINDS,
@@ -67,7 +68,7 @@ export function Channels({ siteId }: { siteId?: number }) {
   const channels = useChannels(siteId);
   const [adding, setAdding] = useState(false);
   if (channels.isPending) return <Loader />;
-  if (channels.isError) return <Alert color="red">{errorText(channels.error)}</Alert>;
+  if (channels.isError) return <Failure error={channels.error} />;
   return (
     <Stack>
       <Group justify="flex-end">
@@ -242,7 +243,7 @@ function NewChannel({ siteId, onDone }: { siteId?: number; onDone: (id: string) 
       {kind === 'email' ? (
         <NewsletterPicker siteId={site ?? undefined} value={newsletter} onChange={setNewsletter} />
       ) : null}
-      {create.error ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+      {create.error ? <Failure error={create.error} /> : null}
       <Button
         w="fit-content"
         disabled={!site || !name.trim()}
@@ -264,7 +265,7 @@ export function ChannelPanel({
 }) {
   const channel = useChannel(channelId);
   if (channel.isPending) return <Loader />;
-  if (channel.isError) return <Alert color="red">{errorText(channel.error)}</Alert>;
+  if (channel.isError) return <Failure error={channel.error} />;
   return <Channel key={channel.data.updated_at} channel={channel.data} returned={connecting} />;
 }
 
@@ -385,9 +386,11 @@ function Channel({ channel, returned }: { channel: DistributionChannel; returned
           {channel.last_error}
         </Alert>
       ) : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
-      <Title order={5}>Publishing</Title>
+      <Term term="Armed">
+        <Title order={5}>Publishing</Title>
+      </Term>
       <Switch
         label="Armed — this channel may publish (a post still needs a person's approval)"
         checked={channel.armed ?? false}
@@ -408,7 +411,9 @@ function Channel({ channel, returned }: { channel: DistributionChannel; returned
         onChange={(e) => patch.mutate({ auto_draft: e.currentTarget.checked })}
       />
 
-      <Title order={5}>Cadence</Title>
+      <Term term="Cadence">
+        <Title order={5}>Cadence</Title>
+      </Term>
       <CadenceForm
         channel={channel}
         saving={patch.isPending}
@@ -500,15 +505,14 @@ function Channel({ channel, returned }: { channel: DistributionChannel; returned
               Check it
             </Button>
             {channel.has_credential ? (
-              <Button
-                variant="subtle"
-                color="red"
+              <ConfirmButton
+                label="Disconnect"
+                question="Disconnect this account? The credential is forgotten and the channel stops publishing until you connect it again."
+                cancel="Stay connected"
                 disabled={!channel.can_manage}
-                loading={disconnect.isPending}
-                onClick={() => disconnect.mutate()}
-              >
-                Disconnect
-              </Button>
+                busy={disconnect.isPending}
+                onConfirm={() => disconnect.mutate()}
+              />
             ) : null}
           </Group>
           {channel.checked_at ? (
@@ -603,7 +607,7 @@ function Channel({ channel, returned }: { channel: DistributionChannel; returned
             have — stays: its ledger is what keeps a page from going there twice, so disconnect it
             instead.
           </Text>
-          {remove.error ? <Alert color="red">{errorText(remove.error)}</Alert> : null}
+          {remove.error ? <Failure error={remove.error} /> : null}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setRemoving(false)}>
               Cancel
@@ -764,7 +768,7 @@ function ReleaseCalendar({ channelId }: { channelId: string }) {
       ),
   });
   if (calendar.isPending) return <Loader size="sm" />;
-  if (calendar.isError) return <Alert color="red">{errorText(calendar.error)}</Alert>;
+  if (calendar.isError) return <Failure error={calendar.error} />;
   const { problems, scheduled, free, recent } = calendar.data;
   return (
     <Stack gap="xs" aria-label="Release calendar">

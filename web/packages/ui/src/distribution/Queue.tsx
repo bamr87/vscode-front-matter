@@ -4,7 +4,6 @@
 // one. Opening a post asks the host to go to it, so a post's panel has an
 // address.
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -21,8 +20,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { DistributionPostStatus } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { ComposeForm } from './Compose';
 import { kindLabel, STATUSES, statusOf, useChannels, when } from './shared';
 
@@ -80,7 +80,7 @@ export function Queue({ siteId }: { siteId?: number }) {
         <Button onClick={() => setComposing(true)}>Compose a post</Button>
       </Group>
       {posts.isPending ? <Loader /> : null}
-      {posts.isError ? <Alert color="red">{errorText(posts.error)}</Alert> : null}
+      {posts.isError ? <Failure error={posts.error} /> : null}
       {posts.isSuccess && posts.data.results.length === 0 ? (
         <Text c="dimmed">
           Nothing in the queue. Compose a post from a page or a story — or turn on Auto draft on a

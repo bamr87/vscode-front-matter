@@ -2,7 +2,6 @@
 // rests on, say who sees it, and promote it — to a brief an assistant writes,
 // an article draft or a book draft. What it became is shown and one step away.
 import {
-  Alert,
   Anchor,
   Button,
   Divider,
@@ -24,8 +23,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Board, Idea, IdeaStatus } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { Sharing, sharedOf } from '../Sharing';
 import { BriefCard } from './BriefCard';
@@ -70,7 +71,7 @@ function IdeaDetail({ id, boards, onGone }: { id: string; boards: Board[]; onGon
     queryFn: () => call(api.GET('/api/v2/ideas/{public_id}/', path)),
   });
   if (idea.isPending) return <Loader />;
-  if (idea.isError) return <Alert color="red">{errorText(idea.error)}</Alert>;
+  if (idea.isError) return <Failure error={idea.error} />;
   return <IdeaForm key={idea.data.updated_at} idea={idea.data} boards={boards} onGone={onGone} />;
 }
 
@@ -131,6 +132,17 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
   });
   const failure = save.error ?? remove.error ?? promote.error;
   const page = idea.page;
+  // Promoting works from the saved idea, so edits not saved yet would be left out of what it becomes.
+  const kept = [
+    idea.title,
+    idea.notes ?? '',
+    idea.tags ?? [],
+    idea.status ?? 'new',
+    idea.board ?? '',
+    idea.sources.map((s) => s.id),
+  ];
+  const edited =
+    JSON.stringify([title, notes, tags, status, board, linked]) !== JSON.stringify(kept);
   const known = new Map([
     ...(sources.data?.results ?? []).map((s) => [s.id, s.title || s.url] as const),
     ...idea.sources.map((s) => [s.id, s.title || s.url] as const),
@@ -138,7 +150,7 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
 
   return (
     <Stack>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       <TextInput label="Title" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
       <Textarea
         label="Notes"
@@ -190,14 +202,12 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
         <Button disabled={!title.trim()} loading={save.isPending} onClick={() => save.mutate()}>
           Save
         </Button>
-        <Button
-          variant="subtle"
-          color="red"
-          loading={remove.isPending}
-          onClick={() => remove.mutate()}
-        >
-          Delete
-        </Button>
+        <ConfirmButton
+          label="Delete"
+          question="Delete this idea? It cannot be brought back."
+          busy={remove.isPending}
+          onConfirm={() => remove.mutate()}
+        />
       </Group>
       <Divider label="What it became" />
       {idea.brief ? <BriefCard briefId={idea.brief.id} /> : null}
@@ -232,11 +242,16 @@ function IdeaForm({ idea, boards, onGone }: { idea: Idea; boards: Board[]; onGon
           />
           <Button
             loading={promote.isPending}
-            disabled={into !== 'brief' && !parent}
+            disabled={edited || (into !== 'brief' && !parent)}
             onClick={() => promote.mutate()}
           >
             Promote
           </Button>
+          {edited ? (
+            <Text size="xs" c="dimmed">
+              Save your changes first: promoting uses the saved idea.
+            </Text>
+          ) : null}
         </Stack>
       ) : null}
     </Stack>

@@ -4,7 +4,6 @@
 // publishes a page, and the editor decides. Once the truth is known a check is resolved (ClaimCheckView), and
 // calibration averages the Brier scores of every resolved check per verifier and per draft author.
 import {
-  Alert,
   Button,
   Group,
   NumberInput,
@@ -20,8 +19,9 @@ import type { Claim, ClaimCheck, TimelineRow } from '@zer0/api';
 import { useState } from 'react';
 
 import { newKey, once, oneClick, Rows } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { parseJson, POLL_MS, RunStatusBadge, useCan, WAITING, when, YesNo } from './shared';
 
@@ -203,7 +203,7 @@ function NewCheck({ onStarted }: { onStarted: (check: ClaimCheck) => void }) {
           Check claims
         </Button>
       </Group>
-      {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+      {start.isError ? <Failure error={start.error} /> : null}
     </Stack>
   );
 }
@@ -217,8 +217,10 @@ function CalibrationPanel() {
   const c = calibration.data;
   return (
     <Stack gap="xs" aria-label="Calibration">
-      <Title order={4}>Calibration</Title>
-      {calibration.isError ? <Alert color="red">{errorText(calibration.error)}</Alert> : null}
+      <Term term="Calibration">
+        <Title order={4}>Calibration</Title>
+      </Term>
+      {calibration.isError ? <Failure error={calibration.error} /> : null}
       {c && c.resolved === 0 ? (
         <Text c="dimmed">No check is resolved yet: give a check the truth to score it.</Text>
       ) : null}

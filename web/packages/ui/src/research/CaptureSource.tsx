@@ -17,8 +17,9 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { useRun } from './runs';
 
 type Way = 'url' | 'upload' | 'note' | 'search';
@@ -158,7 +159,7 @@ export function CaptureSource({ collection, initialUrl = '' }: Props) {
           />
         </Group>
       ) : null}
-      {capture.isError ? <Alert color="red">{errorText(capture.error)}</Alert> : null}
+      {capture.isError ? <Failure error={capture.error} /> : null}
       {searchRun !== null && run.data && !run.data.is_final ? (
         <Text size="sm" c="dimmed">
           Searching the web…

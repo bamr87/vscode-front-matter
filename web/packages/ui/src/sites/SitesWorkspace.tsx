@@ -5,7 +5,6 @@
 // typed in — whose first sync starts at once, and the way to the content
 // outlets' switches. Opening a site goes to its view.
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -24,8 +23,9 @@ import type { ManagedSite, Site } from '@zer0/api';
 import { useState } from 'react';
 
 import { oneClick, useMe } from '../ai/shared';
-import { ApiError, call, errorText } from '../call';
+import { ApiError, call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 
 export function rendersWith(managed: ManagedSite): string {
   if (managed.render !== 'jekyll-theme') return 'React renderer';
@@ -60,7 +60,7 @@ export function SitesWorkspace() {
   const sites = useQuery({ queryKey: ['sites'], queryFn: () => call(api.GET('/api/v2/sites/')) });
   const manages = useMe().data?.permissions.includes('sites.manage_site') ?? false;
   if (sites.isPending) return <Loader />;
-  if (sites.isError) return <Alert color="red">{errorText(sites.error)}</Alert>;
+  if (sites.isError) return <Failure error={sites.error} />;
   return (
     <Stack>
       {manages ? (
@@ -117,7 +117,7 @@ export function SitesWorkspace() {
                 ) : (
                   <Table.Td colSpan={4}>
                     <Text size="sm" c="dimmed">
-                      Not managed: register its checkout below.
+                      Not connected to its files yet. Someone who manages sites can register it.
                     </Text>
                   </Table.Td>
                 )}
@@ -165,10 +165,11 @@ export function RegisterSite() {
         <Text size="sm" c="dimmed">
           Its pages are read in at once (a sync job you can follow); its files stay where they are.
         </Text>
-        {candidates.isError ? <Alert color="red">{errorText(candidates.error)}</Alert> : null}
+        {candidates.isError ? <Failure error={candidates.error} /> : null}
         <Group align="end" grow>
           <Select
             label="A known checkout"
+            description="The folder on the server that holds the site’s files."
             placeholder={candidates.data?.length ? 'Pick one' : 'None left to register'}
             data={(candidates.data ?? []).map((c) => ({
               value: c.checkout,
@@ -183,6 +184,7 @@ export function RegisterSite() {
           />
           <TextInput
             label="…or its path"
+            description="If it is not in the list."
             placeholder="sites/drsai"
             value={typed}
             onChange={(e) => setTyped(e.currentTarget.value)}
@@ -194,7 +196,7 @@ export function RegisterSite() {
             onChange={(e) => setKey(e.currentTarget.value)}
           />
         </Group>
-        {register.isError ? <Alert color="red">{errorText(register.error)}</Alert> : null}
+        {register.isError ? <Failure error={register.error} /> : null}
         <Group>
           <Button
             disabled={!chosen}

@@ -16,7 +16,7 @@ import { ChannelPanel } from '../src/distribution/Channels';
 import { ComposeForm } from '../src/distribution/Compose';
 import { Ledger, Statistics } from '../src/distribution/Ledger';
 import { PostPanel } from '../src/distribution/PostPanel';
-import { fakePlatform, renderUi, Reply } from '../../../test/harness';
+import { fakePlatform, nth, renderUi, Reply } from '../../../test/harness';
 
 const API = '/api/v2/distribution';
 const listOf = (results: unknown[]) => ({
@@ -247,6 +247,7 @@ describe('a post', () => {
     });
     const { go } = renderUi(<PostPanel postId="p1" />, { api: platform.api });
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await userEvent.click(nth(await screen.findAllByRole('button', { name: 'Delete' }), 1)); // and the confirmation's
     await waitFor(() => expect(go).toHaveBeenCalledWith({ to: 'distribution' }));
     expect(screen.queryByText('No Content')).toBeNull();
   });

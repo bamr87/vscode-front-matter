@@ -5,7 +5,6 @@
 // or everyone — beside the list of collections. A source opens on its own page
 // (SourceView), as the host routes it.
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -22,8 +21,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { ListForm, WHO, type ListValues } from '../Sharing';
 import { AskPanel } from './AskPanel';
 import { CaptureSource } from './CaptureSource';
@@ -211,7 +211,7 @@ function SourceList({ collection }: { collection: string | null }) {
         onChange={(e) => setWords(e.currentTarget.value)}
       />
       {sources.isPending ? <Loader /> : null}
-      {sources.isError ? <Alert color="red">{errorText(sources.error)}</Alert> : null}
+      {sources.isError ? <Failure error={sources.error} /> : null}
       {sources.data?.results.length === 0 ? <Text c="dimmed">No sources here yet.</Text> : null}
       {sources.data?.results.length ? (
         <Table highlightOnHover>

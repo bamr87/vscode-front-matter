@@ -23,8 +23,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FactCheck } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { CaptureIdea } from '../ideas/CaptureIdea';
 
 const VERDICT: Record<string, string> = {
@@ -96,7 +97,7 @@ export function PageResearch({ pageId, pageTitle }: { pageId: number; pageTitle:
 
   return (
     <Stack>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       <Card withBorder aria-label="Cited sources">
         <Title order={4} mb="xs">
           Sources this page cites

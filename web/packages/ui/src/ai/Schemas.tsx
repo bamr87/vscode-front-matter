@@ -7,7 +7,6 @@
 // field here is never reformatted when it loses focus: one that grows then
 // moves the button below it out from under the click that moved the focus.
 import {
-  Alert,
   Badge,
   Button,
   Group,
@@ -24,8 +23,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components, OutputSchema, Visibility } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   ConfirmButton,
   documentOf,
@@ -100,7 +100,7 @@ export function SchemaList() {
           <Button onClick={() => go({ to: 'schema' })}>New schema</Button>
         </Group>
       </Group>
-      {bundled.isError ? <Alert color="red">{errorText(bundled.error)}</Alert> : null}
+      {bundled.isError ? <Failure error={bundled.error} /> : null}
       <Rows
         label="Output schemas"
         query={schemas}
@@ -138,7 +138,7 @@ export function SchemaEditor({ id }: { id?: string }) {
       ),
   });
   if (id && existing.isPending) return <Loader aria-label="Loading the schema" />;
-  if (id && existing.isError) return <Alert color="red">{errorText(existing.error)}</Alert>;
+  if (id && existing.isError) return <Failure error={existing.error} />;
   return <SchemaForm key={existing.data?.updated_at ?? 'new'} schema={existing.data} />;
 }
 
@@ -223,7 +223,7 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
         ) : null}
       </Group>
       {schema ? <ReadOnlyNote owner={schema.owner} can={editable} /> : null}
-      {remove.isError ? <Alert color="red">{errorText(remove.error)}</Alert> : null}
+      {remove.isError ? <Failure error={remove.error} /> : null}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -278,7 +278,7 @@ function SchemaForm({ schema }: { schema?: OutputSchema }) {
             error={error}
             onChange={(next) => setDraft({ ...draft, ...next })}
           />
-          {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+          {error ? <Failure error={error} /> : null}
           {editable ? (
             <Group>
               <Button

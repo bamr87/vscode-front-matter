@@ -27,8 +27,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AieoConnector, AieoConnectorKind } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 const KINDS: {
   kind: AieoConnectorKind;
@@ -72,7 +73,7 @@ export function Connectors({ siteId }: { siteId?: number }) {
   });
   if (siteId === undefined)
     return <Alert color="gray">Choose a site in the header to connect it.</Alert>;
-  if (connectors.isError) return <Alert color="red">{errorText(connectors.error)}</Alert>;
+  if (connectors.isError) return <Failure error={connectors.error} />;
   if (!connectors.data) return <Loader size="sm" aria-label="Loading the connectors" />;
   const rows = connectors.data;
   return (
@@ -206,8 +207,8 @@ function ConnectorCard({
             Sync now
           </Button>
         </Group>
-        {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
-        {sync.isError ? <Alert color="red">{errorText(sync.error)}</Alert> : null}
+        {save.isError ? <Failure error={save.error} /> : null}
+        {sync.isError ? <Failure error={sync.error} /> : null}
         {row?.error ? <Alert color="red">{row.error}</Alert> : null}
         {row?.last_synced_at ? (
           <Group gap="xs">
@@ -237,7 +238,7 @@ function SyncedRows({ id, title }: { id: string; title: string }) {
         })
       ),
   });
-  if (data.isError) return <Alert color="red">{errorText(data.error)}</Alert>;
+  if (data.isError) return <Failure error={data.error} />;
   if (!data.data) return <Loader size="xs" />;
   const rows = data.data.rows.slice(0, 100) as Record<string, unknown>[];
   if (!rows.length)
@@ -282,7 +283,7 @@ export function Priorities({ siteId }: { siteId?: number }) {
   });
   if (siteId === undefined)
     return <Alert color="gray">Choose a site in the header to see its priorities.</Alert>;
-  if (priorities.isError) return <Alert color="red">{errorText(priorities.error)}</Alert>;
+  if (priorities.isError) return <Failure error={priorities.error} />;
   const data = priorities.data;
   if (!data) return null;
   if (!data.fetched_at)

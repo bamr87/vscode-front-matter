@@ -25,6 +25,7 @@ import {
   Text,
   Textarea,
   Typography,
+  type ButtonProps,
 } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Markdown } from '@tiptap/markdown';
@@ -33,8 +34,9 @@ import StarterKit from '@tiptap/starter-kit';
 import type { Run, Visibility } from '@zer0/api';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { ApiError, call, errorText } from '../call';
+import { ApiError, call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { RunStatus, shortId, useLiveRun } from '../RunTimeline';
 
 /** Every row of a list in one page: the AI lists are short. */
@@ -255,7 +257,7 @@ export function RunProgress({ runId, onFinal }: { runId: string; onFinal?: (run:
       onFinal?.(done);
     }
   }, [done, onFinal]);
-  if (run.isError) return <Alert color="red">{errorText(run.error)}</Alert>;
+  if (run.isError) return <Failure error={run.error} />;
   const last = steps.at(-1);
   return (
     <Group gap="xs" role="status" aria-label={`Run ${shortId(runId)}`}>
@@ -343,7 +345,7 @@ export function RunBox({
           Run
         </Button>
       </Group>
-      {begin.isError ? <Alert color="red">{errorText(begin.error)}</Alert> : null}
+      {begin.isError ? <Failure error={begin.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={setAnswer} /> : null}
       {answer ? <Answer run={answer} /> : null}
     </Stack>
@@ -381,7 +383,7 @@ export function ExportButton({
       <Button variant="default" loading={exported.isPending} onClick={() => exported.mutate()}>
         Export
       </Button>
-      {exported.isError ? <Alert color="red">{errorText(exported.error)}</Alert> : null}
+      {exported.isError ? <Failure error={exported.error} /> : null}
       <Modal
         opened={text !== null}
         onClose={() => setText(null)}
@@ -467,7 +469,7 @@ export function ImportButton(props: {
               validationError="This is not valid JSON"
             />
           )}
-          {imported.isError ? <Alert color="red">{errorText(imported.error)}</Alert> : null}
+          {imported.isError ? <Failure error={imported.error} /> : null}
           <Group justify="end">
             <Button
               disabled={!text.trim()}
@@ -499,7 +501,7 @@ export function Rows<T extends { id: string }>(props: {
 }) {
   const { query, columns, name, onOpen, empty, label } = props;
   if (query.isPending) return <Loader aria-label={`Loading ${label}`} />;
-  if (query.isError) return <Alert color="red">{errorText(query.error)}</Alert>;
+  if (query.isError) return <Failure error={query.error} />;
   const rows = query.data?.results ?? [];
   if (rows.length === 0) {
     return (
@@ -536,23 +538,41 @@ export function Rows<T extends { id: string }>(props: {
   );
 }
 
-/** A destructive action behind a second, explicit confirmation. */
-export function ConfirmButton({
-  label,
-  question,
-  busy,
-  onConfirm,
-}: {
+/** An action that cannot be taken back, behind a second, explicit confirmation. `cancel` is the way out of it; `variant` and `color` are the first button's. */
+export function ConfirmButton(props: {
   label: string;
   question: string;
+  cancel?: string;
   busy?: boolean;
+  disabled?: boolean;
+  size?: ButtonProps['size'];
+  variant?: ButtonProps['variant'];
+  color?: string;
   onConfirm: () => void;
 }) {
+  const {
+    label,
+    question,
+    cancel = 'Keep it',
+    busy,
+    disabled,
+    size,
+    variant = 'subtle',
+    color = 'red',
+    onConfirm,
+  } = props;
   const [opened, setOpened] = useState(false);
   return (
     <Popover opened={opened} onChange={setOpened} trapFocus withArrow position="bottom-end">
       <Popover.Target>
-        <Button variant="subtle" color="red" loading={busy} onClick={() => setOpened((o) => !o)}>
+        <Button
+          size={size}
+          variant={variant}
+          color={color}
+          loading={busy}
+          disabled={disabled}
+          onClick={() => setOpened((o) => !o)}
+        >
           {label}
         </Button>
       </Popover.Target>
@@ -561,11 +581,11 @@ export function ConfirmButton({
           <Text size="sm">{question}</Text>
           <Group gap="xs" justify="end">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Keep it
+              {cancel}
             </Button>
             <Button
               size="xs"
-              color="red"
+              color={color}
               onClick={() => {
                 setOpened(false);
                 onConfirm();

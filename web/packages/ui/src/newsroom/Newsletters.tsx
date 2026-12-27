@@ -24,8 +24,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Issue, Newsletter } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { slugify } from './Fronts';
 import { usePublishedPicker, when } from './shared';
 
@@ -67,7 +69,7 @@ function SiteNewsletters({ siteId }: { siteId: number }) {
     },
   });
   if (lists.isPending) return <Loader />;
-  if (lists.isError) return <Alert color="red">{errorText(lists.error)}</Alert>;
+  if (lists.isError) return <Failure error={lists.error} />;
   const newsletter = lists.data.results.find((n) => n.id === chosen) ?? lists.data.results[0];
   return (
     <Stack>
@@ -93,7 +95,7 @@ function SiteNewsletters({ siteId }: { siteId: number }) {
           Add the newsletter
         </Button>
       </Group>
-      {create.error ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+      {create.error ? <Failure error={create.error} /> : null}
       {newsletter ? (
         <Issues key={newsletter.id} newsletter={newsletter} siteId={siteId} />
       ) : (
@@ -166,7 +168,7 @@ function Issues({ newsletter, siteId }: { newsletter: Newsletter; siteId: number
             onChange={(e) => setIntro(e.currentTarget.value)}
           />
           <MultiSelect label="Stories, in order" {...picker} value={picked} onChange={setPicked} />
-          {compose.error ? <Alert color="red">{errorText(compose.error)}</Alert> : null}
+          {compose.error ? <Failure error={compose.error} /> : null}
           <Button
             w="fit-content"
             disabled={!subject.trim()}
@@ -241,30 +243,34 @@ function IssueView({ issue, confirmed }: { issue: Issue; confirmed: number }) {
         {preview.isPending ? (
           <Loader size="sm" />
         ) : preview.isError ? (
-          <Alert color="red">{errorText(preview.error)}</Alert>
+          <Failure error={preview.error} />
         ) : (
           <Code block>{preview.data.text}</Code>
         )}
-        {send.error ? <Alert color="red">{errorText(send.error)}</Alert> : null}
+        {send.error ? <Failure error={send.error} /> : null}
         {issue.status === 'sending' ? (
           <Text size="sm" c="dimmed">
             Being sent. If it has stopped part way, resume it: nobody gets it twice.
           </Text>
         ) : null}
         {sendable ? (
-          <Button
-            w="fit-content"
-            color="green"
-            variant={issue.status === 'sending' ? 'light' : 'filled'}
-            loading={send.isPending}
-            onClick={() => send.mutate()}
-          >
-            {issue.status === 'draft'
-              ? `Send to ${confirmed} confirmed subscriber${confirmed === 1 ? '' : 's'}`
-              : issue.status === 'failed'
-                ? 'Send it again to those who have not had it'
-                : 'Resume sending, if it has stopped'}
-          </Button>
+          <Group>
+            <ConfirmButton
+              color="green"
+              variant={issue.status === 'sending' ? 'light' : 'filled'}
+              busy={send.isPending}
+              label={
+                issue.status === 'draft'
+                  ? `Send to ${confirmed} confirmed subscriber${confirmed === 1 ? '' : 's'}`
+                  : issue.status === 'failed'
+                    ? 'Send it again to those who have not had it'
+                    : 'Resume sending, if it has stopped'
+              }
+              question="This emails real people now. It cannot be taken back."
+              cancel="Not yet"
+              onConfirm={() => send.mutate()}
+            />
+          </Group>
         ) : null}
       </Stack>
     </Card>

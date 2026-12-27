@@ -3,7 +3,6 @@
 // it with the harness, records who sent it and writes it to the editor's outbox; the relay delivers it on its next
 // pass. What it is about can be a page the person finds.
 import {
-  Alert,
   Button,
   Group,
   MultiSelect,
@@ -18,8 +17,9 @@ import type { Handoff, SendableKind } from '@zer0/api';
 import { useState } from 'react';
 
 import { fieldError, isRecord, oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { parseJson } from './shared';
 
@@ -136,7 +136,7 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
         onChange={(e) => setPayload(e.currentTarget.value)}
         error={payloadError ?? fieldError(send.error, 'payload')}
       />
-      {send.isError ? <Alert color="red">{errorText(send.error)}</Alert> : null}
+      {send.isError ? <Failure error={send.error} /> : null}
       <Group>
         <Button
           type="submit"

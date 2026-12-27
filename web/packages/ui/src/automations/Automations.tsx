@@ -49,8 +49,9 @@ import {
   Rows,
   type Ownership,
 } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { ActionList, toAction, toDraft, type ActionDraft } from './Actions';
 import { AutomationRuns } from './Runs';
 
@@ -189,8 +190,8 @@ export function AutomationEditor({ id }: { id?: string }) {
   if (fresh && fresh !== secret) setSecret(fresh);
   if ((id && existing.isPending) || options.isPending)
     return <Loader aria-label="Loading the automation" />;
-  if (id && existing.isError) return <Alert color="red">{errorText(existing.error)}</Alert>;
-  if (options.isError) return <Alert color="red">{errorText(options.error)}</Alert>;
+  if (id && existing.isError) return <Failure error={existing.error} />;
+  if (options.isError) return <Failure error={options.error} />;
   const automation = existing.data;
   return (
     <AutomationForm
@@ -285,7 +286,7 @@ function AutomationForm(props: {
         ) : null}
       </Group>
       {automation ? <ReadOnlyNote owner={automation.owner} can={editable} /> : null}
-      {remove.isError ? <Alert color="red">{errorText(remove.error)}</Alert> : null}
+      {remove.isError ? <Failure error={remove.error} /> : null}
       {automation ? (
         <State automation={automation} secret={props.secret} onSecret={props.onSecret} />
       ) : null}
@@ -329,7 +330,7 @@ function AutomationForm(props: {
           <Title order={4}>If</Title>
           <Textarea
             label="Condition"
-            description="A JMESPath expression over the payload, e.g. data.page_type == 'cms.ArticlePage'. Empty: always."
+            description="A test the event must pass, as a JMESPath expression, e.g. data.page_type == 'cms.ArticlePage'. Leave it empty to act every time."
             autosize
             minRows={1}
             styles={MONO}
@@ -340,7 +341,7 @@ function AutomationForm(props: {
           />
           <JsonInput
             label="Sample payload"
-            description="What this trigger sends; templates read it too ({{ data.url }})."
+            description="An example of the details this event arrives with. Templates can use them too, e.g. {{ data.url }}."
             autosize
             minRows={3}
             maxRows={16}
@@ -390,7 +391,7 @@ function AutomationForm(props: {
               onChange={(value) => setDraft({ ...draft, max_runs_per_hour: Number(value) || 1 })}
             />
           </Group>
-          {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+          {error ? <Failure error={error} /> : null}
           {editable ? (
             <Group>
               <Button
@@ -595,7 +596,7 @@ function ConditionCheck({
           It found: <Code>{JSON.stringify(verdict.value)}</Code>
         </Text>
       ) : null}
-      {tried.isError ? <Alert color="red">{errorText(tried.error)}</Alert> : null}
+      {tried.isError ? <Failure error={tried.error} /> : null}
     </Stack>
   );
 }
@@ -664,7 +665,7 @@ function State({
             ) : null}
           </Group>
         </Group>
-        {toggle.isError ? <Alert color="red">{errorText(toggle.error)}</Alert> : null}
+        {toggle.isError ? <Failure error={toggle.error} /> : null}
         {secret ? (
           <Alert color="yellow" title="Its secret — shown this once">
             <Group gap="xs">
@@ -706,7 +707,7 @@ function State({
             />
           </Group>
         ) : null}
-        {rekey.isError ? <Alert color="red">{errorText(rekey.error)}</Alert> : null}
+        {rekey.isError ? <Failure error={rekey.error} /> : null}
       </Stack>
     </Card>
   );
@@ -761,8 +762,8 @@ function TryIt({ automation, sample }: { automation: Automation; sample: string 
             Fire it now
           </Button>
         </Group>
-        {dry.isError ? <Alert color="red">{errorText(dry.error)}</Alert> : null}
-        {fire.isError ? <Alert color="red">{errorText(fire.error)}</Alert> : null}
+        {dry.isError ? <Failure error={dry.error} /> : null}
+        {fire.isError ? <Failure error={fire.error} /> : null}
         {dry.data ? (
           <Stack gap={4} aria-label="The dry run">
             <Text size="sm">

@@ -8,7 +8,6 @@
 // Every request that starts a run carries its Idempotency-Key, and its
 // controls wait while it is out. Reachable from the AI area and from Create.
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -28,8 +27,9 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Conversation, Message } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import {
   ALL,
   isRecord,
@@ -95,11 +95,7 @@ export function ConversationList({ siteId }: { siteId?: number }) {
               Start
             </Button>
           </Group>
-          {start.isError ? (
-            <Alert color="red" mt="xs">
-              {errorText(start.error)}
-            </Alert>
-          ) : null}
+          {start.isError ? <Failure error={start.error} mt="xs" /> : null}
         </form>
       </Card>
       <Rows
@@ -179,7 +175,7 @@ export function ConversationThread({ id }: { id: string }) {
   // The platform sends the newest first; the thread reads top to bottom, oldest first.
   const shown = (messages.data?.pages ?? []).flatMap((page) => page.results).reverse();
   if (conversation.isPending) return <Loader aria-label="Loading the conversation" />;
-  if (conversation.isError) return <Alert color="red">{errorText(conversation.error)}</Alert>;
+  if (conversation.isError) return <Failure error={conversation.error} />;
   return (
     <Stack>
       <ThreadHeader conversation={conversation.data} />
@@ -196,7 +192,7 @@ export function ConversationThread({ id }: { id: string }) {
         ]}
       />
       {messages.isPending ? <Loader aria-label="Loading the messages" /> : null}
-      {messages.isError ? <Alert color="red">{errorText(messages.error)}</Alert> : null}
+      {messages.isError ? <Failure error={messages.error} /> : null}
       {messages.data && shown.length === 0 ? (
         <Text c="dimmed">
           {show === 'all'
@@ -264,7 +260,7 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
           onChange={(next) => change.mutate({ pipeline: next || null })}
         />
       </Group>
-      {change.isError ? <Alert color="red">{errorText(change.error)}</Alert> : null}
+      {change.isError ? <Failure error={change.error} /> : null}
     </Stack>
   );
 }
@@ -418,11 +414,7 @@ function MessageItem({ message, conversation }: { message: Message; conversation
           {usage(message)}
         </Text>
       ) : null}
-      {failure ? (
-        <Alert color="red" mt="xs">
-          {errorText(failure)}
-        </Alert>
-      ) : null}
+      {failure ? <Failure error={failure} mt="xs" /> : null}
     </Paper>
   );
 }
@@ -528,7 +520,7 @@ function Composer({ conversation }: { conversation: Conversation }) {
             ) : null}
           </Group>
           {pipelineRun ? <RunProgress runId={pipelineRun} onFinal={refresh} /> : null}
-          {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+          {failure ? <Failure error={failure} /> : null}
         </Stack>
       </form>
     </Card>

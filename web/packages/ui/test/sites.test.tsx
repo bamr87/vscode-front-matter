@@ -111,7 +111,9 @@ describe('<SitesWorkspace>', () => {
     expect(within(row).getByText('Jekyll theme v1.31.3 · github-pages')).toBeInTheDocument();
     expect(within(row).getByText('sites/drsai')).toBeInTheDocument();
     expect(within(row).getByText('1 warning')).toBeInTheDocument();
-    expect(screen.getByText('Not managed: register its checkout below.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Not connected to its files yet. Someone who manages sites can register it.')
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'drsai' }));
     expect(go).toHaveBeenCalledWith({ to: 'site', id: 3 });
   });
@@ -255,7 +257,7 @@ describe('<SiteView>', () => {
         }),
     });
     renderUi(<SiteView siteId={3} />, { api });
-    await userEvent.click(await screen.findByRole('switch', { name: 'Write back drafts too' }));
+    await userEvent.click(await screen.findByRole('switch', { name: /^Write back drafts too/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Write back' }));
     expect(
       await screen.findByText('a sync job is already running for this site')

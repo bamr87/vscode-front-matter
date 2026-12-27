@@ -4,13 +4,14 @@
 // pitch on the chosen desk and its panel opens. Once the story exists the pitch
 // has worked: if asking the AI then fails, the panel says so, and the form is
 // never left open to make the story twice.
-import { Alert, Button, Checkbox, Group, Select, Stack, Textarea, TextInput } from '@mantine/core';
+import { Button, Checkbox, Group, Select, Stack, Textarea, TextInput } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Desk } from '@zer0/api';
 import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 export function PitchForm({
   desks,
@@ -62,6 +63,7 @@ export function PitchForm({
     <Stack>
       <Select
         label="Desk"
+        description="The section it is for, and the people who will edit it."
         data={desks.map((d) => ({ value: d.id, label: d.name }))}
         value={desk}
         onChange={setDesk}
@@ -104,7 +106,7 @@ export function PitchForm({
           />
         </>
       ) : null}
-      {pitch.error ? <Alert color="red">{errorText(pitch.error)}</Alert> : null}
+      {pitch.error ? <Failure error={pitch.error} /> : null}
       <Group justify="flex-end">
         <Button
           loading={pitch.isPending}

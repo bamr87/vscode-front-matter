@@ -18,7 +18,7 @@ import {
 import type { Story } from '@zer0/api';
 import { useState } from 'react';
 
-import { errorText } from '../call';
+import { Failure } from '../help/help';
 import { shownOf, statusOf, useStories, type StoriesQuery } from './shared';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -76,7 +76,7 @@ export function Calendar({
       {stories.isPending ? (
         <Loader size="sm" />
       ) : stories.isError ? (
-        <Alert color="red">{errorText(stories.error)}</Alert>
+        <Failure error={stories.error} />
       ) : null}
       {shownOf(stories.data) ? (
         <Alert color="yellow">
