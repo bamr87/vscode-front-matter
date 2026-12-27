@@ -4,6 +4,8 @@
 
 Start with the root [`README.md`](../README.md) for what zer0-CMS is, and [`AGENTS.md`](../AGENTS.md) for how to work here. The current target is [ADR 0006](adr/0006-one-python-platform.md), described in [`plan/TARGET.md`](plan/TARGET.md). The projects imported under `packages/`, `sites/` and `apps/`, and `rails/`, are sources being absorbed and keep their own documentation in their own trees; [`MONOREPO.md`](MONOREPO.md) lists them and `bin/zer0 list` prints them. A product README below links the deeper guides inside its directory; [`src/README.md`](../src/README.md) carries a generated index of its own.
 
+**For the people who use the studio** — writers, editors and administrators — the user guides are in [`web/packages/ui/guides/`](../web/packages/ui/guides/README.md); the studio shows the same files under Help.
+
 **Backlog of record:** GitHub Issues with the fleet labels (`.github/sdlc.yml`), and the order of work in [`plan/PLAN.md`](plan/PLAN.md) § 3.
 
 ## The rule these documents follow

@@ -798,6 +798,13 @@ platform:
   - id: platform.notifications
     what: Email (with a provider such as SES) and in-app notifications.
     surfaces: { api: missing, studio: missing }
+  - id: platform.help
+    what: User documentation where the work is — a guide per workspace beside it, a tooltip per term, searchable, from one set of Markdown files.
+    # web/packages/ui/guides/ is the only copy; the glossary's first paragraphs are the tooltips. The site's public help is not built.
+    surfaces: { studio: done, extension: done }
+    proof:
+      studio: web/packages/ui/test/help.test.tsx
+      extension: web/packages/webview/test/webview.test.tsx
   - id: platform.feedback
     what: Report an issue or give page feedback into GitHub issue templates.
     surfaces: { studio: missing, site: missing }

@@ -62,6 +62,10 @@ Every port is published on 127.0.0.1 only. The platform answers `/healthz`, `/re
 
 Everything about the *project* — content folders, content types and their fields, taxonomy, SEO thresholds, the slug template — lives in `zer0.json`, validated as you type. Everything about *your machine* lives in VS Code settings under `zer0Cms.*`. That split is why most settings are folder-scoped, so one window can hold several sites.
 
+### The studio
+
+Sign in at `/studio/`. Home shows where work is waiting, and **Help** opens the guide of the area you are in, beside your work. The same guides are readable here: start with [Getting started](web/packages/ui/guides/getting-started.md), or see [every guide](web/packages/ui/guides/README.md), from writing a page to [setting up the platform](web/packages/ui/guides/setup.md) and [troubleshooting](web/packages/ui/guides/troubleshooting.md).
+
 ## How publishing works
 
 ```text
