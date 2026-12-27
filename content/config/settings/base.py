@@ -116,6 +116,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Wagtail's search index uses SearchVectorField and GinIndex on Postgres, and Django's system checks refuse both
+    # unless this app is installed (postgres.E005) — so without it `manage.py migrate` stops on Postgres.
+    "django.contrib.postgres",
 ]
 
 # Outermost first. The request id is bound before anything else runs, so a
