@@ -55,22 +55,25 @@ export function SuggestionInbox({ siteId, pageId, runId, holdAccept }: Filters) 
   };
   const decide = useMutation({
     mutationFn: ({
-      id,
+      suggestion,
       decision,
       reason,
     }: {
-      id: string;
+      suggestion: Suggestion;
       decision: 'accept' | 'reject';
       reason?: string;
     }) =>
       call(
         api.POST('/api/v2/suggestions/{public_id}/{decision}/', {
-          params: { path: { public_id: id, decision } },
+          params: { path: { public_id: suggestion.id, decision } },
           body: reason ? { reason } : {},
         })
       ),
-    onSuccess: (_, { decision }) =>
-      done(decision === 'accept' ? 'Accepted as a draft revision' : 'Rejected'),
+    // Its card is gone by now, so the message says which one it was.
+    onSuccess: (_, { suggestion, decision }) =>
+      done(
+        `${decision === 'accept' ? 'Accepted as a draft revision' : 'Rejected'}: ${suggestion.change.label}`
+      ),
   });
   const acceptRun = useMutation({
     mutationFn: ({ run, ids }: { run: string; ids: string[] }) =>
@@ -146,8 +149,8 @@ export function SuggestionInbox({ siteId, pageId, runId, holdAccept }: Filters) 
                   busy={decide.isPending}
                   held={!!holdAccept}
                   onOpen={() => go({ to: 'page', id: s.target.id })}
-                  onAccept={() => decide.mutate({ id: s.id, decision: 'accept' })}
-                  onReject={(reason) => decide.mutate({ id: s.id, decision: 'reject', reason })}
+                  onAccept={() => decide.mutate({ suggestion: s, decision: 'accept' })}
+                  onReject={(reason) => decide.mutate({ suggestion: s, decision: 'reject', reason })}
                 />
               ))}
             </Stack>

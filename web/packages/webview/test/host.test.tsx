@@ -818,7 +818,7 @@ const ROWS: Row[] = [
     method: 'POST',
     path: '/api/v2/suggestions/s1/accept/',
     live: false,
-    shows: 'Accepted as a draft revision',
+    shows: 'Accepted as a draft revision: seo_title',
   },
   {
     title:
