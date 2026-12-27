@@ -54,6 +54,10 @@ jobs:
         run: |
           python -m unittest discover tools/tests
           python tools/check_absorption.py --report | tee -a "$GITHUB_STEP_SUMMARY"
+      # The walkthrough harness's own logic, and that its tasks still match the user guides. The harness itself calls a
+      # live local model, so it never runs here (verify/walkthrough/README.md).
+      - name: Walkthrough harness tests
+        run: node --test verify/walkthrough/
       - name: Projects this change affects
         if: github.event_name == 'pull_request'
         env:

@@ -86,6 +86,8 @@ npm run lint && npm run typecheck && npm test      # ESLint (with the @zer0/ui h
 npm run build                                      # studio/dist/, which the platform serves at /studio/
 npm run gen && npm run check:api                   # after the OpenAPI document changed: regenerate @zer0/api's types, then check them
 node verify/runner.mjs --only studio-create-page,studio-accept-suggestion,studio-publish   # (repo root) the browser scenarios; see the runner's header
+verify/walkthrough/walkthrough.sh                  # (repo root) a local model follows the user guides in a sandbox, on video; see verify/walkthrough/README.md
+node --test verify/walkthrough/                    # (repo root) that harness's own tests
 
 # ── Workspace and docs (Python 3.9+ and PyYAML, nothing else) ──
 python3 -m venv .venv && .venv/bin/pip install pyyaml   # once, where python3 lacks PyYAML; bin/zer0 then runs on .venv

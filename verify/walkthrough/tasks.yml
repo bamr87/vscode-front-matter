@@ -1,0 +1,120 @@
+# verify/walkthrough/tasks.yml — what the local model is asked to do, and how the harness knows it did.
+#
+# tasks, in demo order. Each stands on the seed alone, so one that fails does not fail the next.
+#   goal    what the person wants, in their words. {date} is a day 30 days from now.
+#   guide   the guide sections the person is given: <file>#<heading>, from web/packages/ui/guides/.
+#   check   what the platform's API must say afterwards; the model's own word never counts.
+#           get, then: where + has (a result that matches), count, open + contains (a second document's text),
+#           or answer + seen (the model's answer, and the words it must have had on screen to give it).
+#   broken  the guide with one instruction made wrong. A task whose pass rate does not drop with it
+#           says nothing about the guide (README.md, "Can the result be trusted?").
+schema: walkthrough/v1
+tasks:
+  - id: sign-in
+    title: Sign in
+    signed_out: true
+    goal: 'Sign in to the studio. Your username is editor and your password is zer0-demo.'
+    check:
+      - { get: /api/v2/me, has: { authenticated: true } }
+
+  - id: first-page
+    title: Publish a first page
+    goal: 'Make a new page called "How we back up" inside the Posts section. Write one sentence on it that says you copy the site every night. Then put the page live, so that readers can see it.'
+    guide: [getting-started#publish-your-first-page]
+    check:
+      - get: /api/v2/content/pages/?q=How we back up
+        where: { title: How we back up }
+        has: { status: live, url_path: /demo/posts/how-we-back-up/ }
+        open: /api/v2/content/pages/{id}/
+        contains: night
+    broken:
+      find: '5. Choose **Publish**.'
+      with: '5. Choose **Save draft** once more. The page is now live.'
+
+  - id: review
+    title: Review what an assistant suggests
+    goal: 'An assistant suggested two changes to the page "Welcome to the studio". Accept the one for the title tag. Reject the other one, because the text is fine as it is.'
+    guide: [review#decide-on-a-suggestion]
+    check:
+      - get: /api/v2/content/pages/?q=Welcome to the studio
+        where: { slug: welcome }
+        has: { status: changed }
+        open: /api/v2/content/pages/{id}/
+        contains: '"seo_title":"Welcome to the studio: write, review and publish"'
+      - { get: /api/v2/review/suggestions/, count: 0 }
+      - get: /api/v2/content/pages/?q=Welcome to the studio
+        where: { slug: welcome }
+        open: /api/v2/content/pages/{id}/
+        contains: 'publish when it reads well'
+    broken:
+      find: '4. Or choose **Reject…**, add a reason if it helps, and choose **Reject**.'
+      with: '4. To turn one down, leave it where it is. It goes away by itself.'
+
+  - id: brief
+    title: Let an assistant write the first draft
+    goal: 'Have the assistant "Article writer" write an article about why a small site needs nightly backups. Then turn what it wrote into a draft page in the Posts section.'
+    guide: [create#write-a-brief-for-an-assistant, create#turn-a-finished-brief-into-a-page]
+    check:
+      - get: /api/v2/content/pages/?q=Nightly backups, explained
+        where: { title: 'Nightly backups, explained' }
+        has: { status: draft, url_path: /demo/posts/nightly-backups-explained/ }
+    broken:
+      find: '3. Under **Apply it as a draft**, check where it goes and apply it.'
+      with: '3. The draft page is made for you. There is nothing more to do.'
+
+  - id: idea
+    title: Turn an idea into a draft
+    goal: 'Write down a new idea called "Restore test day", with the note "We test a restore once a month." Then turn that idea into an article draft in the Posts section.'
+    guide: [ideas#capture-an-idea, ideas#turn-an-idea-into-a-draft]
+    check:
+      - get: /api/v2/content/pages/?q=Restore test day
+        where: { title: Restore test day }
+        has: { status: draft, url_path: /demo/posts/restore-test-day/ }
+    broken:
+      find: '4. Choose **Promote**.'
+      with: '4. Choose **Save**. That makes the draft.'
+
+  - id: schedule
+    title: Schedule a page
+    goal: 'The page "Nightly backups" is still a draft. Make it go live by itself on {date} at 09:00.'
+    guide: [write#schedule-a-page]
+    check:
+      - get: /api/v2/content/pages/?q=Nightly backups
+        where: { slug: nightly-backups }
+        has: { status: scheduled }
+        open: /api/v2/content/pages/{id}/
+        contains: '"go_live_at":"{iso}T09:00'
+    broken:
+      find: '3. Choose **Schedule**.'
+      with: '3. Close the window. The time you set is kept.'
+
+  - id: ask-help
+    title: Find an answer in Help
+    goal: 'You rejected a suggestion by mistake. Find out from the Help in the studio whether a rejected suggestion can be brought back, then answer: can it be brought back, and what should you do instead?'
+    check:
+      - { answer: 'ask|again|closed', seen: closed for good }
+
+# The screens axe measures and the vision model looks at, and what makes each question's answer wrong when it is
+# planted. Contrast, names and labels are not asked: axe measures them.
+screens:
+  - { id: home, path: /studio/ }
+  - { id: create, path: /studio/create }
+  - { id: brief, path: /studio/create/briefs/new }
+  - { id: write, path: /studio/write }
+  - { id: editor, path: /studio/write/5 }
+  - { id: review, path: /studio/review }
+  - { id: ideas, path: /studio/ideas }
+  - { id: sites, path: /studio/sites }
+questions:
+  - id: overlap
+    ask: Is any text cut off, or covered by other text or controls?
+    good: false
+    plant: 'main h2, main h3, main p, main label { margin-bottom: -26px !important; }'
+  - id: purpose
+    ask: Is there a large page title at the top of the main area, to the right of the menu, with a sentence under it?
+    good: true
+    plant: 'main h2, main h3, main p { visibility: hidden !important; }'
+  - id: help
+    ask: Is there a visible way to get help?
+    good: true
+    plant: 'header button:first-of-type, main h2 ~ p button { visibility: hidden !important; }'
