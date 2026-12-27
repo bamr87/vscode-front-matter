@@ -35,9 +35,10 @@ The platform's API decides whether a goal was reached. The model's word is never
 
 ## Can the result be trusted?
 
-A small model fails for reasons of its own, and it can also succeed without reading. So the harness tests itself in three ways.
+A small model fails for reasons of its own, and it can also succeed without reading. So the harness tests itself in four ways.
 
-- **No guide, and a wrong guide.** `--measure` repeats each task without the guide, and with one instruction in it made wrong. If the model does as well with the wrong guide, its success says nothing about the right one, and the table says so.
+- **No guide.** `--measure` repeats each task without the guide. The guide gets credit only when the gap is wider than chance would give one time in twenty. Three tries of each show that only when all succeed with it and none without.
+- **A wrong guide.** It also repeats each task with one instruction made wrong, to learn whether a run would notice a mistake in the guide. Where the task goes as well anyway, it would not: the right button was in plain sight, and the model took it.
 - **Planted flaws.** The vision model also sees screens with a flaw added, such as overlapping text or a missing title. A question counts only when it caught the planted flaws and did not see them on every screen.
 - **Facts and opinions are kept apart.** What the platform, the page and axe recorded comes first. What a model thinks is listed separately, and a complaint about a guide is dropped unless it quotes the guide.
 

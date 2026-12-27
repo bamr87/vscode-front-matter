@@ -269,6 +269,7 @@ export async function missing(checks, { read, heard = '', seen = '' }) {
     if (!item) return `nothing matches ${JSON.stringify(check.where)}`;
     if (check.has && !matches(item, check.has)) {
       return Object.keys(check.has)
+        .filter((key) => item[key] !== check.has[key])
         .map(
           (key) => `${key} is ${JSON.stringify(item[key])}, not ${JSON.stringify(check.has[key])}`
         )
@@ -289,6 +290,7 @@ export const OUTCOMES = {
     counts: true,
     says: 'reached the goal but did not notice, so the screen did not make it plain',
   },
+  past: { counts: true, says: 'reached the goal, then went on and undid it' },
   mistaken: { counts: true, says: 'said it was done when it was not' },
   stuck: { counts: true, says: 'gave up' },
   circles: { counts: true, says: 'repeated the same action with no effect' },
@@ -324,17 +326,32 @@ export function ratesOf(attempts) {
   return rates;
 }
 
-/** What a task's rates say about its guide, in words that claim no more than the attempts show. */
-export function verdictOf({ guide, none, broken } = {}) {
-  const rate = (cell) => (cell?.of ? cell.passed / cell.of : undefined);
-  const [with_, without, wrong] = [rate(guide), rate(none), rate(broken)];
-  if (with_ === undefined) return 'not tried with its guide';
-  if (with_ === 0) return 'the guide did not get it there';
-  if (wrong === undefined || without === undefined)
-    return with_ === 1 ? 'the guide got it there' : 'the guide got it there sometimes';
-  if (wrong >= with_) return 'no evidence about the guide: it did as well with a wrong one';
-  if (without >= with_) return 'the screen is enough: it did as well with no guide';
-  return with_ === 1 ? 'the guide made the difference' : 'the guide helped, not every time';
+/** The chance of a gap at least this wide between two sets of tries if both were equally good (Fisher, one-sided). */
+export function chanceOf(better, worse) {
+  const choose = (n, k) => (k < 0 || k > n ? 0 : k === 0 ? 1 : (choose(n - 1, k - 1) * n) / k);
+  const passed = better.passed + worse.passed;
+  let chance = 0;
+  for (let k = better.passed; k <= Math.min(better.of, passed); k += 1)
+    chance += choose(better.of, k) * choose(worse.of, passed - k);
+  return chance / choose(better.of + worse.of, passed);
+}
+
+const clear = (better, worse) => chanceOf(better, worse) <= 0.05;
+
+/** Did the guide help? Its tries against the ones with no guide, in words that claim no more than they show. */
+export function verdictOf({ guide, none } = {}) {
+  if (!guide?.of) return 'not tried with its guide';
+  if (!guide.passed) return 'no: the guide did not get it there';
+  if (!none?.of) return guide.passed === guide.of ? 'it got there' : 'it got there sometimes';
+  if (clear(guide, none)) return 'yes';
+  if (clear(none, guide)) return 'no: it did better without';
+  return none.passed === none.of ? 'not needed: the screen is enough' : 'too few tries to tell';
+}
+
+/** Would a run notice a wrong line in this guide? Only if the wrong guide led the model astray. */
+export function noticedOf({ guide, broken } = {}) {
+  if (!guide?.of || !broken?.of) return '–';
+  return clear(guide, broken) ? 'yes' : 'no: the screen put it right';
 }
 
 /**

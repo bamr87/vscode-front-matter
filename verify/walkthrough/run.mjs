@@ -201,7 +201,7 @@ async function attempt({ page, settle, read, faults, tabs }, task, { given, run,
       if (chose.action === 'done' || chose.action === 'answer') {
         record.answer = chose.action === 'answer' ? chose.text : undefined;
         record.why = await checks({ heard: chose.text });
-        record.outcome = record.why ? 'mistaken' : 'passed';
+        record.outcome = !record.why ? 'passed' : reached ? 'past' : 'mistaken';
         break;
       }
       if (chose.action === 'stuck') {

@@ -170,6 +170,10 @@ test('the platform decides whether a goal is reached, and an answer must have be
     await lib.missing([{ ...check, has: { status: 'live' } }], { read }),
     /status is "draft", not "live"/
   );
+  assert.equal(
+    await lib.missing([{ ...check, has: { id: 7, status: 'live' } }], { read }),
+    'status is "draft", not "live"' // what does hold is not listed
+  );
   assert.match(await lib.missing([{ ...check, contains: 'day' }], { read }), /does not contain/);
   assert.match(
     await lib.missing([{ ...check, where: { title: 'B' } }], { read }),
@@ -221,26 +225,27 @@ test('a complaint counts only when it quotes the guide', () => {
 
 const tries = (given, ...outcomes) => outcomes.map((outcome) => ({ task: 't', given, outcome }));
 
-test('a guide gets credit only when the task goes worse without it and worse with a wrong one', () => {
-  const verdict = (...sets) => lib.verdictOf(lib.ratesOf(sets.flat()).t);
-  assert.equal(
-    verdict(
-      tries('guide', 'passed', 'passed'),
-      tries('none', 'stuck', 'passed'),
-      tries('broken', 'mistaken', 'mistaken')
-    ),
-    'the guide made the difference'
-  );
-  assert.match(
-    verdict(tries('guide', 'passed'), tries('none', 'stuck'), tries('broken', 'passed')),
-    /no evidence/
-  );
-  assert.match(
-    verdict(tries('guide', 'passed'), tries('none', 'passed'), tries('broken', 'mistaken')),
-    /screen is enough/
-  );
-  assert.match(verdict(tries('guide', 'stuck')), /did not get it there/);
-  assert.deepEqual(lib.ratesOf(tries('guide', 'passed', 'error')).t.guide, { passed: 1, of: 1 }); // a harness failure is nobody's score
+test('a guide gets credit only for a gap that chance does not explain', () => {
+  const rates = (...sets) => lib.ratesOf(sets.flat()).t;
+  const all = (given, passed, of) =>
+    tries(given, ...Array.from({ length: of }, (_, i) => (i < passed ? 'passed' : 'stuck')));
+  const helped = (guide, none) =>
+    lib.verdictOf(rates(all('guide', ...guide), all('none', ...none)));
+  assert.equal(helped([3, 3], [0, 3]), 'yes');
+  assert.match(helped([2, 3], [1, 3]), /too few/);
+  assert.match(helped([3, 3], [3, 3]), /screen is enough/);
+  assert.match(helped([1, 6], [6, 6]), /better without/);
+  assert.match(helped([0, 3], [0, 3]), /did not get it there/);
+  assert.equal(lib.verdictOf(rates(all('guide', 1, 1))), 'it got there');
+  assert.equal(lib.chanceOf({ passed: 3, of: 3 }, { passed: 0, of: 3 }), 1 / 20);
+
+  const noticed = (guide, broken) =>
+    lib.noticedOf(rates(all('guide', ...guide), all('broken', ...broken)));
+  assert.equal(noticed([3, 3], [0, 3]), 'yes');
+  assert.match(noticed([3, 3], [3, 3]), /^no/);
+  assert.equal(lib.noticedOf(rates(all('guide', 3, 3))), '–');
+
+  assert.deepEqual(rates(tries('guide', 'passed', 'past', 'error')).guide, { passed: 1, of: 2 }); // a harness failure is nobody's score
 });
 
 test('the vision model is believed only where it saw planted flaws and not flaws everywhere', () => {

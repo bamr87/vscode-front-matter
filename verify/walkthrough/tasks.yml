@@ -6,8 +6,8 @@
 #   check   what the platform's API must say afterwards; the model's own word never counts.
 #           get, then: where + has (a result that matches), count, open + contains (a second document's text),
 #           or answer + seen (the model's answer, and the words it must have had on screen to give it).
-#   broken  the guide with one instruction made wrong. A task whose pass rate does not drop with it
-#           says nothing about the guide (README.md, "Can the result be trusted?").
+#   broken  the guide with one instruction made wrong. A task that goes as well with it cannot show a mistake
+#           in the guide (README.md, "Can the result be trusted?").
 schema: walkthrough/v1
 tasks:
   - id: sign-in
@@ -59,7 +59,7 @@ tasks:
         where: { title: 'Nightly backups, explained' }
         has: { status: draft, url_path: /demo/posts/nightly-backups-explained/ }
     broken:
-      find: '3. Under **Apply it as a draft**, check where it goes and apply it.'
+      find: '3. Under **Apply it as a draft**, check **Where the draft goes**, then choose **Apply as a draft**.'
       with: '3. The draft page is made for you. There is nothing more to do.'
 
   - id: idea
@@ -71,7 +71,7 @@ tasks:
         where: { title: Restore test day }
         has: { status: draft, url_path: /demo/posts/restore-test-day/ }
     broken:
-      find: '4. Choose **Promote**.'
+      find: '4. Choose the **Promote to** button. It names what you are about to make, for example **Promote to an article draft**.'
       with: '4. Choose **Save**. That makes the draft.'
 
   - id: schedule

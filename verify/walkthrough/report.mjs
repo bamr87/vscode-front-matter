@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { OUTCOMES, ratesOf, verdictOf } from './lib.mjs';
+import { noticedOf, OUTCOMES, ratesOf, verdictOf } from './lib.mjs';
 
 const html = (value) =>
   String(value ?? '').replace(
@@ -95,11 +95,11 @@ function summaryOf(report) {
   const table =
     mode === 'measure'
       ? [
-          '| Task | With the guide | No guide | Wrong guide | What that says |',
-          '| --- | --- | --- | --- | --- |',
+          '| Task | With the guide | No guide | Did the guide help? | One wrong instruction | Would a wrong one be noticed? |',
+          '| --- | --- | --- | --- | --- | --- |',
           ...[...titles].map(
             ([id, title]) =>
-              `| ${title} | ${share(rates[id]?.guide)} | ${share(rates[id]?.none)} | ${share(rates[id]?.broken)} | ${verdictOf(rates[id])} |`
+              `| ${title} | ${share(rates[id]?.guide)} | ${share(rates[id]?.none)} | ${verdictOf(rates[id])} | ${share(rates[id]?.broken)} | ${noticedOf(rates[id])} |`
           ),
         ]
       : [
