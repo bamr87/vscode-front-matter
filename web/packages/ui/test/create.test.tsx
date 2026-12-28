@@ -8,18 +8,37 @@ import { describe, expect, it } from 'vitest';
 import { CreatePage } from '../src';
 import { fakePlatform, pageDetail, renderUi } from '../../../test/harness';
 
-const SECTION = { ...pageDetail(), id: 3, title: 'Posts', type_label: 'Collection page', children: 1 };
+const SECTION = {
+  ...pageDetail(),
+  id: 3,
+  title: 'Posts',
+  type_label: 'Collection page',
+  children: 1,
+};
 
 function platform() {
   return fakePlatform({
-    'GET /api/v2/content/pages/': () => ({ count: 1, next: null, previous: null, results: [SECTION] }),
-    'GET /api/v2/content/pages/3/types/': () => [{ type: 'cms.ArticlePage', label: 'Article page' }],
+    'GET /api/v2/content/pages/': () => ({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [SECTION],
+    }),
+    'GET /api/v2/content/pages/3/types/': () => [
+      { type: 'cms.ArticlePage', label: 'Article page' },
+    ],
     'POST /api/v2/content/pages/': () => pageDetail({ id: 12, status: 'draft' }),
-    'POST /api/v2/agent-runs/': () => ({ id: 'r30', agent: 'drafter', status: 'queued', is_final: false }),
+    'POST /api/v2/agent-runs/': () => ({
+      id: 'r30',
+      agent: 'drafter',
+      status: 'queued',
+      is_final: false,
+    }),
   });
 }
 
-const posted = (calls: ReturnType<typeof platform>['calls']) => calls.filter((c) => c.method === 'POST').map((c) => c.path);
+const posted = (calls: ReturnType<typeof platform>['calls']) =>
+  calls.filter((c) => c.method === 'POST').map((c) => c.path);
 
 describe('<CreatePage>', () => {
   it('creates a draft and starts no run once the brief’s topic is cleared', async () => {
@@ -34,7 +53,39 @@ describe('<CreatePage>', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }));
     await waitFor(() => expect(go).toHaveBeenCalledWith({ to: 'page', id: 12 }));
     expect(posted(calls)).toEqual(['/api/v2/content/pages/']);
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ parent: 3, type: 'cms.ArticlePage', fields: { title: 'Fresh idea' }, body: [] });
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      parent: 3,
+      type: 'cms.ArticlePage',
+      fields: { title: 'Fresh idea' },
+      body: [],
+    });
+  });
+
+  it('asks where the page goes when there is a choice, and says what is still needed', async () => {
+    const { api, calls } = fakePlatform({
+      'GET /api/v2/content/pages/': () => ({
+        count: 2,
+        next: null,
+        previous: null,
+        results: [{ ...SECTION, id: 2, title: 'Demo site' }, SECTION],
+      }),
+      'GET /api/v2/content/pages/3/types/': () => [
+        { type: 'cms.ArticlePage', label: 'Article page' },
+      ],
+      'POST /api/v2/content/pages/': () => pageDetail({ id: 12, status: 'draft' }),
+    });
+    renderUi(<CreatePage siteId={1} />, { api });
+    await screen.findByText('Still needed: where it goes, a type, a title.');
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Where' }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Posts/ }));
+    // The one type Posts allows is chosen for the person.
+    await screen.findByText('Still needed: a title.');
+    await userEvent.type(screen.getByLabelText(/^Title/), 'Fresh idea');
+    expect(screen.queryByText(/Still needed/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    await waitFor(() => expect(posted(calls)).toHaveLength(1));
+    expect(calls.at(-1)?.body).toMatchObject({ parent: 3 });
   });
 
   it('hands the brief to the drafter when asked, and opens its run', async () => {

@@ -25,6 +25,7 @@ import {
   Text,
   Textarea,
   Typography,
+  type ButtonProps,
 } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Markdown } from '@tiptap/markdown';
@@ -33,8 +34,9 @@ import StarterKit from '@tiptap/starter-kit';
 import type { Run, Visibility } from '@zer0/api';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { ApiError, call, errorText } from '../call';
+import { ApiError, call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { RunStatus, shortId, useLiveRun } from '../RunTimeline';
 
 /** Every row of a list in one page: the AI lists are short. */
@@ -55,7 +57,11 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** The person signed in (the studio's own query, shared through its key). */
 export function useMe() {
   const api = useApi();
-  return useQuery({ queryKey: ['me'], queryFn: () => call(api.GET('/api/v2/me')), staleTime: 60_000 });
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: () => call(api.GET('/api/v2/me')),
+    staleTime: 60_000,
+  });
 }
 
 /** Whether the person may configure providers (`ai.change_providerconfig`). */
@@ -70,19 +76,28 @@ export function useSites() {
 
 export function useProviders() {
   const api = useApi();
-  return useQuery({ queryKey: ['ai', 'providers'], queryFn: () => call(api.GET('/api/v2/ai/providers/', { params: { query: ALL } })) });
+  return useQuery({
+    queryKey: ['ai', 'providers'],
+    queryFn: () => call(api.GET('/api/v2/ai/providers/', { params: { query: ALL } })),
+  });
 }
 
 export function useAssistants() {
   const api = useApi();
   const query = { ...ALL, ordering: 'name' };
-  return useQuery({ queryKey: ['ai', 'assistants', query], queryFn: () => call(api.GET('/api/v2/ai/assistants/', { params: { query } })) });
+  return useQuery({
+    queryKey: ['ai', 'assistants', query],
+    queryFn: () => call(api.GET('/api/v2/ai/assistants/', { params: { query } })),
+  });
 }
 
 export function usePipelines() {
   const api = useApi();
   const query = { ...ALL, ordering: 'name' };
-  return useQuery({ queryKey: ['ai', 'pipelines', query], queryFn: () => call(api.GET('/api/v2/ai/pipelines/', { params: { query } })) });
+  return useQuery({
+    queryKey: ['ai', 'pipelines', query],
+    queryFn: () => call(api.GET('/api/v2/ai/pipelines/', { params: { query } })),
+  });
 }
 
 export function useSchemas() {
@@ -105,7 +120,9 @@ export const ON_A_PROMPT = { suggest: false, block_id: '', selection: '' } as co
  */
 export function newKey(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('');
 }
 
 /** The header that carries an action's key. */
@@ -125,12 +142,14 @@ export function oneClick(act?: () => void) {
 
 /** An imported document, checked for the one thing every document has (a name) before the platform reads the rest. */
 export function documentOf<T extends { name: string }>(value: unknown): T {
-  if (!isRecord(value) || typeof value.name !== 'string') throw new Error('The document is an object with a name');
+  if (!isRecord(value) || typeof value.name !== 'string')
+    throw new Error('The document is an object with a name');
   return value as T;
 }
 
 /** `{value, label}` for a Select, from rows with an id and a name. */
-export const options = (rows: { id: string; name: string }[] | undefined) => (rows ?? []).map((r) => ({ value: r.id, label: r.name }));
+export const options = (rows: { id: string; name: string }[] | undefined) =>
+  (rows ?? []).map((r) => ({ value: r.id, label: r.name }));
 
 /** What the platform said about one field of a refused request, if anything. */
 export function fieldError(error: unknown, field: string): string | undefined {
@@ -144,7 +163,17 @@ export interface Ownership {
 }
 
 /** Who sees a row (visibility) and the site it belongs to, as every owned row has them. */
-export function OwnerFields({ value, onChange, disabled, error }: { value: Ownership; onChange: (next: Ownership) => void; disabled?: boolean; error?: unknown }) {
+export function OwnerFields({
+  value,
+  onChange,
+  disabled,
+  error,
+}: {
+  value: Ownership;
+  onChange: (next: Ownership) => void;
+  disabled?: boolean;
+  error?: unknown;
+}) {
   const sites = useSites();
   return (
     <Group grow align="start">
@@ -155,12 +184,17 @@ export function OwnerFields({ value, onChange, disabled, error }: { value: Owner
         allowDeselect={false}
         disabled={disabled}
         error={fieldError(error, 'visibility')}
-        onChange={(next) => onChange({ ...value, visibility: (next as Visibility | null) ?? 'private' })}
+        onChange={(next) =>
+          onChange({ ...value, visibility: (next as Visibility | null) ?? 'private' })
+        }
       />
       <Select
         label="Site"
         description="Optional: a site you edit"
-        data={[{ value: '', label: 'No site' }, ...(sites.data ?? []).map((s) => ({ value: String(s.id), label: s.name }))]}
+        data={[
+          { value: '', label: 'No site' },
+          ...(sites.data ?? []).map((s) => ({ value: String(s.id), label: s.name })),
+        ]}
         value={value.site ? String(value.site) : ''}
         allowDeselect={false}
         disabled={disabled}
@@ -174,7 +208,13 @@ export function OwnerFields({ value, onChange, disabled, error }: { value: Owner
 const markdownExtensions = [StarterKit, Markdown];
 
 /** Markdown rendered for reading (TipTap, not editable; no injected HTML). */
-export function MarkdownView({ markdown, label = 'Rendered Markdown' }: { markdown: string; label?: string }) {
+export function MarkdownView({
+  markdown,
+  label = 'Rendered Markdown',
+}: {
+  markdown: string;
+  label?: string;
+}) {
   const editor = useEditor(
     {
       extensions: markdownExtensions,
@@ -184,7 +224,7 @@ export function MarkdownView({ markdown, label = 'Rendered Markdown' }: { markdo
       injectCSS: false,
       editorProps: { attributes: { 'aria-label': label, role: 'document' } },
     },
-    [markdown, label],
+    [markdown, label]
   );
   return (
     <Typography>
@@ -217,7 +257,7 @@ export function RunProgress({ runId, onFinal }: { runId: string; onFinal?: (run:
       onFinal?.(done);
     }
   }, [done, onFinal]);
-  if (run.isError) return <Alert color="red">{errorText(run.error)}</Alert>;
+  if (run.isError) return <Failure error={run.error} />;
   const last = steps.at(-1);
   return (
     <Group gap="xs" role="status" aria-label={`Run ${shortId(runId)}`}>
@@ -232,7 +272,13 @@ export function RunProgress({ runId, onFinal }: { runId: string; onFinal?: (run:
           Waiting for the first step…
         </Text>
       )}
-      <Anchor component="button" type="button" size="sm" title={runId} onClick={() => go({ to: 'run', id: runId })}>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        title={runId}
+        onClick={() => go({ to: 'run', id: runId })}
+      >
         Run {shortId(runId)}
       </Anchor>
     </Group>
@@ -249,17 +295,28 @@ export function Answer({ run }: { run: Run }) {
     );
   }
   const out = isRecord(run.output) ? run.output : {};
-  const markdown = typeof out.markdown === 'string' ? out.markdown : typeof out.text === 'string' ? out.text : '';
+  const markdown =
+    typeof out.markdown === 'string' ? out.markdown : typeof out.text === 'string' ? out.text : '';
   return (
     <Stack gap="xs">
-      {markdown ? <MarkdownView markdown={markdown} label="The answer" /> : <Text c="dimmed">The answer is empty.</Text>}
+      {markdown ? (
+        <MarkdownView markdown={markdown} label="The answer" />
+      ) : (
+        <Text c="dimmed">The answer is empty.</Text>
+      )}
       {out.json !== undefined ? <JsonView value={out.json} label="The structured answer" /> : null}
     </Stack>
   );
 }
 
 /** Try an assistant or a pipeline: a prompt, the run followed live, then its answer. `start` sends the action's key. */
-export function RunBox({ start, promptRequired = true }: { start: (prompt: string, key: string) => Promise<string>; promptRequired?: boolean }) {
+export function RunBox({
+  start,
+  promptRequired = true,
+}: {
+  start: (prompt: string, key: string) => Promise<string>;
+  promptRequired?: boolean;
+}) {
   const [prompt, setPrompt] = useState('');
   const [runId, setRunId] = useState<string | null>(null);
   const [answer, setAnswer] = useState<Run | null>(null);
@@ -272,13 +329,23 @@ export function RunBox({ start, promptRequired = true }: { start: (prompt: strin
   });
   return (
     <Stack gap="xs">
-      <Textarea label="Prompt" autosize minRows={2} value={prompt} onChange={(e) => setPrompt(e.currentTarget.value)} />
+      <Textarea
+        label="Prompt"
+        autosize
+        minRows={2}
+        value={prompt}
+        onChange={(e) => setPrompt(e.currentTarget.value)}
+      />
       <Group>
-        <Button disabled={promptRequired && !prompt.trim()} loading={begin.isPending} onClick={oneClick(() => begin.mutate(newKey()))}>
+        <Button
+          disabled={promptRequired && !prompt.trim()}
+          loading={begin.isPending}
+          onClick={oneClick(() => begin.mutate(newKey()))}
+        >
           Run
         </Button>
       </Group>
-      {begin.isError ? <Alert color="red">{errorText(begin.error)}</Alert> : null}
+      {begin.isError ? <Failure error={begin.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={setAnswer} /> : null}
       {answer ? <Answer run={answer} /> : null}
     </Stack>
@@ -289,26 +356,54 @@ export function RunBox({ start, promptRequired = true }: { start: (prompt: strin
 export type DocumentFormat = 'json' | 'yaml';
 
 const fileName = (name: string, format: DocumentFormat = 'json') =>
-  `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'}.${format}`;
+  `${
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'export'
+  }.${format}`;
 
 /** Export a row as a document: shown, copied, or saved as a file. A YAML document is the text `load` gives. */
-export function ExportButton({ name, load, format = 'json' }: { name: string; load: () => Promise<unknown>; format?: DocumentFormat }) {
+export function ExportButton({
+  name,
+  load,
+  format = 'json',
+}: {
+  name: string;
+  load: () => Promise<unknown>;
+  format?: DocumentFormat;
+}) {
   const [text, setText] = useState<string | null>(null);
-  const exported = useMutation({ mutationFn: load, onSuccess: (data) => setText(typeof data === 'string' ? data : JSON.stringify(data, null, 2)) });
+  const exported = useMutation({
+    mutationFn: load,
+    onSuccess: (data) => setText(typeof data === 'string' ? data : JSON.stringify(data, null, 2)),
+  });
   return (
     <>
       <Button variant="default" loading={exported.isPending} onClick={() => exported.mutate()}>
         Export
       </Button>
-      {exported.isError ? <Alert color="red">{errorText(exported.error)}</Alert> : null}
-      <Modal opened={text !== null} onClose={() => setText(null)} title={`Export ${name}`} size="lg">
+      {exported.isError ? <Failure error={exported.error} /> : null}
+      <Modal
+        opened={text !== null}
+        onClose={() => setText(null)}
+        title={`Export ${name}`}
+        size="lg"
+      >
         <Stack>
           <Code block aria-label="The exported document">
             {text}
           </Code>
           <Group>
-            <CopyButton value={text ?? ''}>{({ copied, copy }) => <Button onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>}</CopyButton>
-            <Button component="a" variant="light" href={`data:application/${format};charset=utf-8,${encodeURIComponent(text ?? '')}`} download={fileName(name, format)}>
+            <CopyButton value={text ?? ''}>
+              {({ copied, copy }) => <Button onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>}
+            </CopyButton>
+            <Button
+              component="a"
+              variant="light"
+              href={`data:application/${format};charset=utf-8,${encodeURIComponent(text ?? '')}`}
+              download={fileName(name, format)}
+            >
               Download {fileName(name, format)}
             </Button>
           </Group>
@@ -319,7 +414,11 @@ export function ExportButton({ name, load, format = 'json' }: { name: string; lo
 }
 
 /** Import a document someone exported: pasted, or read from a file. A YAML document is handed over as its text. */
-export function ImportButton(props: { label: string; onImport: (document: unknown) => Promise<unknown>; format?: DocumentFormat }) {
+export function ImportButton(props: {
+  label: string;
+  onImport: (document: unknown) => Promise<unknown>;
+  format?: DocumentFormat;
+}) {
   const { label, onImport, format = 'json' } = props;
   const [opened, setOpened] = useState(false);
   const [text, setText] = useState('');
@@ -337,7 +436,10 @@ export function ImportButton(props: { label: string; onImport: (document: unknow
       </Button>
       <Modal opened={opened} onClose={() => setOpened(false)} title={label} size="lg">
         <Stack>
-          <FileButton accept={format === 'yaml' ? 'application/yaml,.yaml,.yml' : 'application/json,.json'} onChange={(file) => void file?.text().then(setText)}>
+          <FileButton
+            accept={format === 'yaml' ? 'application/yaml,.yaml,.yml' : 'application/json,.json'}
+            onChange={(file) => void file?.text().then(setText)}
+          >
             {(button) => (
               <Button variant="default" {...button}>
                 Read a file…
@@ -345,13 +447,35 @@ export function ImportButton(props: { label: string; onImport: (document: unknow
             )}
           </FileButton>
           {format === 'yaml' ? (
-            <Textarea label="The document" description="Paste an exported document, or read one from a file" autosize minRows={8} maxRows={20} styles={MONO} value={text} onChange={(e) => setText(e.currentTarget.value)} />
+            <Textarea
+              label="The document"
+              description="Paste an exported document, or read one from a file"
+              autosize
+              minRows={8}
+              maxRows={20}
+              styles={MONO}
+              value={text}
+              onChange={(e) => setText(e.currentTarget.value)}
+            />
           ) : (
-            <JsonInput label="The document" description="Paste an exported document, or read one from a file" autosize minRows={8} maxRows={20} value={text} onChange={setText} validationError="This is not valid JSON" />
+            <JsonInput
+              label="The document"
+              description="Paste an exported document, or read one from a file"
+              autosize
+              minRows={8}
+              maxRows={20}
+              value={text}
+              onChange={setText}
+              validationError="This is not valid JSON"
+            />
           )}
-          {imported.isError ? <Alert color="red">{errorText(imported.error)}</Alert> : null}
+          {imported.isError ? <Failure error={imported.error} /> : null}
           <Group justify="end">
-            <Button disabled={!text.trim()} loading={imported.isPending} onClick={oneClick(() => imported.mutate())}>
+            <Button
+              disabled={!text.trim()}
+              loading={imported.isPending}
+              onClick={oneClick(() => imported.mutate())}
+            >
               Import
             </Button>
           </Group>
@@ -377,7 +501,7 @@ export function Rows<T extends { id: string }>(props: {
 }) {
   const { query, columns, name, onOpen, empty, label } = props;
   if (query.isPending) return <Loader aria-label={`Loading ${label}`} />;
-  if (query.isError) return <Alert color="red">{errorText(query.error)}</Alert>;
+  if (query.isError) return <Failure error={query.error} />;
   const rows = query.data?.results ?? [];
   if (rows.length === 0) {
     return (
@@ -414,13 +538,41 @@ export function Rows<T extends { id: string }>(props: {
   );
 }
 
-/** A destructive action behind a second, explicit confirmation. */
-export function ConfirmButton({ label, question, busy, onConfirm }: { label: string; question: string; busy?: boolean; onConfirm: () => void }) {
+/** An action that cannot be taken back, behind a second, explicit confirmation. `cancel` is the way out of it; `variant` and `color` are the first button's. */
+export function ConfirmButton(props: {
+  label: string;
+  question: string;
+  cancel?: string;
+  busy?: boolean;
+  disabled?: boolean;
+  size?: ButtonProps['size'];
+  variant?: ButtonProps['variant'];
+  color?: string;
+  onConfirm: () => void;
+}) {
+  const {
+    label,
+    question,
+    cancel = 'Keep it',
+    busy,
+    disabled,
+    size,
+    variant = 'subtle',
+    color = 'red',
+    onConfirm,
+  } = props;
   const [opened, setOpened] = useState(false);
   return (
     <Popover opened={opened} onChange={setOpened} trapFocus withArrow position="bottom-end">
       <Popover.Target>
-        <Button variant="subtle" color="red" loading={busy} onClick={() => setOpened((o) => !o)}>
+        <Button
+          size={size}
+          variant={variant}
+          color={color}
+          loading={busy}
+          disabled={disabled}
+          onClick={() => setOpened((o) => !o)}
+        >
           {label}
         </Button>
       </Popover.Target>
@@ -429,11 +581,11 @@ export function ConfirmButton({ label, question, busy, onConfirm }: { label: str
           <Text size="sm">{question}</Text>
           <Group gap="xs" justify="end">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Keep it
+              {cancel}
             </Button>
             <Button
               size="xs"
-              color="red"
+              color={color}
               onClick={() => {
                 setOpened(false);
                 onConfirm();
@@ -453,7 +605,8 @@ export function ReadOnlyNote({ owner, can }: { owner: string | null; can: boolea
   if (can) return null;
   return (
     <Alert color="gray">
-      {owner ? `${owner} shares this with you` : 'This is shared with you'}: you can use it; only its owner or staff change it.
+      {owner ? `${owner} shares this with you` : 'This is shared with you'}: you can use it; only
+      its owner or staff change it.
     </Alert>
   );
 }

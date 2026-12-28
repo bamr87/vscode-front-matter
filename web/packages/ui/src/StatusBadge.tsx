@@ -15,7 +15,7 @@ export const STATUS_OPTIONS = Object.entries(LOOK).map(([value, { label }]) => (
 
 export function StatusBadge({ status }: { status: PageStatus }) {
   return (
-    <Badge color={LOOK[status].color} variant="light">
+    <Badge color={LOOK[status].color} variant="light" flex="none">
       {LOOK[status].label}
     </Badge>
   );

@@ -28,8 +28,9 @@ import type { AieoAudit, AieoAuditKind } from '@zer0/api';
 import { useState } from 'react';
 
 import { MarkdownView, newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { ScoreCard } from './ScoreCard';
 import { gradeColor, readLinkMap, readPages, readScore } from './score';
@@ -72,7 +73,7 @@ export function Audits({ siteId }: { siteId?: number }) {
             site: siteId ?? null,
           },
           params: { header: once(key) },
-        }),
+        })
       ),
     onSuccess: (made) => {
       setOpen(made.audit.id);
@@ -81,36 +82,89 @@ export function Audits({ siteId }: { siteId?: number }) {
     },
   });
   const ready =
-    (kind === 'text' && content.trim()) || (kind === 'page' && pageId) || ((kind === 'url' || kind === 'site') && url.trim());
+    (kind === 'text' && content.trim()) ||
+    (kind === 'page' && pageId) ||
+    ((kind === 'url' || kind === 'site') && url.trim());
 
   return (
     <Stack>
-      <Paper withBorder p="md" component="form" aria-label="Audit" onSubmit={(e) => e.preventDefault()}>
+      <Paper
+        withBorder
+        p="md"
+        component="form"
+        aria-label="Audit"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <Stack gap="sm">
-          <SegmentedControl value={kind} onChange={(v) => setKind(v as AieoAuditKind)} data={KINDS} aria-label="What to audit" />
+          <SegmentedControl
+            value={kind}
+            onChange={(v) => setKind(v as AieoAuditKind)}
+            data={KINDS}
+            aria-label="What to audit"
+          />
           {kind === 'text' ? (
             <>
-              <Textarea label="Text to audit" autosize minRows={4} maxRows={14} value={content} onChange={(e) => setContent(e.currentTarget.value)} />
-              <Select label="Format" w={160} data={['markdown', 'html']} value={format} onChange={(v) => setFormat(v === 'html' ? 'html' : 'markdown')} allowDeselect={false} />
+              <Textarea
+                label="Text to audit"
+                autosize
+                minRows={4}
+                maxRows={14}
+                value={content}
+                onChange={(e) => setContent(e.currentTarget.value)}
+              />
+              <Select
+                label="Format"
+                w={160}
+                data={['markdown', 'html']}
+                value={format}
+                onChange={(v) => setFormat(v === 'html' ? 'html' : 'markdown')}
+                allowDeselect={false}
+              />
             </>
           ) : null}
-          {kind === 'page' ? <PagePicker label="Page" value={pageId} onChange={setPageId} siteId={siteId} /> : null}
-          {kind === 'url' || kind === 'site' ? (
-            <TextInput label={kind === 'site' ? 'Site address' : 'Page address'} placeholder="https://example.com/" value={url} onChange={(e) => setUrl(e.currentTarget.value)} />
+          {kind === 'page' ? (
+            <PagePicker label="Page" value={pageId} onChange={setPageId} siteId={siteId} />
           ) : null}
-          {kind === 'site' ? <NumberInput label="Pages to read at most" min={1} max={200} w={200} value={maxPages} onChange={(v) => setMaxPages(Number(v) || 25)} /> : null}
-          {kind === 'url' ? <Checkbox label="Screenshot it too (the visual audit, when the platform has it on)" checked={visual} onChange={(e) => setVisual(e.currentTarget.checked)} /> : null}
+          {kind === 'url' || kind === 'site' ? (
+            <TextInput
+              label={kind === 'site' ? 'Site address' : 'Page address'}
+              placeholder="https://example.com/"
+              value={url}
+              onChange={(e) => setUrl(e.currentTarget.value)}
+            />
+          ) : null}
+          {kind === 'site' ? (
+            <NumberInput
+              label="Pages to read at most"
+              min={1}
+              max={200}
+              w={200}
+              value={maxPages}
+              onChange={(v) => setMaxPages(Number(v) || 25)}
+            />
+          ) : null}
+          {kind === 'url' ? (
+            <Checkbox
+              label="Screenshot it too (the visual audit, when the platform has it on)"
+              checked={visual}
+              onChange={(e) => setVisual(e.currentTarget.checked)}
+            />
+          ) : null}
           <Switch
             label="A model's evaluation (the heuristics score it if the model fails)"
             checked={ai}
             onChange={(e) => setAi(e.currentTarget.checked)}
           />
           <Group>
-            <Button disabled={!ready} loading={start.isPending} onClick={oneClick(() => start.mutate(newKey()))}>
+            <Button
+              disabled={!ready}
+              loading={start.isPending}
+              onClick={oneClick(() => start.mutate(newKey()))}
+            >
               Audit
             </Button>
           </Group>
-          {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+          {start.isError ? <Failure error={start.error} /> : null}
           {runId ? (
             <RunProgress
               key={runId}
@@ -134,10 +188,12 @@ export function AuditView({ id }: { id: string }) {
   const api = useApi();
   const audit = useQuery({
     queryKey: ['aieo', 'audit', id],
-    queryFn: () => call(api.GET('/api/v2/aieo/audits/{public_id}/', { params: { path: { public_id: id } } })),
-    refetchInterval: (query) => (query.state.data && ['pending', 'running'].includes(query.state.data.status) ? 2000 : false),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/audits/{public_id}/', { params: { path: { public_id: id } } })),
+    refetchInterval: (query) =>
+      query.state.data && ['pending', 'running'].includes(query.state.data.status) ? 2000 : false,
   });
-  if (audit.isError) return <Alert color="red">{errorText(audit.error)}</Alert>;
+  if (audit.isError) return <Failure error={audit.error} />;
   const row = audit.data;
   if (!row) return null;
   return (
@@ -147,11 +203,17 @@ export function AuditView({ id }: { id: string }) {
           <Title order={4}>{row.target}</Title>
           <Group gap="xs">
             <Badge variant="light">{row.kind}</Badge>
-            <Badge color={row.status === 'ready' ? 'teal' : row.status === 'failed' ? 'red' : 'blue'}>{row.status}</Badge>
+            <Badge
+              color={row.status === 'ready' ? 'teal' : row.status === 'failed' ? 'red' : 'blue'}
+            >
+              {row.status}
+            </Badge>
             {row.status === 'ready' ? <ReportButton id={row.id} /> : null}
           </Group>
         </Group>
-        {row.status === 'failed' ? <Alert color="red">{row.error || 'The audit failed.'}</Alert> : null}
+        {row.status === 'failed' ? (
+          <Alert color="red">{row.error || 'The audit failed.'}</Alert>
+        ) : null}
         {row.status === 'ready' ? <Finished row={row} /> : null}
       </Stack>
     </Paper>
@@ -161,7 +223,10 @@ export function AuditView({ id }: { id: string }) {
 function Finished({ row }: { row: AieoAudit }) {
   const pages = readPages(row.pages);
   const links = readLinkMap(row.result);
-  const benchmark = row.benchmark as { percentile?: number | null; similar?: { target?: string; score?: number | null }[] };
+  const benchmark = row.benchmark as {
+    percentile?: number | null;
+    similar?: { target?: string; score?: number | null }[];
+  };
   const similar = (benchmark.similar ?? []).filter((s) => typeof s.target === 'string');
   return (
     <Stack gap="sm">
@@ -197,7 +262,15 @@ function Finished({ row }: { row: AieoAudit }) {
                 <Table.Tr key={p.url}>
                   <Table.Td>{p.title || p.url}</Table.Td>
                   <Table.Td>{p.foundBy}</Table.Td>
-                  <Table.Td>{p.score === null ? <Text c="red" size="sm">{p.error}</Text> : `${p.score} (${p.grade})`}</Table.Td>
+                  <Table.Td>
+                    {p.score === null ? (
+                      <Text c="red" size="sm">
+                        {p.error}
+                      </Text>
+                    ) : (
+                      `${p.score} (${p.grade})`
+                    )}
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -220,15 +293,23 @@ function ReportButton({ id }: { id: string }) {
   const report = useQuery({
     queryKey: ['aieo', 'report', id],
     enabled: shown,
-    queryFn: () => call(api.GET('/api/v2/aieo/audits/{public_id}/report/', { params: { path: { public_id: id } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/aieo/audits/{public_id}/report/', { params: { path: { public_id: id } } })
+      ),
   });
   return (
     <>
       <Button size="xs" variant="default" onClick={() => setShown(true)}>
         Report
       </Button>
-      <Modal opened={shown} onClose={() => setShown(false)} title={report.data?.filename ?? 'Report'} size="xl">
-        {report.isError ? <Alert color="red">{errorText(report.error)}</Alert> : null}
+      <Modal
+        opened={shown}
+        onClose={() => setShown(false)}
+        title={report.data?.filename ?? 'Report'}
+        size="xl"
+      >
+        {report.isError ? <Failure error={report.error} /> : null}
         {report.data ? (
           <Stack>
             <CopyButton value={report.data.markdown}>
@@ -250,13 +331,14 @@ function History({ siteId, onOpen }: { siteId?: number; onOpen: (id: string) => 
   const api = useApi();
   const audits = useQuery({
     queryKey: ['aieo', 'audits', siteId],
-    queryFn: () => call(api.GET('/api/v2/aieo/audits/', { params: { query: { site: siteId, page_size: 50 } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/audits/', { params: { query: { site: siteId, page_size: 50 } } })),
   });
   const rows = audits.data?.results ?? [];
   return (
     <Stack gap="xs">
       <Title order={4}>History</Title>
-      {audits.isError ? <Alert color="red">{errorText(audits.error)}</Alert> : null}
+      {audits.isError ? <Failure error={audits.error} /> : null}
       {rows.length === 0 && audits.isSuccess ? <Text c="dimmed">No audits yet.</Text> : null}
       {rows.length ? (
         <Table aria-label="Audit history" highlightOnHover>

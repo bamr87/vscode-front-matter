@@ -7,14 +7,43 @@
 // write from — or to a draft, which opens as a brief to review and apply.
 // Every request that starts a run carries its Idempotency-Key, and its
 // controls wait while it is out. Reachable from the AI area and from Create.
-import { Alert, Badge, Button, Card, Group, Loader, Menu, Paper, SegmentedControl, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Menu,
+  Paper,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Conversation, Message } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
-import { ALL, isRecord, MarkdownView, newKey, once, oneClick, options, ReadOnlyNote, Rows, RunProgress, useAssistants, usePipelines } from './shared';
+import { Failure } from '../help/help';
+import {
+  ALL,
+  isRecord,
+  MarkdownView,
+  newKey,
+  once,
+  oneClick,
+  options,
+  ReadOnlyNote,
+  Rows,
+  RunProgress,
+  useAssistants,
+  usePipelines,
+} from './shared';
 
 export function ConversationList({ siteId }: { siteId?: number }) {
   const api = useApi();
@@ -28,10 +57,16 @@ export function ConversationList({ siteId }: { siteId?: number }) {
     queryFn: () => call(api.GET('/api/v2/ai/conversations/', { params: { query } })),
   });
   const start = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/ai/conversations/', { body: { title: title.trim() || 'New conversation', assistant, site: siteId ?? null } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/ai/conversations/', {
+          body: { title: title.trim() || 'New conversation', assistant, site: siteId ?? null },
+        })
+      ),
     onSuccess: (made) => go({ to: 'conversation', id: made.id }),
   });
-  const nameOf = (id: string | null | undefined) => assistants.data?.results.find((a) => a.id === id)?.name ?? '—';
+  const nameOf = (id: string | null | undefined) =>
+    assistants.data?.results.find((a) => a.id === id)?.name ?? '—';
   return (
     <Stack>
       <Card withBorder>
@@ -42,13 +77,25 @@ export function ConversationList({ siteId }: { siteId?: number }) {
           }}
         >
           <Group align="end">
-            <TextInput label="A new conversation" placeholder="What about?" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
-            <Select label="With" placeholder="Choose an assistant" data={options(assistants.data?.results)} value={assistant} searchable onChange={setAssistant} />
+            <TextInput
+              label="A new conversation"
+              placeholder="What about?"
+              value={title}
+              onChange={(e) => setTitle(e.currentTarget.value)}
+            />
+            <Select
+              label="With"
+              placeholder="Choose an assistant"
+              data={options(assistants.data?.results)}
+              value={assistant}
+              searchable
+              onChange={setAssistant}
+            />
             <Button type="submit" loading={start.isPending} onClick={oneClick()}>
               Start
             </Button>
           </Group>
-          {start.isError ? <Alert color="red" mt="xs">{errorText(start.error)}</Alert> : null}
+          {start.isError ? <Failure error={start.error} mt="xs" /> : null}
         </form>
       </Card>
       <Rows
@@ -61,7 +108,10 @@ export function ConversationList({ siteId }: { siteId?: number }) {
           { title: 'Updated', cell: (c) => new Date(c.updated_at).toLocaleString() },
           { title: 'Owner', cell: (c) => c.owner ?? '—' },
         ]}
-        empty={{ title: 'No conversations yet', description: 'Start one above: brainstorm, outline, or ask for a first draft.' }}
+        empty={{
+          title: 'No conversations yet',
+          description: 'Start one above: brainstorm, outline, or ask for a first draft.',
+        }}
       />
     </Stack>
   );
@@ -80,7 +130,10 @@ type Show = keyof typeof SHOW;
 const PAGE = 50;
 
 /** The cursor in a next-page link, if there is one. */
-const cursorOf = (next: string | null | undefined) => (next ? (new URL(next, 'http://studio.invalid').searchParams.get('cursor') ?? undefined) : undefined);
+const cursorOf = (next: string | null | undefined) =>
+  next
+    ? (new URL(next, 'http://studio.invalid').searchParams.get('cursor') ?? undefined)
+    : undefined;
 
 /**
  * A conversation's messages that the filter keeps, newest page first (`ordering=-seq`), each further page the
@@ -92,8 +145,17 @@ function useMessages(id: string, show: Show) {
     queryKey: ['ai', 'messages', id, show],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => {
-      const query = { page_size: PAGE, ordering: '-seq' as const, ...SHOW[show], ...(pageParam ? { cursor: pageParam } : {}) };
-      return call(api.GET('/api/v2/ai/conversations/{public_id}/messages/', { params: { path: { public_id: id }, query } }));
+      const query = {
+        page_size: PAGE,
+        ordering: '-seq' as const,
+        ...SHOW[show],
+        ...(pageParam ? { cursor: pageParam } : {}),
+      };
+      return call(
+        api.GET('/api/v2/ai/conversations/{public_id}/messages/', {
+          params: { path: { public_id: id }, query },
+        })
+      );
     },
     getNextPageParam: (last) => cursorOf(last.next),
   });
@@ -103,14 +165,17 @@ export function ConversationThread({ id }: { id: string }) {
   const api = useApi();
   const conversation = useQuery({
     queryKey: ['ai', 'conversation', id],
-    queryFn: () => call(api.GET('/api/v2/ai/conversations/{public_id}/', { params: { path: { public_id: id } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/ai/conversations/{public_id}/', { params: { path: { public_id: id } } })
+      ),
   });
   const [show, setShow] = useState<Show>('all');
   const messages = useMessages(id, show);
   // The platform sends the newest first; the thread reads top to bottom, oldest first.
   const shown = (messages.data?.pages ?? []).flatMap((page) => page.results).reverse();
   if (conversation.isPending) return <Loader aria-label="Loading the conversation" />;
-  if (conversation.isError) return <Alert color="red">{errorText(conversation.error)}</Alert>;
+  if (conversation.isError) return <Failure error={conversation.error} />;
   return (
     <Stack>
       <ThreadHeader conversation={conversation.data} />
@@ -127,11 +192,22 @@ export function ConversationThread({ id }: { id: string }) {
         ]}
       />
       {messages.isPending ? <Loader aria-label="Loading the messages" /> : null}
-      {messages.isError ? <Alert color="red">{errorText(messages.error)}</Alert> : null}
-      {messages.data && shown.length === 0 ? <Text c="dimmed">{show === 'all' ? 'No messages yet: say something below.' : 'No message is shown by this filter.'}</Text> : null}
+      {messages.isError ? <Failure error={messages.error} /> : null}
+      {messages.data && shown.length === 0 ? (
+        <Text c="dimmed">
+          {show === 'all'
+            ? 'No messages yet: say something below.'
+            : 'No message is shown by this filter.'}
+        </Text>
+      ) : null}
       {messages.hasNextPage ? (
         <Group justify="center">
-          <Button variant="subtle" size="xs" loading={messages.isFetchingNextPage} onClick={() => void messages.fetchNextPage()}>
+          <Button
+            variant="subtle"
+            size="xs"
+            loading={messages.isFetchingNextPage}
+            onClick={() => void messages.fetchNextPage()}
+          >
             Load earlier messages
           </Button>
         </Group>
@@ -153,8 +229,14 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
   const pipelines = usePipelines();
   const change = useMutation({
     mutationFn: (body: { assistant?: string | null; pipeline?: string | null }) =>
-      call(api.PATCH('/api/v2/ai/conversations/{public_id}/', { params: { path: { public_id: conversation.id } }, body })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['ai', 'conversation', conversation.id] }),
+      call(
+        api.PATCH('/api/v2/ai/conversations/{public_id}/', {
+          params: { path: { public_id: conversation.id } },
+          body,
+        })
+      ),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ['ai', 'conversation', conversation.id] }),
   });
   return (
     <Stack gap="xs">
@@ -178,7 +260,7 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
           onChange={(next) => change.mutate({ pipeline: next || null })}
         />
       </Group>
-      {change.isError ? <Alert color="red">{errorText(change.error)}</Alert> : null}
+      {change.isError ? <Failure error={change.error} /> : null}
     </Stack>
   );
 }
@@ -187,7 +269,12 @@ const WHO: Record<string, string> = { user: 'You', system: 'Note' };
 
 function usage(message: Message) {
   const u = isRecord(message.usage) ? message.usage : {};
-  const parts = [message.provider, message.model, typeof u.tokens === 'number' ? `${u.tokens} tokens` : '', typeof u.cost_usd === 'string' ? `$${u.cost_usd}` : ''];
+  const parts = [
+    message.provider,
+    message.model,
+    typeof u.tokens === 'number' ? `${u.tokens} tokens` : '',
+    typeof u.cost_usd === 'string' ? `$${u.cost_usd}` : '',
+  ];
   return parts.filter(Boolean).join(' · ');
 }
 
@@ -197,27 +284,52 @@ function MessageItem({ message, conversation }: { message: Message; conversation
   const qc = useQueryClient();
   const assistants = useAssistants();
   const at = (key: string) => ({ params: { path: { public_id: message.id }, header: once(key) } });
-  const refresh = () => void qc.invalidateQueries({ queryKey: ['ai', 'messages', conversation.id] });
+  const refresh = () =>
+    void qc.invalidateQueries({ queryKey: ['ai', 'messages', conversation.id] });
   const rerun = useMutation({
     mutationFn: ({ assistant, key }: { assistant?: string; key: string }) =>
-      call(api.POST('/api/v2/ai/messages/{public_id}/rerun/', { ...at(key), body: assistant ? { assistant } : {} })),
+      call(
+        api.POST('/api/v2/ai/messages/{public_id}/rerun/', {
+          ...at(key),
+          body: assistant ? { assistant } : {},
+        })
+      ),
     onSuccess: refresh,
   });
   const promote = useMutation({
-    mutationFn: ({ to, key }: { to: 'brief' | 'draft'; key: string }) => call(api.POST('/api/v2/ai/messages/{public_id}/promote/', { ...at(key), body: { to } })),
+    mutationFn: ({ to, key }: { to: 'brief' | 'draft'; key: string }) =>
+      call(api.POST('/api/v2/ai/messages/{public_id}/promote/', { ...at(key), body: { to } })),
     onSuccess: ({ brief }) => {
       void qc.invalidateQueries({ queryKey: ['ai'] });
       go({ to: 'brief', id: brief.id });
     },
   });
-  const remove = useMutation({ mutationFn: () => call(api.DELETE('/api/v2/ai/messages/{public_id}/', { params: { path: { public_id: message.id } } })), onSuccess: refresh });
-  const who = message.role === 'assistant' ? (assistants.data?.results.find((a) => a.id === message.assistant)?.name ?? 'Assistant') : (WHO[message.role] ?? message.role);
+  const remove = useMutation({
+    mutationFn: () =>
+      call(
+        api.DELETE('/api/v2/ai/messages/{public_id}/', {
+          params: { path: { public_id: message.id } },
+        })
+      ),
+    onSuccess: refresh,
+  });
+  const who =
+    message.role === 'assistant'
+      ? (assistants.data?.results.find((a) => a.id === message.assistant)?.name ?? 'Assistant')
+      : (WHO[message.role] ?? message.role);
   const working = message.status === 'queued' || message.status === 'running';
   // While one of this message's requests is out, its menu starts nothing else: each would be another run or brief.
   const busy = rerun.isPending || promote.isPending || remove.isPending;
   const failure = rerun.error ?? promote.error ?? remove.error;
   return (
-    <Paper component="li" withBorder p="sm" style={{ listStyle: 'none' }} aria-label={`${who}, message ${message.seq}`} bg={message.role === 'user' ? 'var(--zer0-bg-inset)' : undefined}>
+    <Paper
+      component="li"
+      withBorder
+      p="sm"
+      style={{ listStyle: 'none' }}
+      aria-label={`${who}, message ${message.seq}`}
+      bg={message.role === 'user' ? 'var(--zer0-bg-inset)' : undefined}
+    >
       <Group justify="space-between" mb={4}>
         <Group gap="xs">
           <Text fw={600} size="sm">
@@ -232,7 +344,12 @@ function MessageItem({ message, conversation }: { message: Message; conversation
         {conversation.can_edit && !working ? (
           <Menu position="bottom-end">
             <Menu.Target>
-              <Button size="compact-xs" variant="subtle" loading={busy} aria-label={`Actions for message ${message.seq}`}>
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                loading={busy}
+                aria-label={`Actions for message ${message.seq}`}
+              >
                 ⋯
               </Button>
             </Menu.Target>
@@ -246,17 +363,27 @@ function MessageItem({ message, conversation }: { message: Message; conversation
                     .filter((a) => a.id !== message.assistant)
                     .slice(0, 8)
                     .map((a) => (
-                      <Menu.Item key={a.id} disabled={busy} onClick={() => rerun.mutate({ assistant: a.id, key: newKey() })}>
+                      <Menu.Item
+                        key={a.id}
+                        disabled={busy}
+                        onClick={() => rerun.mutate({ assistant: a.id, key: newKey() })}
+                      >
                         Ask {a.name} instead
                       </Menu.Item>
                     ))}
                   <Menu.Divider />
                 </>
               ) : null}
-              <Menu.Item disabled={busy || !message.text.trim()} onClick={() => promote.mutate({ to: 'brief', key: newKey() })}>
+              <Menu.Item
+                disabled={busy || !message.text.trim()}
+                onClick={() => promote.mutate({ to: 'brief', key: newKey() })}
+              >
                 Promote to a brief
               </Menu.Item>
-              <Menu.Item disabled={busy || !message.text.trim()} onClick={() => promote.mutate({ to: 'draft', key: newKey() })}>
+              <Menu.Item
+                disabled={busy || !message.text.trim()}
+                onClick={() => promote.mutate({ to: 'draft', key: newKey() })}
+              >
                 Promote to a draft
               </Menu.Item>
               <Menu.Divider />
@@ -287,7 +414,7 @@ function MessageItem({ message, conversation }: { message: Message; conversation
           {usage(message)}
         </Text>
       ) : null}
-      {failure ? <Alert color="red" mt="xs">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} mt="xs" /> : null}
     </Paper>
   );
 }
@@ -299,18 +426,32 @@ function Composer({ conversation }: { conversation: Conversation }) {
   const [text, setText] = useState('');
   const [assistant, setAssistant] = useState<string | null>(null);
   const [pipelineRun, setPipelineRun] = useState<string | null>(null);
-  const refresh = () => void qc.invalidateQueries({ queryKey: ['ai', 'messages', conversation.id] });
-  const at = (key: string) => ({ params: { path: { public_id: conversation.id }, header: once(key) } });
+  const refresh = () =>
+    void qc.invalidateQueries({ queryKey: ['ai', 'messages', conversation.id] });
+  const at = (key: string) => ({
+    params: { path: { public_id: conversation.id }, header: once(key) },
+  });
   const send = useMutation({
     mutationFn: (key: string) =>
-      call(api.POST('/api/v2/ai/conversations/{public_id}/messages/', { ...at(key), body: { text, answer: true, ...(assistant ? { assistant } : {}) } })),
+      call(
+        api.POST('/api/v2/ai/conversations/{public_id}/messages/', {
+          ...at(key),
+          body: { text, answer: true, ...(assistant ? { assistant } : {}) },
+        })
+      ),
     onSuccess: () => {
       setText('');
       refresh();
     },
   });
   const runPipeline = useMutation({
-    mutationFn: (key: string) => call(api.POST('/api/v2/ai/conversations/{public_id}/run-pipeline/', { ...at(key), body: { prompt: text } })),
+    mutationFn: (key: string) =>
+      call(
+        api.POST('/api/v2/ai/conversations/{public_id}/run-pipeline/', {
+          ...at(key),
+          body: { prompt: text },
+        })
+      ),
     onSuccess: ({ run }) => {
       setText('');
       setPipelineRun(run.id);
@@ -351,22 +492,35 @@ function Composer({ conversation }: { conversation: Conversation }) {
             <Select
               miw={260}
               label="Who answers this one"
-              data={[{ value: '', label: 'The conversation’s assistant' }, ...options(assistants.data?.results)]}
+              data={[
+                { value: '', label: 'The conversation’s assistant' },
+                ...options(assistants.data?.results),
+              ]}
               value={assistant ?? ''}
               allowDeselect={false}
               onChange={(next) => setAssistant(next || null)}
             />
-            <Button type="submit" disabled={!text.trim() || busy} loading={send.isPending} onClick={oneClick()}>
+            <Button
+              type="submit"
+              disabled={!text.trim() || busy}
+              loading={send.isPending}
+              onClick={oneClick()}
+            >
               {replier ? 'Send' : 'Add a note'}
             </Button>
             {conversation.pipeline ? (
-              <Button variant="light" disabled={busy} loading={runPipeline.isPending} onClick={oneClick(() => runPipeline.mutate(newKey()))}>
+              <Button
+                variant="light"
+                disabled={busy}
+                loading={runPipeline.isPending}
+                onClick={oneClick(() => runPipeline.mutate(newKey()))}
+              >
                 Run the pipeline
               </Button>
             ) : null}
           </Group>
           {pipelineRun ? <RunProgress runId={pipelineRun} onFinal={refresh} /> : null}
-          {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+          {failure ? <Failure error={failure} /> : null}
         </Stack>
       </form>
     </Card>

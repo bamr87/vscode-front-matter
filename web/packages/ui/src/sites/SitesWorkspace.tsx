@@ -4,24 +4,44 @@
 // repository's workspace.yml declares, a checkout under SITES_DIR, or a path
 // typed in — whose first sync starts at once, and the way to the content
 // outlets' switches. Opening a site goes to its view.
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ManagedSite, Site } from '@zer0/api';
 import { useState } from 'react';
 
 import { oneClick, useMe } from '../ai/shared';
-import { ApiError, call, errorText } from '../call';
+import { ApiError, call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 
 export function rendersWith(managed: ManagedSite): string {
   if (managed.render !== 'jekyll-theme') return 'React renderer';
   return `Jekyll theme ${managed.theme_tag || '(no tag)'} · ${managed.server || 'no server'}`;
 }
 
-export const when = (at: string | null | undefined) => (at ? new Date(at).toLocaleString() : 'never');
+export const when = (at: string | null | undefined) =>
+  at ? new Date(at).toLocaleString() : 'never';
 
 export function DoctorBadges({ managed }: { managed: ManagedSite }) {
-  if (!managed.last_doctor_at) return <Text size="sm" c="dimmed">not checked</Text>;
+  if (!managed.last_doctor_at)
+    return (
+      <Text size="sm" c="dimmed">
+        not checked
+      </Text>
+    );
   return (
     <Group gap={4}>
       <Badge color={managed.errors ? 'red' : 'teal'} variant="light">
@@ -40,7 +60,7 @@ export function SitesWorkspace() {
   const sites = useQuery({ queryKey: ['sites'], queryFn: () => call(api.GET('/api/v2/sites/')) });
   const manages = useMe().data?.permissions.includes('sites.manage_site') ?? false;
   if (sites.isPending) return <Loader />;
-  if (sites.isError) return <Alert color="red">{errorText(sites.error)}</Alert>;
+  if (sites.isError) return <Failure error={sites.error} />;
   return (
     <Stack>
       {manages ? (
@@ -66,7 +86,12 @@ export function SitesWorkspace() {
             {sites.data.map((site: Site) => (
               <Table.Tr key={site.id}>
                 <Table.Td>
-                  <Anchor component="button" type="button" fw={600} onClick={() => go({ to: 'site', id: site.id })}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    fw={600}
+                    onClick={() => go({ to: 'site', id: site.id })}
+                  >
                     {site.name}
                   </Anchor>
                   <Text size="xs" c="dimmed">
@@ -79,7 +104,9 @@ export function SitesWorkspace() {
                     <Table.Td>
                       <Text size="sm">{site.managed.checkout}</Text>
                       <Text size="xs" c="dimmed">
-                        {site.managed.content_source === 'files' ? 'people edit the files' : 'generated from the platform'}
+                        {site.managed.content_source === 'files'
+                          ? 'people edit the files'
+                          : 'generated from the platform'}
                       </Text>
                     </Table.Td>
                     <Table.Td>{when(site.managed.last_synced_at)}</Table.Td>
@@ -90,7 +117,7 @@ export function SitesWorkspace() {
                 ) : (
                   <Table.Td colSpan={4}>
                     <Text size="sm" c="dimmed">
-                      Not managed: register its checkout below.
+                      Not connected to its files yet. Someone who manages sites can register it.
                     </Text>
                   </Table.Td>
                 )}
@@ -114,7 +141,11 @@ export function RegisterSite() {
   const [typed, setTyped] = useState('');
   const [key, setKey] = useState('');
   const mayRegister = useMe().data?.permissions.includes('sites.manage_site') ?? false;
-  const candidates = useQuery({ queryKey: ['site-candidates'], queryFn: () => call(api.GET('/api/v2/sites/discover/')), enabled: mayRegister });
+  const candidates = useQuery({
+    queryKey: ['site-candidates'],
+    queryFn: () => call(api.GET('/api/v2/sites/discover/')),
+    enabled: mayRegister,
+  });
   const register = useMutation({
     mutationFn: (vars: { checkout: string; key: string }) =>
       call(api.POST('/api/v2/sites/', { body: { checkout: vars.checkout, key: vars.key } })),
@@ -124,21 +155,28 @@ export function RegisterSite() {
       go({ to: 'site', id: made.site.id });
     },
   });
-  if (!mayRegister || (candidates.error instanceof ApiError && candidates.error.status === 403)) return null;
+  if (!mayRegister || (candidates.error instanceof ApiError && candidates.error.status === 403))
+    return null;
   const chosen = typed.trim() || checkout || '';
   return (
     <Card withBorder>
       <Stack gap="xs">
-        <Title order={4}>Register a site</Title>
+        <Title order={3} size="h4">
+          Register a site
+        </Title>
         <Text size="sm" c="dimmed">
           Its pages are read in at once (a sync job you can follow); its files stay where they are.
         </Text>
-        {candidates.isError ? <Alert color="red">{errorText(candidates.error)}</Alert> : null}
+        {candidates.isError ? <Failure error={candidates.error} /> : null}
         <Group align="end" grow>
           <Select
             label="A known checkout"
+            description="The folder on the server that holds the site’s files."
             placeholder={candidates.data?.length ? 'Pick one' : 'None left to register'}
-            data={(candidates.data ?? []).map((c) => ({ value: c.checkout, label: `${c.key} — ${c.checkout}` }))}
+            data={(candidates.data ?? []).map((c) => ({
+              value: c.checkout,
+              label: `${c.key} — ${c.checkout}`,
+            }))}
             value={checkout}
             onChange={(value) => {
               setCheckout(value);
@@ -146,10 +184,21 @@ export function RegisterSite() {
             }}
             clearable
           />
-          <TextInput label="…or its path" placeholder="sites/drsai" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} />
-          <TextInput label="Key" description="Letters, digits and hyphens" value={key} onChange={(e) => setKey(e.currentTarget.value)} />
+          <TextInput
+            label="…or its path"
+            description="If it is not in the list."
+            placeholder="sites/drsai"
+            value={typed}
+            onChange={(e) => setTyped(e.currentTarget.value)}
+          />
+          <TextInput
+            label="Key"
+            description="Letters, digits and hyphens"
+            value={key}
+            onChange={(e) => setKey(e.currentTarget.value)}
+          />
         </Group>
-        {register.isError ? <Alert color="red">{errorText(register.error)}</Alert> : null}
+        {register.isError ? <Failure error={register.error} /> : null}
         <Group>
           <Button
             disabled={!chosen}

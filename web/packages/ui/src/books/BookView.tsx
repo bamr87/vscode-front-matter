@@ -7,15 +7,31 @@
 // endpoints, never published here — the switch for the brand guard's built-in
 // bans on its chapters among them; its other files are saved the same way, one
 // at a time.
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Progress, SimpleGrid, Stack, Table, Tabs, Text, TextInput, Title } from '@mantine/core';
+import {
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Progress,
+  SimpleGrid,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
 import { DiffView } from '../DiffView';
 import { FieldsPanel, type FieldValues } from '../FieldsPanel';
+import { Failure } from '../help/help';
 import { StatusBadge } from '../StatusBadge';
 import { BookAssist } from './BookAssist';
 import { BookFiles } from './BookFiles';
@@ -49,7 +65,7 @@ export function BookView({ bookId }: { bookId: number }) {
     queryFn: () => call(api.GET('/api/v2/books/{id}/', { params: { path: { id: bookId } } })),
   });
   if (book.isPending) return <Loader />;
-  if (book.isError) return <Alert color="red">{errorText(book.error)}</Alert>;
+  if (book.isError) return <Failure error={book.error} />;
   const data = book.data;
   return (
     <Stack>
@@ -124,7 +140,8 @@ function Stats({ book }: { book: BookDetail }) {
           {target} words of prose
         </Text>
         <Text size="sm" c="dimmed">
-          {stats.chapters} of {stats.planned_chapters} chapters · {Math.round(stats.progress * 100)}%
+          {stats.chapters} of {stats.planned_chapters} chapters · {Math.round(stats.progress * 100)}
+          %
         </Text>
       </Group>
       <Progress value={stats.progress * 100} mt="xs" aria-label="Progress" />
@@ -138,12 +155,14 @@ function Stats({ book }: { book: BookDetail }) {
         </Group>
         {stats.longest ? (
           <Text size="sm">
-            Longest: ch{stats.longest.number} {stats.longest.title} ({stats.longest.word_count.toLocaleString()})
+            Longest: ch{stats.longest.number} {stats.longest.title} (
+            {stats.longest.word_count.toLocaleString()})
           </Text>
         ) : null}
         {stats.shortest ? (
           <Text size="sm">
-            Shortest: ch{stats.shortest.number} {stats.shortest.title} ({stats.shortest.word_count.toLocaleString()})
+            Shortest: ch{stats.shortest.number} {stats.shortest.title} (
+            {stats.shortest.word_count.toLocaleString()})
           </Text>
         ) : null}
       </SimpleGrid>
@@ -170,12 +189,15 @@ export function BookFields({
   const qc = useQueryClient();
   const page = useQuery({
     queryKey: ['page', pageId],
-    queryFn: () => call(api.GET('/api/v2/content/pages/{id}/', { params: { path: { id: pageId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/content/pages/{id}/', { params: { path: { id: pageId } } })),
   });
   const [edits, setEdits] = useState<FieldValues>({});
   const values = { ...page.data?.fields, ...incoming, ...edits };
   const changed = Object.fromEntries(
-    Object.entries({ ...incoming, ...edits }).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(page.data?.fields[name])),
+    Object.entries({ ...incoming, ...edits }).filter(
+      ([name, value]) => JSON.stringify(value) !== JSON.stringify(page.data?.fields[name])
+    )
   );
   const save = useMutation({
     mutationFn: () =>
@@ -183,7 +205,7 @@ export function BookFields({
         api.PATCH('/api/v2/content/pages/{id}/', {
           params: { path: { id: pageId } },
           body: { base_revision_id: page.data?.latest_revision?.id ?? null, fields: changed },
-        }),
+        })
       ),
     onSuccess: (saved) => {
       qc.setQueryData(['page', pageId], saved);
@@ -193,18 +215,33 @@ export function BookFields({
     },
   });
   if (page.isPending) return <Loader />;
-  if (page.isError) return <Alert color="red">{errorText(page.error)}</Alert>;
-  const specs = page.data.field_specs.filter((spec) => names.includes(spec.name)).sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
+  if (page.isError) return <Failure error={page.error} />;
+  const specs = page.data.field_specs
+    .filter((spec) => names.includes(spec.name))
+    .sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
   const dirty = Object.keys(changed).length > 0;
   return (
     <Stack maw={860}>
-      <FieldsPanel specs={specs} values={values} disabled={!editable} onChange={(name, value) => setEdits((e) => ({ ...e, [name]: value }))} />
-      {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+      <FieldsPanel
+        specs={specs}
+        values={values}
+        disabled={!editable}
+        onChange={(name, value) => setEdits((e) => ({ ...e, [name]: value }))}
+      />
+      {save.isError ? <Failure error={save.error} /> : null}
       <Group>
-        <Button disabled={!dirty || !editable} loading={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          disabled={!dirty || !editable}
+          loading={save.isPending}
+          onClick={() => save.mutate()}
+        >
           Save draft
         </Button>
-        {dirty ? <Text size="sm" c="orange">Unsaved changes</Text> : null}
+        {dirty ? (
+          <Text size="sm" c="orange">
+            Unsaved changes
+          </Text>
+        ) : null}
       </Group>
     </Stack>
   );
@@ -214,14 +251,21 @@ function Outline({ bookId, editable }: { bookId: number; editable: boolean }) {
   const api = useApi();
   const page = useQuery({
     queryKey: ['page', bookId],
-    queryFn: () => call(api.GET('/api/v2/content/pages/{id}/', { params: { path: { id: bookId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/content/pages/{id}/', { params: { path: { id: bookId } } })),
   });
   const [proposed, setProposed] = useState<string | null>(null);
   const [taken, setTaken] = useState<string | null>(null);
   const current = String(page.data?.fields.outline ?? '');
   return (
     <SimpleGrid cols={{ base: 1, lg: 2 }}>
-      <BookFields key={taken ?? 'outline'} pageId={bookId} names={['outline']} editable={editable} incoming={taken === null ? undefined : { outline: taken }} />
+      <BookFields
+        key={taken ?? 'outline'}
+        pageId={bookId}
+        names={['outline']}
+        editable={editable}
+        incoming={taken === null ? undefined : { outline: taken }}
+      />
       <Stack>
         <BookAssist bookId={bookId} onOutline={setProposed} />
         {proposed !== null ? (
@@ -251,7 +295,13 @@ function Chapters({ book }: { book: BookDetail }) {
   const qc = useQueryClient();
   const [title, setTitle] = useState('');
   const add = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/books/{id}/chapters/', { params: { path: { id: book.id } }, body: { title } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/books/{id}/chapters/', {
+          params: { path: { id: book.id } },
+          body: { title },
+        })
+      ),
     onSuccess: (detail) => {
       qc.setQueryData(['book', book.id], detail);
       setTitle('');
@@ -278,7 +328,11 @@ function Chapters({ book }: { book: BookDetail }) {
               <Table.Td>{chapter.number ?? '?'}</Table.Td>
               <Table.Td>
                 {chapter.id !== null ? (
-                  <Anchor component="button" type="button" onClick={() => go({ to: 'chapter', book: book.id, id: chapter.id ?? 0 })}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    onClick={() => go({ to: 'chapter', book: book.id, id: chapter.id ?? 0 })}
+                  >
                     {chapter.title}
                   </Anchor>
                 ) : (
@@ -299,13 +353,18 @@ function Chapters({ book }: { book: BookDetail }) {
       </Table>
       {book.can_add_chapter ? (
         <Group align="end">
-          <TextInput label="Next chapter" placeholder="Its title" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
+          <TextInput
+            label="Next chapter"
+            placeholder="Its title"
+            value={title}
+            onChange={(e) => setTitle(e.currentTarget.value)}
+          />
           <Button disabled={!title.trim()} loading={add.isPending} onClick={() => add.mutate()}>
             Add chapter
           </Button>
         </Group>
       ) : null}
-      {add.isError ? <Alert color="red">{errorText(add.error)}</Alert> : null}
+      {add.isError ? <Failure error={add.error} /> : null}
     </Stack>
   );
 }
@@ -314,10 +373,11 @@ export function Checks({ bookId, path }: { bookId: number; path?: string }) {
   const api = useApi();
   const issues = useQuery({
     queryKey: ['book-issues', bookId],
-    queryFn: () => call(api.GET('/api/v2/books/{id}/issues/', { params: { path: { id: bookId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/books/{id}/issues/', { params: { path: { id: bookId } } })),
   });
   if (issues.isPending) return <Loader size="sm" />;
-  if (issues.isError) return <Alert color="red">{errorText(issues.error)}</Alert>;
+  if (issues.isError) return <Failure error={issues.error} />;
   const shown = issues.data.filter((issue) => path === undefined || issue.path === path);
   if (shown.length === 0) return <Text c="dimmed">No findings.</Text>;
   const byFile = new Map<string, BookIssue[]>();
@@ -354,7 +414,11 @@ function Manuscript({ bookId }: { bookId: number }) {
     queryKey: ['manuscript', bookId, withOutline],
     enabled: asked,
     queryFn: () =>
-      call(api.GET('/api/v2/books/{id}/manuscript/', { params: { path: { id: bookId }, query: { include_outline: withOutline } } })),
+      call(
+        api.GET('/api/v2/books/{id}/manuscript/', {
+          params: { path: { id: bookId }, query: { include_outline: withOutline } },
+        })
+      ),
   });
   return (
     <Stack>
@@ -366,14 +430,18 @@ function Manuscript({ bookId }: { bookId: number }) {
           {withOutline ? 'Without the outline' : 'With the outline'}
         </Button>
       </Group>
-      {built.isError ? <Alert color="red">{errorText(built.error)}</Alert> : null}
+      {built.isError ? <Failure error={built.error} /> : null}
       {built.data ? (
         <Card withBorder>
           <Group justify="space-between">
             <Text size="sm">
-              {built.data.word_count.toLocaleString()} words · title page, act headings, the prose of every chapter
+              {built.data.word_count.toLocaleString()} words · title page, act headings, the prose
+              of every chapter
             </Text>
-            <Anchor href={`data:text/markdown;charset=utf-8,${encodeURIComponent(built.data.markdown)}`} download={built.data.filename}>
+            <Anchor
+              href={`data:text/markdown;charset=utf-8,${encodeURIComponent(built.data.markdown)}`}
+              download={built.data.filename}
+            >
               Download {built.data.filename}
             </Anchor>
           </Group>

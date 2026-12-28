@@ -8,7 +8,7 @@ An editor opens the review inbox, reads an agent's suggestion as a before/after 
 
 | Image | Viewport | What to look at |
 | --- | --- | --- |
-| `desktop-inbox-with-diff.png` | 1280×800 | The inbox grouped by run ("Run #… · seo"), each suggestion with its target page, its change label, the agent's rationale and the diff — removed words struck through, added words marked — and Accept, Reject… and "Accept all of run". |
+| `desktop-inbox-with-diff.png` | 1280×800 | The inbox grouped by run ("Run …", with the agent’s name, `seo`), each suggestion with its target page, its change label, the agent's rationale and the diff — removed words struck through, added words marked — and Accept, Reject… and "Accept all 2 shown of run …". |
 | `desktop-accepted.png` | 1280×800 | After Accept: the notification "Accepted as a draft revision", and the accepted suggestion gone from the inbox. |
 
 Raw data: [`report.json`](report.json).

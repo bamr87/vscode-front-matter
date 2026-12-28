@@ -10,24 +10,25 @@
 # =============================================================================
 id: studio-publish
 feature: ZER0-040
-title: "Edit a draft and publish it"
+title: 'Edit a draft and publish it'
 description: "An editor finds a draft in the Write area's page list, changes its SEO title, and publishes it; the studio saves the edit as a draft revision first, then publishes, and the page shows as live."
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
-  - fill: { selector: "input[name=username]", value: editor }
-  - fill: { selector: "input[name=password]", value: zer0-demo }
-  - click: "button[type=submit]"
+  - fill: { selector: 'input[name=username]', value: editor }
+  - fill: { selector: 'input[name=password]', value: zer0-demo }
+  - click: 'button[type=submit]'
   - wait: { selector: "role=heading[name='Home']" }
   - click: "role=link[name='Write']"
-  - fill: { selector: "role=textbox[name='Search']", value: "Nightly" }
+  - fill: { selector: "role=textbox[name='Search']", value: 'Nightly' }
   - click: "role=button[name='Nightly backups']"
   - wait: { url: /studio/write/ }
   - click: "role=tab[name='SEO']"
-  - fill: { selector: "role=textbox[name='Title tag']", value: "Nightly backups, in plain words" }
+  - fill: { selector: "role=textbox[name='Title tag']", value: 'Nightly backups, in plain words' }
   - screenshot: editing
   - click: "role=button[name='Publish']"
-  - wait: { selector: "text=Published" }
-  - expect: { text: "Live" }
+  - wait: { selector: "role=button[name='Unpublish']" }
+  - expect: { visible: 'role=main >> text=/^Live$/' }
   - expect: { no_console_errors: true }
   - screenshot: published

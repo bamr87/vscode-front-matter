@@ -8,6 +8,7 @@ import { Alert, Button, Drawer, Group, Modal, Select, Stack, Tabs } from '@manti
 import { useState } from 'react';
 
 import { useGo } from '../context';
+import { GuideLink } from '../help/help';
 import { Assignments } from './Assignments';
 import { Authors } from './Authors';
 import { Board } from './Board';
@@ -48,8 +49,8 @@ export function Newsroom({ siteId, storyId }: { siteId?: number; storyId?: strin
       </Group>
       {desks.isSuccess && all.length === 0 ? (
         <Alert color="gray" title="No desk here yet">
-          A desk is a section of a site and the people who run it; someone with the right to set up desks adds one (for parodynews:
-          manage.py seed_parody_desk).
+          A desk is a section of a site and the people who run it, and every story belongs to one.
+          Ask an administrator to add a desk for this site. <GuideLink guide="newsroom" />
         </Alert>
       ) : null}
       <Tabs value={tab} onChange={setTab} keepMounted={false}>
@@ -88,9 +89,20 @@ export function Newsroom({ siteId, storyId }: { siteId?: number; storyId?: strin
         title="Story"
         closeButtonProps={{ 'aria-label': 'Close the story' }}
       >
-        {storyId ? <StoryPanel storyId={storyId} notice={notice?.story === storyId ? notice.text : undefined} /> : null}
+        {storyId ? (
+          <StoryPanel
+            storyId={storyId}
+            notice={notice?.story === storyId ? notice.text : undefined}
+          />
+        ) : null}
       </Drawer>
-      <Modal opened={pitching} onClose={() => setPitching(false)} title="Pitch a story" size="lg" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={pitching}
+        onClose={() => setPitching(false)}
+        title="Pitch a story"
+        size="lg"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         <PitchForm
           desks={all}
           deskId={desk}

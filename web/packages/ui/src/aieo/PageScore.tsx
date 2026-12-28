@@ -8,8 +8,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { Rewrite } from './Rewrite';
 import { ScoreCard } from './ScoreCard';
 import { readScore } from './score';
@@ -31,34 +32,55 @@ export function PageScore({ pageId, dirty, held, onReview }: Props) {
   const [runId, setRunId] = useState<string | null>(null);
   const latest = useQuery({
     queryKey: ['aieo', 'audits', 'page', pageId],
-    queryFn: () => call(api.GET('/api/v2/aieo/audits/', { params: { query: { page: pageId, page_size: 1 } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/audits/', { params: { query: { page: pageId, page_size: 1 } } })),
   });
   const last = latest.data?.results[0];
   const audit = useQuery({
     queryKey: ['aieo', 'audit', last?.id],
     enabled: last?.status === 'ready',
-    queryFn: () => call(api.GET('/api/v2/aieo/audits/{public_id}/', { params: { path: { public_id: last?.id ?? '' } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/aieo/audits/{public_id}/', {
+          params: { path: { public_id: last?.id ?? '' } },
+        })
+      ),
   });
   const score = useMutation({
     mutationFn: (key: string) =>
       call(
         api.POST('/api/v2/aieo/audits/', {
           params: { header: once(key) },
-          body: { kind: 'page', page_id: pageId, method: ai ? 'ai' : 'heuristic', content: '', format: 'markdown', url: '', max_pages: 25, visual: false, provider: '', title: '' },
-        }),
+          body: {
+            kind: 'page',
+            page_id: pageId,
+            method: ai ? 'ai' : 'heuristic',
+            content: '',
+            format: 'markdown',
+            url: '',
+            max_pages: 25,
+            visual: false,
+            provider: '',
+            title: '',
+          },
+        })
       ),
     onSuccess: (made) => setRunId(made.run.id),
   });
   return (
     <Stack gap="sm" aria-label="Citability">
       <Group justify="space-between">
-        <Title order={4}>Citability</Title>
+        <Term term="Citability">
+          <Title order={4}>Citability</Title>
+        </Term>
         <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'aieo' })}>
           Open AIEO
         </Anchor>
       </Group>
-      {dirty ? <Alert color="yellow">Save first: the score and the rewrites read the saved draft.</Alert> : null}
-      {latest.isError ? <Alert color="red">{errorText(latest.error)}</Alert> : null}
+      {dirty ? (
+        <Alert color="yellow">Save first: the score and the rewrites read the saved draft.</Alert>
+      ) : null}
+      {latest.isError ? <Failure error={latest.error} /> : null}
       {audit.data ? (
         <>
           <ScoreCard scored={readScore(audit.data.result, audit.data)} compact />
@@ -74,14 +96,26 @@ export function PageScore({ pageId, dirty, held, onReview }: Props) {
         </Text>
       ) : null}
       <Group>
-        <Switch label="A model's evaluation" checked={ai} onChange={(e) => setAi(e.currentTarget.checked)} />
-        <Button size="xs" loading={score.isPending} onClick={oneClick(() => score.mutate(newKey()))}>
+        <Switch
+          label="A model's evaluation"
+          checked={ai}
+          onChange={(e) => setAi(e.currentTarget.checked)}
+        />
+        <Button
+          size="xs"
+          loading={score.isPending}
+          onClick={oneClick(() => score.mutate(newKey()))}
+        >
           Score this page
         </Button>
       </Group>
-      {score.isError ? <Alert color="red">{errorText(score.error)}</Alert> : null}
+      {score.isError ? <Failure error={score.error} /> : null}
       {runId ? (
-        <RunProgress key={runId} runId={runId} onFinal={() => void qc.invalidateQueries({ queryKey: ['aieo'] })} />
+        <RunProgress
+          key={runId}
+          runId={runId}
+          onFinal={() => void qc.invalidateQueries({ queryKey: ['aieo'] })}
+        />
       ) : null}
       <Title order={5}>Improve it</Title>
       {held ? <Alert color="gray">{held}</Alert> : <Rewrite pageId={pageId} onReview={onReview} />}

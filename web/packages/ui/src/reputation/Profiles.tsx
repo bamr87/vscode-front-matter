@@ -31,6 +31,7 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { EDITABLE, editStatus, useProfile, useProfiles, when } from './shared';
 
 function stateOf(p: ReputationProfile): { label: string; color: string } {
@@ -54,9 +55,12 @@ export function Profiles({ siteId }: { siteId?: number }) {
         <Button onClick={() => setAdding(true)}>Set up a profile</Button>
       </Group>
       {profiles.isPending ? <Loader /> : null}
-      {profiles.isError ? <Alert color="red">{errorText(profiles.error)}</Alert> : null}
+      {profiles.isError ? <Failure error={profiles.error} /> : null}
       {profiles.isSuccess && profiles.data.results.length === 0 ? (
-        <Text c="dimmed">No profile yet. Set one up for a site, then connect it with the Google account that manages the business.</Text>
+        <Text c="dimmed">
+          No profile yet. Set one up for a site, then connect it with the Google account that
+          manages the business.
+        </Text>
       ) : null}
       {profiles.isSuccess && profiles.data.results.length > 0 ? (
         <Table aria-label="Profiles">
@@ -74,7 +78,11 @@ export function Profiles({ siteId }: { siteId?: number }) {
             {profiles.data.results.map((p) => (
               <Table.Tr key={p.id}>
                 <Table.Td>
-                  <Anchor component="button" type="button" onClick={() => go({ to: 'reputation-profile', id: p.id })}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    onClick={() => go({ to: 'reputation-profile', id: p.id })}
+                  >
                     {p.name}
                   </Anchor>
                 </Table.Td>
@@ -82,7 +90,11 @@ export function Profiles({ siteId }: { siteId?: number }) {
                 <Table.Td>
                   <Badge color={stateOf(p).color}>{stateOf(p).label}</Badge>
                 </Table.Td>
-                <Table.Td>{p.average_rating != null ? `${p.average_rating.toFixed(1)} (${p.total_reviews})` : '—'}</Table.Td>
+                <Table.Td>
+                  {p.average_rating != null
+                    ? `${p.average_rating.toFixed(1)} (${p.total_reviews})`
+                    : '—'}
+                </Table.Td>
                 <Table.Td>{p.unanswered}</Table.Td>
                 <Table.Td>{when(p.synced_at)}</Table.Td>
               </Table.Tr>
@@ -90,7 +102,12 @@ export function Profiles({ siteId }: { siteId?: number }) {
           </Table.Tbody>
         </Table>
       ) : null}
-      <Modal opened={adding} onClose={() => setAdding(false)} title="Set up a profile" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={adding}
+        onClose={() => setAdding(false)}
+        title="Set up a profile"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         <NewProfile
           onDone={(id) => {
             setAdding(false);
@@ -109,7 +126,8 @@ function NewProfile({ onDone }: { onDone: (id: string) => void }) {
   const [site, setSite] = useState<string | null>(null);
   const [name, setName] = useState('');
   const create = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/reputation/profiles/', { body: { site: Number(site), name } })),
+    mutationFn: () =>
+      call(api.POST('/api/v2/reputation/profiles/', { body: { site: Number(site), name } })),
     onSuccess: (profile) => {
       void qc.invalidateQueries({ queryKey: ['reputation'] });
       onDone(profile.id);
@@ -117,25 +135,40 @@ function NewProfile({ onDone }: { onDone: (id: string) => void }) {
   });
   return (
     <Stack>
-      {create.error ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+      {create.error ? <Failure error={create.error} /> : null}
       <Select
         label="Site"
         data={(sites.data ?? []).map((s) => ({ value: String(s.id), label: s.name || s.hostname }))}
         value={site}
         onChange={setSite}
       />
-      <TextInput label="Name" description="How the studio calls it, e.g. the business's name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
-      <Button disabled={!site || !name.trim()} loading={create.isPending} onClick={() => create.mutate()}>
+      <TextInput
+        label="Name"
+        description="How the studio calls it, e.g. the business's name"
+        value={name}
+        onChange={(e) => setName(e.currentTarget.value)}
+      />
+      <Button
+        disabled={!site || !name.trim()}
+        loading={create.isPending}
+        onClick={() => create.mutate()}
+      >
         Set up
       </Button>
     </Stack>
   );
 }
 
-export function ProfilePanel({ profileId, connecting }: { profileId: string; connecting?: boolean }) {
+export function ProfilePanel({
+  profileId,
+  connecting,
+}: {
+  profileId: string;
+  connecting?: boolean;
+}) {
   const profile = useProfile(profileId);
   if (profile.isPending) return <Loader />;
-  if (profile.isError) return <Alert color="red">{errorText(profile.error)}</Alert>;
+  if (profile.isError) return <Failure error={profile.error} />;
   return <Profile key={profile.data.updated_at} profile={profile.data} returned={connecting} />;
 }
 
@@ -149,14 +182,18 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
   const [consent, setConsent] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   const patch = useMutation({
-    mutationFn: (body: Record<string, unknown>) => call(api.PATCH('/api/v2/reputation/profiles/{public_id}/', { ...path, body })),
+    mutationFn: (body: Record<string, unknown>) =>
+      call(api.PATCH('/api/v2/reputation/profiles/{public_id}/', { ...path, body })),
     onSuccess: refresh,
   });
   const connect = useMutation({
     mutationFn: () => call(api.POST('/api/v2/reputation/profiles/{public_id}/connect/', path)),
     onSuccess: (data) => setConsent(data.url),
   });
-  const disconnect = useMutation({ mutationFn: () => call(api.POST('/api/v2/reputation/profiles/{public_id}/disconnect/', path)), onSuccess: refresh });
+  const disconnect = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/reputation/profiles/{public_id}/disconnect/', path)),
+    onSuccess: refresh,
+  });
   const sync = useMutation({
     mutationFn: () => call(api.POST('/api/v2/reputation/profiles/{public_id}/sync/', path)),
     onSuccess: () => setTimeout(() => void refresh(), 2000),
@@ -176,7 +213,8 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
       go({ to: 'reputation', tab: 'profiles' });
     },
   });
-  const failure = patch.error ?? connect.error ?? disconnect.error ?? sync.error ?? analyse.error ?? remove.error;
+  const failure =
+    patch.error ?? connect.error ?? disconnect.error ?? sync.error ?? analyse.error ?? remove.error;
   const snapshot = profile.snapshot;
   const can = profile.can_manage;
 
@@ -193,16 +231,22 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
           ]
             .filter(Boolean)
             .join(' · ')}
-          {profile.synced_at && !profile.sync_complete ? ' (the newest reviews only: there were more than a sync reads)' : ''}
+          {profile.synced_at && !profile.sync_complete
+            ? ' (the newest reviews only: there were more than a sync reads)'
+            : ''}
         </Text>
       </Group>
-      {returned && profile.connecting ? <Alert color="blue">Google sent its answer; the platform is finishing the connection…</Alert> : null}
+      {returned && profile.connecting ? (
+        <Alert color="blue">
+          Google sent its answer; the platform is finishing the connection…
+        </Alert>
+      ) : null}
       {profile.last_error ? (
         <Alert color="red" title="Needs attention">
           {profile.last_error}
         </Alert>
       ) : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
       <Title order={5}>Connection</Title>
       <Group>
@@ -215,7 +259,13 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
           </Anchor>
         ) : null}
         {profile.connected ? (
-          <Button variant="subtle" color="red" disabled={!can} loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
+          <Button
+            variant="subtle"
+            color="red"
+            disabled={!can}
+            loading={disconnect.isPending}
+            onClick={() => disconnect.mutate()}
+          >
             Disconnect
           </Button>
         ) : null}
@@ -224,14 +274,19 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
         <Select
           label="Location"
           description="The business this profile is, among those the connection manages"
-          data={profile.choices.map((c) => ({ value: c.location, label: [c.title, c.address].filter(Boolean).join(' — ') || c.location }))}
+          data={profile.choices.map((c) => ({
+            value: c.location,
+            label: [c.title, c.address].filter(Boolean).join(' — ') || c.location,
+          }))}
           value={profile.location || null}
           disabled={!can}
           onChange={(value) => patch.mutate({ location: value ?? '' })}
         />
       ) : null}
 
-      <Title order={5}>Replies</Title>
+      <Term term="Armed">
+        <Title order={5}>Replies</Title>
+      </Term>
       <Switch
         label="Auto draft — the reputation agent reads each new review and drafts a reply (never posts one)"
         checked={profile.auto_draft}
@@ -259,17 +314,33 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
         onChange={(e) => setGuidance(e.currentTarget.value)}
       />
       <Group>
-        <Button variant="default" disabled={!can || guidance === profile.reply_guidance} loading={patch.isPending} onClick={() => patch.mutate({ reply_guidance: guidance })}>
+        <Button
+          variant="default"
+          disabled={!can || guidance === profile.reply_guidance}
+          loading={patch.isPending}
+          onClick={() => patch.mutate({ reply_guidance: guidance })}
+        >
           Save guidance
         </Button>
-        <Button variant="default" disabled={!profile.connected || !profile.location} loading={sync.isPending} onClick={() => sync.mutate()}>
+        <Button
+          variant="default"
+          disabled={!profile.connected || !profile.location}
+          loading={sync.isPending}
+          onClick={() => sync.mutate()}
+        >
           Sync now
         </Button>
         <Button variant="default" loading={analyse.isPending} onClick={() => analyse.mutate()}>
           Read the unread reviews with AI
         </Button>
       </Group>
-      {analyse.data ? <Text size="sm">{analyse.data.runs.length ? `${analyse.data.runs.length} review(s) being read.` : 'Every review is read.'}</Text> : null}
+      {analyse.data ? (
+        <Text size="sm">
+          {analyse.data.runs.length
+            ? `${analyse.data.runs.length} review(s) being read.`
+            : 'Every review is read.'}
+        </Text>
+      ) : null}
 
       {snapshot ? (
         <>
@@ -279,7 +350,10 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
               {(
                 [
                   ['Name', snapshot.title],
-                  ['Category', [snapshot.category, ...(snapshot.categories ?? [])].filter(Boolean).join(', ')],
+                  [
+                    'Category',
+                    [snapshot.category, ...(snapshot.categories ?? [])].filter(Boolean).join(', '),
+                  ],
                   ['Address', snapshot.address],
                   ['Phone', snapshot.phone],
                   ['Website', snapshot.website],
@@ -296,13 +370,20 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
           </Table>
           <Group gap="md">
             {snapshot.maps_uri ? (
-              <Anchor href={snapshot.maps_uri}>{profile.simulated ? 'Open the simulated public profile' : 'Open on Google Maps'}</Anchor>
+              <Anchor href={snapshot.maps_uri}>
+                {profile.simulated ? 'Open the simulated public profile' : 'Open on Google Maps'}
+              </Anchor>
             ) : null}
-            {snapshot.review_uri ? <Anchor href={snapshot.review_uri}>The link customers review with</Anchor> : null}
-            {snapshot.pending_edits ? <Badge color="yellow">Google is reviewing an edit</Badge> : null}
+            {snapshot.review_uri ? (
+              <Anchor href={snapshot.review_uri}>The link customers review with</Anchor>
+            ) : null}
+            {snapshot.pending_edits ? (
+              <Badge color="yellow">Google is reviewing an edit</Badge>
+            ) : null}
           </Group>
           <Text size="xs" c="dimmed">
-            The name, address and categories are changed in Google’s own interface: changing them can send a profile back to verification.
+            The name, address and categories are changed in Google’s own interface: changing them
+            can send a profile back to verification.
           </Text>
           <Edits profile={profile} />
         </>
@@ -310,11 +391,16 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
 
       <Title order={5}>The site’s reviews file</Title>
       <Text size="sm">
-        The reviews you chose to show (switch “Show this review” on a review), Google’s average and count, and its links, as
-        <code> _data/reviews.yml</code> for a Jekyll site. Commit it to the site to update what it shows.
+        The reviews you chose to show (switch “Show this review” on a review), Google’s average and
+        count, and its links, as
+        <code> _data/reviews.yml</code> for a Jekyll site. Commit it to the site to update what it
+        shows.
       </Text>
       {file.data ? (
-        <Anchor href={`data:text/yaml;charset=utf-8,${encodeURIComponent(file.data.content)}`} download="reviews.yml">
+        <Anchor
+          href={`data:text/yaml;charset=utf-8,${encodeURIComponent(file.data.content)}`}
+          download="reviews.yml"
+        >
           Download reviews.yml
         </Anchor>
       ) : null}
@@ -324,11 +410,16 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
           Remove the profile
         </Button>
       </Group>
-      <Modal opened={removing} onClose={() => setRemoving(false)} title="Remove the profile?" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={removing}
+        onClose={() => setRemoving(false)}
+        title="Remove the profile?"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         <Stack>
           <Text size="sm">
-            The platform forgets this profile, its {profile.total_reviews} review(s) as read and every draft and edit, and gives the
-            grant back to Google. Nothing on Google changes.
+            The platform forgets this profile, its {profile.total_reviews} review(s) as read and
+            every draft and edit, and gives the grant back to Google. Nothing on Google changes.
           </Text>
           <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
             Remove
@@ -346,16 +437,25 @@ function Edits({ profile }: { profile: ReputationProfile }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const edits = useQuery({
     queryKey: ['reputation', 'edits', profile.id],
-    queryFn: () => call(api.GET('/api/v2/reputation/edits/', { params: { query: { profile: profile.id, page_size: 20 } } })),
-    refetchInterval: (query) => (query.state.data?.results.some((e) => e.status === 'applying') ? 1500 : false),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/reputation/edits/', {
+          params: { query: { profile: profile.id, page_size: 20 } },
+        })
+      ),
+    refetchInterval: (query) =>
+      query.state.data?.results.some((e) => e.status === 'applying') ? 1500 : false,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['reputation'] });
   const propose = useMutation({
     mutationFn: () =>
       call(
         api.POST('/api/v2/reputation/edits/', {
-          body: { profile: profile.id, changes: Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim())) },
-        }),
+          body: {
+            profile: profile.id,
+            changes: Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim())),
+          },
+        })
       ),
     onSuccess: () => {
       setValues({});
@@ -366,7 +466,7 @@ function Edits({ profile }: { profile: ReputationProfile }) {
   return (
     <Stack gap="xs">
       <Title order={5}>Edit the profile</Title>
-      {propose.error ? <Alert color="red">{errorText(propose.error)}</Alert> : null}
+      {propose.error ? <Failure error={propose.error} /> : null}
       {EDITABLE.map((f) => (
         <TextInput
           key={f.name}
@@ -382,7 +482,12 @@ function Edits({ profile }: { profile: ReputationProfile }) {
         />
       ))}
       <Group>
-        <Button variant="light" disabled={!profile.can_manage || !Object.values(values).some((v) => v.trim())} loading={propose.isPending} onClick={() => propose.mutate()}>
+        <Button
+          variant="light"
+          disabled={!profile.can_manage || !Object.values(values).some((v) => v.trim())}
+          loading={propose.isPending}
+          onClick={() => propose.mutate()}
+        >
           Propose the edit
         </Button>
       </Group>
@@ -399,14 +504,31 @@ function EditRow({ edit }: { edit: ReputationEdit }) {
   const [force, setForce] = useState(false);
   const path = { params: { path: { public_id: edit.id } } };
   const refresh = () => qc.invalidateQueries({ queryKey: ['reputation'] });
-  const approve = useMutation({ mutationFn: () => call(api.POST('/api/v2/reputation/edits/{public_id}/approve/', path)), onSuccess: refresh });
-  const reject = useMutation({ mutationFn: () => call(api.POST('/api/v2/reputation/edits/{public_id}/reject/', { ...path, body: { reason: '' } })), onSuccess: refresh });
-  const apply = useMutation({ mutationFn: () => call(api.POST('/api/v2/reputation/edits/{public_id}/apply/', { ...path, body: { force } })), onSuccess: refresh });
+  const approve = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/reputation/edits/{public_id}/approve/', path)),
+    onSuccess: refresh,
+  });
+  const reject = useMutation({
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/reputation/edits/{public_id}/reject/', { ...path, body: { reason: '' } })
+      ),
+    onSuccess: refresh,
+  });
+  const apply = useMutation({
+    mutationFn: () =>
+      call(api.POST('/api/v2/reputation/edits/{public_id}/apply/', { ...path, body: { force } })),
+    onSuccess: refresh,
+  });
   const status = editStatus(edit.status);
   const held = edit.blockers.filter((b) => !b.forceable || !force);
   const failure = approve.error ?? reject.error ?? apply.error;
   return (
-    <Stack gap={4} p="xs" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}>
+    <Stack
+      gap={4}
+      p="xs"
+      style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}
+    >
       <Group gap="xs">
         <Badge color={status.color}>{status.label}</Badge>
         <Text size="xs" c="dimmed">
@@ -418,8 +540,16 @@ function EditRow({ edit }: { edit: ReputationEdit }) {
           <b>{k}</b>: {edit.base[k] || '(empty)'} → {v}
         </Text>
       ))}
-      {edit.error ? <Text size="sm" c="red">{edit.error}</Text> : null}
-      {failure ? <Text size="sm" c="red">{errorText(failure)}</Text> : null}
+      {edit.error ? (
+        <Text size="sm" c="red">
+          {edit.error}
+        </Text>
+      ) : null}
+      {failure ? (
+        <Text size="sm" c="red">
+          {errorText(failure)}
+        </Text>
+      ) : null}
       {edit.blockers.length && edit.status !== 'draft' ? (
         <Text size="xs" c="dimmed">
           {edit.blockers.map((b) => b.message).join('; ')}
@@ -432,15 +562,32 @@ function EditRow({ edit }: { edit: ReputationEdit }) {
           </Button>
         ) : null}
         {edit.status === 'approved' || edit.status === 'failed' ? (
-          <Button size="xs" color="green" disabled={held.length > 0} loading={apply.isPending} onClick={() => apply.mutate()}>
+          <Button
+            size="xs"
+            color="green"
+            disabled={held.length > 0}
+            loading={apply.isPending}
+            onClick={() => apply.mutate()}
+          >
             Apply to Google
           </Button>
         ) : null}
         {edit.blockers.some((b) => b.forceable) ? (
-          <Checkbox size="xs" label="Apply over Google’s newer values" checked={force} onChange={(e) => setForce(e.currentTarget.checked)} />
+          <Checkbox
+            size="xs"
+            label="Apply over Google’s newer values"
+            checked={force}
+            onChange={(e) => setForce(e.currentTarget.checked)}
+          />
         ) : null}
         {['draft', 'approved', 'failed'].includes(edit.status) ? (
-          <Button size="xs" variant="subtle" color="orange" loading={reject.isPending} onClick={() => reject.mutate()}>
+          <Button
+            size="xs"
+            variant="subtle"
+            color="orange"
+            loading={reject.isPending}
+            onClick={() => reject.mutate()}
+          >
             Reject
           </Button>
         ) : null}

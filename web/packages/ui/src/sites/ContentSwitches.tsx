@@ -41,6 +41,7 @@ import { useState } from 'react';
 import { fieldError, newKey, once, oneClick, useMe } from '../ai/shared';
 import { ApiError, call, errorText } from '../call';
 import { useApi } from '../context';
+import { Failure, Term } from '../help/help';
 import { JobLog } from './JobLog';
 
 /** What a person asked to flip: one switch of an outlet, or every switch of it (`variable` null). */
@@ -81,23 +82,25 @@ export function ContentSwitches() {
   if (!manages)
     return (
       <Alert color="gray" title="For people who manage sites">
-        The content outlets’ switches are read with the platform’s GitHub credential, so they are shown to people who manage sites
-        (the sites.manage_site permission).
+        The content outlets’ switches are read with the platform’s GitHub credential, so they are
+        shown to people who manage sites (the sites.manage_site permission).
       </Alert>
     );
   if (board.isPending) return <Loader aria-label="Reading the switches" />;
-  if (board.isError) return <Alert color="red">{errorText(board.error)}</Alert>;
+  if (board.isError) return <Failure error={board.error} />;
   const { hub, credential, outlets } = board.data;
   const canFlip = credential.set && !credential.error;
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        Each outlet’s content loops run on GitHub Actions, each gated by a repository variable. The hub’s switch map is their record and
-        the variables its projections: a flip here writes the variable, and the hub’s console is where the map records it.
+        Each site’s scheduled robots run on GitHub, and each has a switch. Flipping one here changes
+        the real setting at once. The hub’s map is the list of what each switch should be: have the
+        change recorded there too, or it shows as drift.
       </Text>
       <Group gap="xs">
         <Text size="sm">
-          Hub map: <Code>{`${hub.repo}/${hub.path}@${hub.ref}`}</Code> {hub.read_from === 'checkout' ? '(local checkout)' : ''}
+          Hub map: <Code>{`${hub.repo}/${hub.path}@${hub.ref}`}</Code>{' '}
+          {hub.read_from === 'checkout' ? '(local checkout)' : ''}
         </Text>
         <Badge color={hub.read ? 'teal' : 'red'} variant="light">
           {hub.read ? 'read' : 'not read'}
@@ -106,8 +109,8 @@ export function ContentSwitches() {
       {hub.error ? <Alert color="red">{hub.error}</Alert> : null}
       {!credential.set || credential.error ? (
         <Alert color="yellow" title="Read-only: no GitHub credential">
-          {credential.error ? `${credential.error}. ` : ''}The map is shown as the hub records it. To read and flip the switches, the platform
-          needs {credential.needs}.
+          {credential.error ? `${credential.error}. ` : ''}The map is shown as the hub records it.
+          To read and flip the switches, the platform needs {credential.needs}.
         </Alert>
       ) : null}
       {outlets.map((outlet) => (
@@ -119,7 +122,15 @@ export function ContentSwitches() {
   );
 }
 
-function OutletCard({ outlet, canFlip, onFlip }: { outlet: SwitchOutlet; canFlip: boolean; onFlip: (flip: Flip) => void }) {
+function OutletCard({
+  outlet,
+  canFlip,
+  onFlip,
+}: {
+  outlet: SwitchOutlet;
+  canFlip: boolean;
+  onFlip: (flip: Flip) => void;
+}) {
   const flippable = outlet.switches.filter((row) => row.flippable);
   const live = canFlip && outlet.readable && flippable.length > 0;
   return (
@@ -127,15 +138,30 @@ function OutletCard({ outlet, canFlip, onFlip }: { outlet: SwitchOutlet; canFlip
       <Stack gap="xs">
         <Group justify="space-between">
           <Title order={4}>
-            <Anchor href={`https://github.com/${outlet.repo}/actions`} target="_blank" rel="noreferrer">
+            <Anchor
+              href={`https://github.com/${outlet.repo}/actions`}
+              target="_blank"
+              rel="noreferrer"
+            >
               {outlet.repo}
             </Anchor>
           </Title>
           <Group gap="xs">
-            <Button size="xs" variant="light" disabled={!live} onClick={() => onFlip({ repo: outlet.repo, variable: null, target: 'on' })}>
+            <Button
+              size="xs"
+              variant="light"
+              disabled={!live}
+              onClick={() => onFlip({ repo: outlet.repo, variable: null, target: 'on' })}
+            >
               All on
             </Button>
-            <Button size="xs" variant="light" color="gray" disabled={!live} onClick={() => onFlip({ repo: outlet.repo, variable: null, target: 'off' })}>
+            <Button
+              size="xs"
+              variant="light"
+              color="gray"
+              disabled={!live}
+              onClick={() => onFlip({ repo: outlet.repo, variable: null, target: 'off' })}
+            >
               All off
             </Button>
           </Group>
@@ -159,17 +185,29 @@ function OutletCard({ outlet, canFlip, onFlip }: { outlet: SwitchOutlet; canFlip
                   <Table.Th>Workflow</Table.Th>
                   <Table.Th>Variable</Table.Th>
                   <Table.Th>Switch</Table.Th>
-                  <Table.Th>Semantics</Table.Th>
+                  <Table.Th>
+                    <Term>Semantics</Term>
+                  </Table.Th>
                   <Table.Th>Live</Table.Th>
                   <Table.Th>Effective</Table.Th>
-                  <Table.Th>Map</Table.Th>
-                  <Table.Th>Drift</Table.Th>
+                  <Table.Th>
+                    <Term>Map</Term>
+                  </Table.Th>
+                  <Table.Th>
+                    <Term>Drift</Term>
+                  </Table.Th>
                   <Table.Th>Hold</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {outlet.switches.map((row) => (
-                  <SwitchRow key={`${row.loop ?? ''}:${row.variable ?? ''}`} repo={outlet.repo} row={row} live={canFlip && outlet.readable} onFlip={onFlip} />
+                  <SwitchRow
+                    key={`${row.loop ?? ''}:${row.variable ?? ''}`}
+                    repo={outlet.repo}
+                    row={row}
+                    live={canFlip && outlet.readable}
+                    onFlip={onFlip}
+                  />
                 ))}
               </Table.Tbody>
             </Table>
@@ -180,7 +218,17 @@ function OutletCard({ outlet, canFlip, onFlip }: { outlet: SwitchOutlet; canFlip
   );
 }
 
-function SwitchRow({ repo, row, live, onFlip }: { repo: string; row: SwitchRow; live: boolean; onFlip: (flip: Flip) => void }) {
+function SwitchRow({
+  repo,
+  row,
+  live,
+  onFlip,
+}: {
+  repo: string;
+  row: SwitchRow;
+  live: boolean;
+  onFlip: (flip: Flip) => void;
+}) {
   const variable = row.variable;
   const workflow = row.workflow ? row.workflow.replace('.github/workflows/', '') : null;
   // A switch that decides what merges without a person is a brake here: it may be switched off, never on.
@@ -193,23 +241,45 @@ function SwitchRow({ repo, row, live, onFlip }: { repo: string; row: SwitchRow; 
           {row.loop ?? 'not in the hub map'}
         </Text>
       </Table.Td>
-      <Table.Td>{variable ? <Code>{variable}</Code> : <Text size="sm" c="dimmed">no switch ({row.gate})</Text>}</Table.Td>
+      <Table.Td>
+        {variable ? (
+          <Code>{variable}</Code>
+        ) : (
+          <Text size="sm" c="dimmed">
+            no switch ({row.gate})
+          </Text>
+        )}
+      </Table.Td>
       <Table.Td>
         {variable && row.flippable ? (
           <Switch
             aria-label={`${variable} on ${repo}`}
             checked={row.effective === 'on'}
             disabled={!live || row.live_state === 'unreadable' || brakeOnly}
-            title={brakeOnly ? 'It decides what merges without a person: switch it on in the hub' : undefined}
-            onChange={(event) => onFlip({ repo, variable, target: event.currentTarget.checked ? 'on' : 'off' })}
+            title={
+              brakeOnly
+                ? 'It decides what merges without a person: switch it on in the hub'
+                : undefined
+            }
+            onChange={(event) =>
+              onFlip({ repo, variable, target: event.currentTarget.checked ? 'on' : 'off' })
+            }
           />
         ) : null}
       </Table.Td>
       <Table.Td>
-        <Text size="sm">{row.semantics ? row.semantics.replace('_', '-') : variable ? 'unknown' : '—'}</Text>
+        <Text size="sm">
+          {row.semantics ? row.semantics.replace('_', '-') : variable ? 'unknown' : '—'}
+        </Text>
       </Table.Td>
       <Table.Td>
-        {row.live_state === 'set' ? <Code>{row.live}</Code> : <Text size="sm" c="dimmed">{row.live_state === 'none' ? '—' : row.live_state}</Text>}
+        {row.live_state === 'set' ? (
+          <Code>{row.live}</Code>
+        ) : (
+          <Text size="sm" c="dimmed">
+            {row.live_state === 'none' ? '—' : row.live_state}
+          </Text>
+        )}
       </Table.Td>
       <Table.Td>
         <Tooltip label={row.why} multiline w={320} withArrow>
@@ -221,7 +291,11 @@ function SwitchRow({ repo, row, live, onFlip }: { repo: string; row: SwitchRow; 
       <Table.Td>
         {row.map_state ? (
           <Tooltip
-            label={[row.reason, row.set_by && `set by ${row.set_by}`, row.set_at].filter(Boolean).join(' · ') || 'no reason recorded'}
+            label={
+              [row.reason, row.set_by && `set by ${row.set_by}`, row.set_at]
+                .filter(Boolean)
+                .join(' · ') || 'no reason recorded'
+            }
             multiline
             w={320}
             withArrow
@@ -250,7 +324,12 @@ function SwitchRow({ repo, row, live, onFlip }: { repo: string; row: SwitchRow; 
       </Table.Td>
       <Table.Td>
         {row.hold ? (
-          <Tooltip label={row.hold.lift ? `To lift: ${row.hold.lift}` : 'A code-level hold'} multiline w={320} withArrow>
+          <Tooltip
+            label={row.hold.lift ? `To lift: ${row.hold.lift}` : 'A code-level hold'}
+            multiline
+            w={320}
+            withArrow
+          >
             <Badge color="red" variant="light" miw="max-content" tabIndex={0}>
               held: {row.hold.name ?? 'yes'}
             </Badge>
@@ -276,8 +355,13 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
     queryFn: () =>
       call(
         api.POST('/api/v2/switches/preview/', {
-          body: { repo: flip?.repo ?? '', switch: flip?.variable ?? null, target: flip?.target ?? 'off', reason: '' },
-        }),
+          body: {
+            repo: flip?.repo ?? '',
+            switch: flip?.variable ?? null,
+            target: flip?.target ?? 'off',
+            reason: '',
+          },
+        })
       ),
   });
   const apply = useMutation({
@@ -285,8 +369,15 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
       call(
         api.POST('/api/v2/switches/apply/', {
           params: { header: once(key) },
-          body: { repo: plan.repo, switch: plan.switch, target: plan.target, reason: reason.trim(), digest: plan.digest, confirm: true },
-        }),
+          body: {
+            repo: plan.repo,
+            switch: plan.switch,
+            target: plan.target,
+            reason: reason.trim(),
+            digest: plan.digest,
+            confirm: true,
+          },
+        })
       ),
   });
   const close = () => {
@@ -297,13 +388,22 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
     onClose();
   };
   const changed = apply.error instanceof ApiError && apply.error.code === 'switches.changed';
-  const scope = flip ? (flip.variable ? `${flip.variable} on ${flip.repo}` : `every switch of ${flip.repo}`) : '';
+  const scope = flip
+    ? flip.variable
+      ? `${flip.variable} on ${flip.repo}`
+      : `every switch of ${flip.repo}`
+    : '';
   const plan = preview.data;
   const blocked = plan?.changes.some((c) => c.action === 'unreadable');
   return (
-    <Modal opened={flip !== null} onClose={close} size="xl" title={flip ? `Switch ${flip.target} ${scope}?` : ''}>
+    <Modal
+      opened={flip !== null}
+      onClose={close}
+      size="xl"
+      title={flip ? `Switch ${flip.target} ${scope}?` : ''}
+    >
       {preview.isPending ? <Loader aria-label="Reading what the flip would write" /> : null}
-      {preview.isError ? <Alert color="red">{errorText(preview.error)}</Alert> : null}
+      {preview.isError ? <Failure error={preview.error} /> : null}
       {plan && !apply.data ? (
         <Stack>
           <Table.ScrollContainer minWidth={620}>
@@ -325,12 +425,21 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
                         {c.loops.join(', ') || 'not in the hub map'}
                       </Text>
                     </Table.Td>
-                    <Table.Td>{c.current_state === 'set' ? <Code>{c.current}</Code> : c.current_state}</Table.Td>
-                    <Table.Td>{c.action === 'update' || c.action === 'create' ? <Code>{c.new}</Code> : '—'}</Table.Td>
                     <Table.Td>
-                      <Text size="sm" c={c.action === 'refused' || c.action === 'unreadable' ? 'red' : undefined}>
+                      {c.current_state === 'set' ? <Code>{c.current}</Code> : c.current_state}
+                    </Table.Td>
+                    <Table.Td>
+                      {c.action === 'update' || c.action === 'create' ? <Code>{c.new}</Code> : '—'}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text
+                        size="sm"
+                        c={c.action === 'refused' || c.action === 'unreadable' ? 'red' : undefined}
+                      >
                         {ACTION_TEXT[c.action]}: {c.why}
-                        {c.hold ? ` · held by ${c.hold.name ?? 'a hold'}, which idles the loop whatever the variable says` : ''}
+                        {c.hold
+                          ? ` · held by ${c.hold.name ?? 'a hold'}, which idles the loop whatever the variable says`
+                          : ''}
                       </Text>
                     </Table.Td>
                   </Table.Tr>
@@ -343,7 +452,13 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
               ? 'Nothing to write.'
               : `${plan.writes} variable${plan.writes === 1 ? '' : 's'} will be written on ${plan.repo}. The hub’s switch map is not changed: record the flip there (${plan.hub.repo} ${plan.hub.path}).`}
           </Text>
-          {blocked ? <Alert color="yellow">{plan.credential.set ? 'A switch in scope could not be read.' : `No credential: the platform needs ${plan.credential.needs}.`}</Alert> : null}
+          {blocked ? (
+            <Alert color="yellow">
+              {plan.credential.set
+                ? 'A switch in scope could not be read.'
+                : `No credential: the platform needs ${plan.credential.needs}.`}
+            </Alert>
+          ) : null}
           <Textarea
             label="Reason"
             description="Recorded with the flip: who, what, the scope, the reason, each old and new value."
@@ -354,12 +469,19 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
             onChange={(event) => setReason(event.currentTarget.value)}
             error={fieldError(apply.error, 'reason')}
           />
-          {apply.error && !changed ? <Alert color="red">{errorText(apply.error)}</Alert> : null}
+          {apply.error && !changed ? <Failure error={apply.error} /> : null}
           {changed ? (
             <Alert color="orange" title="The switches changed since this preview">
               <Group justify="space-between">
                 <Text size="sm">{errorText(apply.error)}</Text>
-                <Button size="xs" variant="light" onClick={() => { apply.reset(); void preview.refetch(); }}>
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() => {
+                    apply.reset();
+                    void preview.refetch();
+                  }}
+                >
                   Preview again
                 </Button>
               </Group>
@@ -383,7 +505,10 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
       {apply.data ? (
         <Stack>
           <JobLog jobId={apply.data.job.id} title="The flip" />
-          <Text size="sm">Once it holds, record the flip in the hub’s switch map: until then each switch shows drift.</Text>
+          <Text size="sm">
+            Once it holds, record the flip in the hub’s switch map: until then each switch shows
+            drift.
+          </Text>
           <Group justify="end">
             <Button onClick={close}>Done</Button>
           </Group>
@@ -397,7 +522,10 @@ export function FlipModal({ flip, onClose }: { flip: Flip | null; onClose: () =>
 function SwitchSettings() {
   const api = useApi();
   const qc = useQueryClient();
-  const config = useQuery({ queryKey: ['switches', 'config'], queryFn: () => call(api.GET('/api/v2/switches/config/')) });
+  const config = useQuery({
+    queryKey: ['switches', 'config'],
+    queryFn: () => call(api.GET('/api/v2/switches/config/')),
+  });
   const [outlets, setOutlets] = useState<string[] | null>(null);
   const [secret, setSecret] = useState('');
   const [forget, setForget] = useState(false);
@@ -410,7 +538,7 @@ function SwitchSettings() {
             // The credential goes only when someone typed one, or asked to remove it.
             ...(secret ? { credential: secret } : forget ? { credential: '' } : {}),
           },
-        }),
+        })
       ),
     onSuccess: () => {
       setSecret('');
@@ -421,7 +549,7 @@ function SwitchSettings() {
     },
   });
   if (config.isPending) return <Loader size="sm" />;
-  if (config.isError) return <Alert color="red">{errorText(config.error)}</Alert>;
+  if (config.isError) return <Failure error={config.error} />;
   return (
     <Card withBorder component="section" aria-label="Outlets and credential">
       <form
@@ -451,11 +579,20 @@ function SwitchSettings() {
             error={fieldError(save.error, 'credential')}
           />
           {config.data.has_credential ? (
-            <Checkbox label="Remove the stored credential" checked={forget} disabled={!!secret} onChange={(event) => setForget(event.currentTarget.checked)} />
+            <Checkbox
+              label="Remove the stored credential"
+              checked={forget}
+              disabled={!!secret}
+              onChange={(event) => setForget(event.currentTarget.checked)}
+            />
           ) : null}
-          {save.error ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+          {save.error ? <Failure error={save.error} /> : null}
           <Group justify="end">
-            <Button type="submit" loading={save.isPending} disabled={!outlets && !secret && !forget}>
+            <Button
+              type="submit"
+              loading={save.isPending}
+              disabled={!outlets && !secret && !forget}
+            >
               Save
             </Button>
           </Group>

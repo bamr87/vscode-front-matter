@@ -2,12 +2,24 @@
 // collection's, or all a person sees), every claim marked with its source and
 // every quote checked against the source's own text — shown as checked or
 // not, so a reader knows which to trust.
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Stack, Text, Textarea } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 
 export function AskPanel({ collection }: { collection: string | null }) {
   const api = useApi();
@@ -18,7 +30,8 @@ export function AskPanel({ collection }: { collection: string | null }) {
   const questions = useQuery({
     queryKey: ['questions', query],
     queryFn: () => call(api.GET('/api/v2/research/questions/', { params: { query } })),
-    refetchInterval: (q) => (q.state.data?.results.some((question) => question.status === 'pending') ? 1500 : false),
+    refetchInterval: (q) =>
+      q.state.data?.results.some((question) => question.status === 'pending') ? 1500 : false,
   });
   const ask = useMutation({
     mutationFn: () => call(api.POST('/api/v2/research/questions/', { body: { text, collection } })),
@@ -43,10 +56,16 @@ export function AskPanel({ collection }: { collection: string | null }) {
           Ask
         </Button>
       </Group>
-      {ask.isError ? <Alert color="red">{errorText(ask.error)}</Alert> : null}
+      {ask.isError ? <Failure error={ask.error} /> : null}
       {questions.isPending ? <Loader /> : null}
       {(questions.data?.results ?? []).map((question) => (
-        <Card key={question.id} withBorder padding="sm" component="article" aria-label={question.text}>
+        <Card
+          key={question.id}
+          withBorder
+          padding="sm"
+          component="article"
+          aria-label={question.text}
+        >
           <Text fw={600}>{question.text}</Text>
           {question.status === 'pending' ? (
             <Group gap="xs" mt="xs">
@@ -56,7 +75,11 @@ export function AskPanel({ collection }: { collection: string | null }) {
               </Text>
             </Group>
           ) : null}
-          {question.status === 'failed' ? <Alert color="red" mt="xs">{question.error}</Alert> : null}
+          {question.status === 'failed' ? (
+            <Alert color="red" mt="xs">
+              {question.error}
+            </Alert>
+          ) : null}
           {question.answer ? (
             <Text size="sm" mt="xs" style={{ whiteSpace: 'pre-wrap' }}>
               {question.answer}
@@ -70,7 +93,12 @@ export function AskPanel({ collection }: { collection: string | null }) {
                     {cited.label}
                   </Badge>
                   <Text size="sm">
-                    <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'source', id: cited.source })}>
+                    <Anchor
+                      component="button"
+                      type="button"
+                      size="sm"
+                      onClick={() => go({ to: 'source', id: cited.source })}
+                    >
                       {cited.title}
                     </Anchor>{' '}
                     — “{cited.quote}”

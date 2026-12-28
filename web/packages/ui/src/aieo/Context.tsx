@@ -3,14 +3,28 @@
 // context files — which every AIEO agent reads and the scorer takes keywords
 // from; and where the site's content stands in AIEO's lifecycle, each stage
 // a door to the workspace that does it (Ideas, Research, Create, Review).
-import { Accordion, Alert, Button, Group, Paper, SimpleGrid, Stack, Text, Textarea, TagsInput, Title, UnstyledButton } from '@mantine/core';
+import {
+  Accordion,
+  Alert,
+  Button,
+  Group,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TagsInput,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AieoBrandContext } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo, type Destination } from '../context';
+import { Failure } from '../help/help';
 
 const DOCUMENTS = [
   ['brand_voice', 'Brand voice'],
@@ -26,7 +40,10 @@ const DOCUMENTS = [
 type DocumentName = (typeof DOCUMENTS)[number][0];
 
 export function Context({ siteId }: { siteId?: number }) {
-  if (siteId === undefined) return <Alert color="gray">Choose a site in the header to see its context and lifecycle.</Alert>;
+  if (siteId === undefined)
+    return (
+      <Alert color="gray">Choose a site in the header to see its context and lifecycle.</Alert>
+    );
   return (
     <Stack>
       <Lifecycle siteId={siteId} />
@@ -40,9 +57,10 @@ function Lifecycle({ siteId }: { siteId: number }) {
   const go = useGo();
   const stages = useQuery({
     queryKey: ['aieo', 'lifecycle', siteId],
-    queryFn: () => call(api.GET('/api/v2/aieo/lifecycle/', { params: { query: { site: siteId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/lifecycle/', { params: { query: { site: siteId } } })),
   });
-  if (stages.isError) return <Alert color="red">{errorText(stages.error)}</Alert>;
+  if (stages.isError) return <Failure error={stages.error} />;
   const s = stages.data;
   if (!s) return null;
   const doors: [string, number, Destination][] = [
@@ -83,10 +101,13 @@ function BrandContext({ siteId }: { siteId: number }) {
   const api = useApi();
   const context = useQuery({
     queryKey: ['aieo', 'context', siteId],
-    queryFn: () => call(api.GET('/api/v2/aieo/context/{site_id}/', { params: { path: { site_id: siteId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/context/{site_id}/', { params: { path: { site_id: siteId } } })),
   });
-  if (context.isError) return <Alert color="red">{errorText(context.error)}</Alert>;
-  return context.data ? <ContextForm key={context.data.updated_at} siteId={siteId} saved={context.data} /> : null;
+  if (context.isError) return <Failure error={context.error} />;
+  return context.data ? (
+    <ContextForm key={context.data.updated_at} siteId={siteId} saved={context.data} />
+  ) : null;
 }
 
 const listOf = (value: unknown, key: string): string[] => {
@@ -97,8 +118,12 @@ const listOf = (value: unknown, key: string): string[] => {
 function ContextForm({ siteId, saved }: { siteId: number; saved: AieoBrandContext }) {
   const api = useApi();
   const qc = useQueryClient();
-  const [docs, setDocs] = useState<Record<DocumentName, string>>(() =>
-    Object.fromEntries(DOCUMENTS.map(([name]) => [name, saved[name] ?? ''])) as Record<DocumentName, string>,
+  const [docs, setDocs] = useState<Record<DocumentName, string>>(
+    () =>
+      Object.fromEntries(DOCUMENTS.map(([name]) => [name, saved[name] ?? ''])) as Record<
+        DocumentName,
+        string
+      >
   );
   const [competitors, setCompetitors] = useState(listOf(saved.competitors, 'competitors'));
   const [keywords, setKeywords] = useState(listOf(saved.competitors, 'keywords'));
@@ -109,7 +134,7 @@ function ContextForm({ siteId, saved }: { siteId: number; saved: AieoBrandContex
         api.PUT('/api/v2/aieo/context/{site_id}/', {
           params: { path: { site_id: siteId } },
           body: { ...docs, competitors: { competitors, keywords, topics } },
-        }),
+        })
       ),
     onSuccess: () => {
       notifications.show({ message: 'Brand context saved' });
@@ -117,18 +142,32 @@ function ContextForm({ siteId, saved }: { siteId: number; saved: AieoBrandContex
     },
   });
   return (
-    <Paper withBorder p="md" component="form" aria-label="Brand context" onSubmit={(e) => e.preventDefault()}>
+    <Paper
+      withBorder
+      p="md"
+      component="form"
+      aria-label="Brand context"
+      onSubmit={(e) => e.preventDefault()}
+    >
       <Stack gap="sm">
         <Title order={4}>Brand context</Title>
         <Text size="sm" c="dimmed">
-          What the AIEO agents read about this site. Target keywords: {saved.keywords.join(', ') || 'none yet'}.
+          What the AIEO agents read about this site. Target keywords:{' '}
+          {saved.keywords.join(', ') || 'none yet'}.
         </Text>
         <Accordion variant="separated">
           {DOCUMENTS.map(([name, label]) => (
             <Accordion.Item key={name} value={name}>
               <Accordion.Control>{label}</Accordion.Control>
               <Accordion.Panel>
-                <Textarea aria-label={label} autosize minRows={4} maxRows={16} value={docs[name]} onChange={(e) => setDocs({ ...docs, [name]: e.currentTarget.value })} />
+                <Textarea
+                  aria-label={label}
+                  autosize
+                  minRows={4}
+                  maxRows={16}
+                  value={docs[name]}
+                  onChange={(e) => setDocs({ ...docs, [name]: e.currentTarget.value })}
+                />
               </Accordion.Panel>
             </Accordion.Item>
           ))}
@@ -141,7 +180,7 @@ function ContextForm({ siteId, saved }: { siteId: number; saved: AieoBrandContex
             Save the context
           </Button>
         </Group>
-        {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+        {save.isError ? <Failure error={save.error} /> : null}
       </Stack>
     </Paper>
   );

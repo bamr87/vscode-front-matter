@@ -2,16 +2,24 @@
 // attempts that may have landed marked unconfirmed — and its statistics: the
 // latest aggregate counts LinkedIn or X reported for each of the channels' own
 // posts, the most seen first, with the totals. Nothing about who engaged.
-import { Alert, Anchor, Badge, Loader, Select, Table, Text } from '@mantine/core';
+import { Anchor, Badge, Loader, Select, Table, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { DistributionLedgerEntry } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { kindLabel, useChannels, when } from './shared';
 
-const METRICS = ['impressions', 'clicks', 'reactions', 'comments', 'shares', 'engagements'] as const;
+const METRICS = [
+  'impressions',
+  'clicks',
+  'reactions',
+  'comments',
+  'shares',
+  'engagements',
+] as const;
 
 function useLedger(siteId?: number, channel?: string | null) {
   const api = useApi();
@@ -22,7 +30,15 @@ function useLedger(siteId?: number, channel?: string | null) {
   });
 }
 
-function ChannelFilter({ siteId, value, onChange }: { siteId?: number; value: string | null; onChange: (v: string | null) => void }) {
+function ChannelFilter({
+  siteId,
+  value,
+  onChange,
+}: {
+  siteId?: number;
+  value: string | null;
+  onChange: (v: string | null) => void;
+}) {
   const channels = useChannels(siteId);
   return (
     <Select
@@ -52,8 +68,10 @@ export function Ledger({ siteId }: { siteId?: number }) {
     <>
       <ChannelFilter siteId={siteId} value={channel} onChange={setChannel} />
       {ledger.isPending ? <Loader /> : null}
-      {ledger.isError ? <Alert color="red">{errorText(ledger.error)}</Alert> : null}
-      {ledger.isSuccess && ledger.data.results.length === 0 ? <Text c="dimmed">Nothing has been published yet.</Text> : null}
+      {ledger.isError ? <Failure error={ledger.error} /> : null}
+      {ledger.isSuccess && ledger.data.results.length === 0 ? (
+        <Text c="dimmed">Nothing has been published yet.</Text>
+      ) : null}
       {ledger.isSuccess && ledger.data.results.length > 0 ? (
         <Table aria-label="The ledger">
           <Table.Thead>
@@ -69,7 +87,11 @@ export function Ledger({ siteId }: { siteId?: number }) {
               <Table.Tr key={entry.id}>
                 <Table.Td>
                   {entry.post ? (
-                    <Anchor component="button" type="button" onClick={() => entry.post && go({ to: 'distribution-post', id: entry.post })}>
+                    <Anchor
+                      component="button"
+                      type="button"
+                      onClick={() => entry.post && go({ to: 'distribution-post', id: entry.post })}
+                    >
                       {entry.key}
                     </Anchor>
                   ) : (
@@ -77,7 +99,10 @@ export function Ledger({ siteId }: { siteId?: number }) {
                   )}
                 </Table.Td>
                 <Table.Td>
-                  {entry.channel_name} <Text span size="xs" c="dimmed">({kindLabel(entry.channel_kind)})</Text>
+                  {entry.channel_name}{' '}
+                  <Text span size="xs" c="dimmed">
+                    ({kindLabel(entry.channel_kind)})
+                  </Text>
                 </Table.Td>
                 <Table.Td>
                   {entry.state === 'unconfirmed' ? (
@@ -108,17 +133,20 @@ export function Statistics({ siteId }: { siteId?: number }) {
   const measured = (ledger.data?.results ?? [])
     .filter((e) => e.latest)
     .sort((a, b) => (b.latest?.impressions ?? 0) - (a.latest?.impressions ?? 0));
-  const total = (metric: (typeof METRICS)[number]) => measured.reduce((sum, e) => sum + (e.latest?.[metric] ?? 0), 0);
+  const total = (metric: (typeof METRICS)[number]) =>
+    measured.reduce((sum, e) => sum + (e.latest?.[metric] ?? 0), 0);
   return (
     <>
       <ChannelFilter siteId={siteId} value={channel} onChange={setChannel} />
       <Text size="sm" c="dimmed">
-        Aggregate counts for the channels’ own LinkedIn and X posts, read once a day (or now, from a channel’s panel). Nothing about who
-        engaged is read or kept.
+        Aggregate counts for the channels’ own LinkedIn and X posts, read once a day (or now, from a
+        channel’s panel). Nothing about who engaged is read or kept.
       </Text>
       {ledger.isPending ? <Loader /> : null}
-      {ledger.isError ? <Alert color="red">{errorText(ledger.error)}</Alert> : null}
-      {ledger.isSuccess && measured.length === 0 ? <Text c="dimmed">No statistics yet.</Text> : null}
+      {ledger.isError ? <Failure error={ledger.error} /> : null}
+      {ledger.isSuccess && measured.length === 0 ? (
+        <Text c="dimmed">No statistics yet.</Text>
+      ) : null}
       {measured.length ? (
         <Table aria-label="Statistics">
           <Table.Thead>

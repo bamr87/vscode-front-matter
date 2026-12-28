@@ -6,8 +6,9 @@
 import { Alert, Anchor, Grid, Loader, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PageEditor } from '../PageEditor';
 import { BookAssist } from './BookAssist';
 import { Checks } from './BookView';
@@ -20,14 +21,21 @@ export function ChapterWriter({ bookId, chapterId }: { bookId: number; chapterId
     queryFn: () => call(api.GET('/api/v2/books/{id}/', { params: { path: { id: bookId } } })),
   });
   if (book.isPending) return <Loader />;
-  if (book.isError) return <Alert color="red">{errorText(book.error)}</Alert>;
+  if (book.isError) return <Failure error={book.error} />;
   const chapter = book.data.chapter_list.find((c) => c.id === chapterId);
   return (
     <Stack>
-      <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'book', id: bookId })}>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        onClick={() => go({ to: 'book', id: bookId })}
+      >
         ← {book.data.title}
       </Anchor>
-      {chapter === undefined ? <Alert color="yellow">This chapter is not in {book.data.title}.</Alert> : null}
+      {chapter === undefined ? (
+        <Alert color="yellow">This chapter is not in {book.data.title}.</Alert>
+      ) : null}
       <Grid>
         <Grid.Col span={{ base: 12, lg: 8 }}>
           <PageEditor key={chapterId} pageId={chapterId} />

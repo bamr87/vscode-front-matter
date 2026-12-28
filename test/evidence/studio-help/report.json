@@ -1,0 +1,610 @@
+{
+  "id": "studio-help",
+  "title": "Find out how something works without leaving it",
+  "features": [
+    "ZER0-NEW"
+  ],
+  "path": "verify/scenarios/studio-help.yml",
+  "started": "2026-12-27T06:01:06.846Z",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/studio/",
+          "ok": true,
+          "ms": 652
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=username]",
+            "value": "editor"
+          },
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=password]",
+            "value": "zer0-demo"
+          },
+          "ok": true,
+          "ms": 3
+        },
+        {
+          "step": "click",
+          "arg": "button[type=submit]",
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Where work is waiting']"
+          },
+          "ok": true,
+          "ms": 274
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=button[name=/Suggestions to review/]"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=button[name='Nightly backups']"
+          },
+          "ok": true,
+          "ms": 74
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 500
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 2
+        },
+        {
+          "step": "screenshot",
+          "arg": "home",
+          "ok": true,
+          "file": "test/evidence/studio-help/desktop-home.png",
+          "ms": 28
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/write?status=draft",
+          "ok": true,
+          "ms": 679
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=button[name='Nightly backups']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "hover",
+          "arg": "role=button[name='What “Status” means']",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=tooltip[name=/Whether readers can see the page/] >> visible=true"
+          },
+          "ok": true,
+          "ms": 22
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 500
+        },
+        {
+          "step": "screenshot",
+          "arg": "what-a-word-means",
+          "ok": true,
+          "file": "test/evidence/studio-help/desktop-what-a-word-means.png",
+          "ms": 27
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Nightly backups']",
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=tab[name='SEO']"
+          },
+          "ok": true,
+          "ms": 74
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Help']",
+          "ok": true,
+          "ms": 27
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=complementary[name='Help'] >> role=heading[name='Publish a page']"
+          },
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 501
+        },
+        {
+          "step": "screenshot",
+          "arg": "guide-beside-the-editor",
+          "ok": true,
+          "file": "test/evidence/studio-help/desktop-guide-beside-the-editor.png",
+          "ms": 24
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=complementary[name='Help'] >> role=textbox[name='Search the guides']",
+            "value": "newsletter"
+          },
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=region[name='Search results'] >> role=button[name=/Distribution/]"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 501
+        },
+        {
+          "step": "screenshot",
+          "arg": "search",
+          "ok": true,
+          "file": "test/evidence/studio-help/desktop-search.png",
+          "ms": 21
+        },
+        {
+          "step": "press",
+          "arg": "Escape",
+          "ok": true,
+          "ms": 7
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "role=complementary[name='Help']"
+          },
+          "ok": true,
+          "ms": 277
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/admin",
+          "ok": true,
+          "ms": 680
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=link[name='Open people and groups']"
+          },
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/help/glossary",
+          "ok": true,
+          "ms": 649
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Suggestion']"
+          },
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_console_errors": true
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 1280,
+            "cw": 1280
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "glossary",
+          "ok": true,
+          "file": "test/evidence/studio-help/desktop-glossary.png",
+          "ms": 34
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/studio-help/desktop-home.png",
+        "test/evidence/studio-help/desktop-what-a-word-means.png",
+        "test/evidence/studio-help/desktop-guide-beside-the-editor.png",
+        "test/evidence/studio-help/desktop-search.png",
+        "test/evidence/studio-help/desktop-glossary.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:8079/studio/help/glossary"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "steps": [
+        {
+          "step": "goto",
+          "arg": "/studio/",
+          "ok": true,
+          "ms": 611
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=username]",
+            "value": "editor"
+          },
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "input[name=password]",
+            "value": "zer0-demo"
+          },
+          "ok": true,
+          "ms": 2
+        },
+        {
+          "step": "click",
+          "arg": "button[type=submit]",
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Where work is waiting']"
+          },
+          "ok": true,
+          "ms": 275
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=button[name=/Suggestions to review/]"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=button[name='Nightly backups']"
+          },
+          "ok": true,
+          "ms": 73
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 501
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "screenshot",
+          "arg": "home",
+          "ok": true,
+          "file": "test/evidence/studio-help/mobile-home.png",
+          "ms": 21
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/write?status=draft",
+          "ok": true,
+          "ms": 713
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=button[name='Nightly backups']"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 1
+        },
+        {
+          "step": "hover",
+          "arg": "role=button[name='What “Status” means']",
+          "ok": true,
+          "ms": 35
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=tooltip[name=/Whether readers can see the page/] >> visible=true"
+          },
+          "ok": true,
+          "ms": 22
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 501
+        },
+        {
+          "step": "screenshot",
+          "arg": "what-a-word-means",
+          "ok": true,
+          "file": "test/evidence/studio-help/mobile-what-a-word-means.png",
+          "ms": 15
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Nightly backups']",
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=tab[name='SEO']"
+          },
+          "ok": true,
+          "ms": 73
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Help']",
+          "ok": true,
+          "ms": 29
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=complementary[name='Help'] >> role=heading[name='Publish a page']"
+          },
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 500
+        },
+        {
+          "step": "screenshot",
+          "arg": "guide-beside-the-editor",
+          "ok": true,
+          "file": "test/evidence/studio-help/mobile-guide-beside-the-editor.png",
+          "ms": 16
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=complementary[name='Help'] >> role=textbox[name='Search the guides']",
+            "value": "newsletter"
+          },
+          "ok": true,
+          "ms": 4
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=region[name='Search results'] >> role=button[name=/Distribution/]"
+          },
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 500
+          },
+          "ok": true,
+          "ms": 501
+        },
+        {
+          "step": "screenshot",
+          "arg": "search",
+          "ok": true,
+          "file": "test/evidence/studio-help/mobile-search.png",
+          "ms": 24
+        },
+        {
+          "step": "press",
+          "arg": "Escape",
+          "ok": true,
+          "ms": 5
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "hidden": "role=complementary[name='Help']"
+          },
+          "ok": true,
+          "ms": 275
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/admin",
+          "ok": true,
+          "ms": 678
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "visible": "role=link[name='Open people and groups']"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "goto",
+          "arg": "/studio/help/glossary",
+          "ok": true,
+          "ms": 645
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Suggestion']"
+          },
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_console_errors": true
+          },
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "expect",
+          "arg": {
+            "no_horizontal_scroll": true
+          },
+          "ok": true,
+          "value": {
+            "sw": 390,
+            "cw": 390
+          },
+          "ms": 0
+        },
+        {
+          "step": "screenshot",
+          "arg": "glossary",
+          "ok": true,
+          "file": "test/evidence/studio-help/mobile-glossary.png",
+          "ms": 26
+        }
+      ],
+      "console_errors": [],
+      "screenshots": [
+        "test/evidence/studio-help/mobile-home.png",
+        "test/evidence/studio-help/mobile-what-a-word-means.png",
+        "test/evidence/studio-help/mobile-guide-beside-the-editor.png",
+        "test/evidence/studio-help/mobile-search.png",
+        "test/evidence/studio-help/mobile-glossary.png"
+      ],
+      "evals": {},
+      "final_url": "http://127.0.0.1:8079/studio/help/glossary"
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-27T06:01:18.272Z",
+  "base": "http://127.0.0.1:8079"
+}

@@ -3,13 +3,26 @@
 // assistant agent, followed here until it finishes, and its ideas are kept
 // only when a person picks them — nothing becomes an idea unseen. Asking
 // again continues the same conversation, so "more like the second" works.
-import { Alert, Button, Checkbox, Group, Loader, NumberInput, Paper, SegmentedControl, Stack, Text, Textarea } from '@mantine/core';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
 type Kind = 'angles' | 'headlines' | 'outlines';
 interface Proposed {
@@ -21,9 +34,15 @@ interface Proposed {
 const WAITING = new Set(['queued', 'running']);
 
 function proposed(result: unknown): Proposed[] {
-  const ideas = typeof result === 'object' && result !== null ? (result as { ideas?: unknown }).ideas : undefined;
+  const ideas =
+    typeof result === 'object' && result !== null
+      ? (result as { ideas?: unknown }).ideas
+      : undefined;
   if (!Array.isArray(ideas)) return [];
-  return ideas.filter((idea): idea is Proposed => typeof idea === 'object' && idea !== null && typeof (idea as Proposed).title === 'string');
+  return ideas.filter(
+    (idea): idea is Proposed =>
+      typeof idea === 'object' && idea !== null && typeof (idea as Proposed).title === 'string'
+  );
 }
 
 export function Brainstorm({ boardId }: { boardId?: string | null }) {
@@ -36,7 +55,17 @@ export function Brainstorm({ boardId }: { boardId?: string | null }) {
   const [picked, setPicked] = useState<string[]>([]);
   const ask = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/ideas/brainstorm/', { body: { prompt, kind, count, board: boardId ?? null, conversation: session?.conversation ?? null } })),
+      call(
+        api.POST('/api/v2/ideas/brainstorm/', {
+          body: {
+            prompt,
+            kind,
+            count,
+            board: boardId ?? null,
+            conversation: session?.conversation ?? null,
+          },
+        })
+      ),
     onSuccess: (started) => {
       setSession({ conversation: started.conversation, reply: started.reply.id });
       setPicked([]);
@@ -46,14 +75,24 @@ export function Brainstorm({ boardId }: { boardId?: string | null }) {
   const reply = useQuery({
     queryKey: ['message', replyId],
     enabled: replyId !== '',
-    queryFn: () => call(api.GET('/api/v2/ai/messages/{public_id}/', { params: { path: { public_id: replyId } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/ai/messages/{public_id}/', { params: { path: { public_id: replyId } } })
+      ),
     refetchInterval: (query) => (WAITING.has(query.state.data?.status ?? 'queued') ? 1500 : false),
   });
   const ideas = reply.data?.status === 'completed' ? proposed(reply.data.result) : [];
   const keep = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/ideas/keep/', { body: { message: replyId, picks: picked.map(Number), board: boardId ?? null } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/ideas/keep/', {
+          body: { message: replyId, picks: picked.map(Number), board: boardId ?? null },
+        })
+      ),
     onSuccess: (kept) => {
-      notifications.show({ message: `Kept ${kept.ideas.length} idea${kept.ideas.length === 1 ? '' : 's'}` });
+      notifications.show({
+        message: `Kept ${kept.ideas.length} idea${kept.ideas.length === 1 ? '' : 's'}`,
+      });
       setPicked([]);
       void qc.invalidateQueries({ queryKey: ['ideas'] });
     },
@@ -74,14 +113,25 @@ export function Brainstorm({ boardId }: { boardId?: string | null }) {
       />
       <Textarea
         label={session ? 'Ask for more' : 'What should we brainstorm?'}
-        description={session ? 'Continues this session: “more like the second”, “funnier”, “for beginners”.' : undefined}
+        description={
+          session
+            ? 'Continues this session: “more like the second”, “funnier”, “for beginners”.'
+            : undefined
+        }
         autosize
         minRows={2}
         value={prompt}
         onChange={(e) => setPrompt(e.currentTarget.value)}
       />
       <Group align="end">
-        <NumberInput label="How many" min={1} max={20} w={120} value={count} onChange={(value) => setCount(Number(value) || 8)} />
+        <NumberInput
+          label="How many"
+          min={1}
+          max={20}
+          w={120}
+          value={count}
+          onChange={(value) => setCount(Number(value) || 8)}
+        />
         <Button disabled={!prompt.trim()} loading={thinking} onClick={() => ask.mutate()}>
           {session ? 'Brainstorm more' : 'Brainstorm'}
         </Button>
@@ -91,7 +141,7 @@ export function Brainstorm({ boardId }: { boardId?: string | null }) {
           </Button>
         ) : null}
       </Group>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       {thinking && !ask.isPending ? (
         <Group gap="xs">
           <Loader size="xs" />
@@ -100,18 +150,29 @@ export function Brainstorm({ boardId }: { boardId?: string | null }) {
           </Text>
         </Group>
       ) : null}
-      {reply.data?.status === 'failed' ? <Alert color="red">{reply.data.error || 'The brainstorm failed.'}</Alert> : null}
+      {reply.data?.status === 'failed' ? (
+        <Alert color="red">{reply.data.error || 'The brainstorm failed.'}</Alert>
+      ) : null}
       {ideas.length ? (
         <Paper withBorder p="sm">
           <Checkbox.Group label="Keep the ideas you want" value={picked} onChange={setPicked}>
             <Stack gap="xs" mt="xs">
               {ideas.map((idea, i) => (
-                <Checkbox key={`${i}-${idea.title}`} value={String(i)} label={`${idea.title} (${idea.kind})`} description={idea.notes} />
+                <Checkbox
+                  key={`${i}-${idea.title}`}
+                  value={String(i)}
+                  label={`${idea.title} (${idea.kind})`}
+                  description={idea.notes}
+                />
               ))}
             </Stack>
           </Checkbox.Group>
           <Group mt="sm">
-            <Button disabled={!picked.length} loading={keep.isPending} onClick={() => keep.mutate()}>
+            <Button
+              disabled={!picked.length}
+              loading={keep.isPending}
+              onClick={() => keep.mutate()}
+            >
               Keep {picked.length || ''} idea{picked.length === 1 ? '' : 's'}
             </Button>
           </Group>

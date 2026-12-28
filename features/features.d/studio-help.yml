@@ -1,0 +1,22 @@
+# features/features.d/studio-help.yml — one feature, in the features/v1 shape of features/features.yml.
+# The id's number is assigned at merge (ZER0-NEW is the placeholder); then this entry moves into features/features.yml.
+schema: features/v1
+repo: bamr87/zer0-CMS
+features:
+  - id: ZER0-NEW
+    title: 'Help where the work is: guides, tips and a Home that says what is next'
+    description: 'A person opens the guide of the area they are in beside their work, searches every guide, reads what a term means from the question mark next to it, and is told why a control is held back or who can grant a missing permission; Home counts where work is waiting, step by step, and an area not built yet says where that work is done today. The guides are one set of Markdown files that the studio, the extension and GitHub all show, tested against the controls they name.'
+    implemented: true
+    surface: ui
+    link: /studio/help
+    docs: web/packages/ui/guides/README.md
+    tags: [studio, web, help, documentation, onboarding]
+    date: 2026-12-26
+    tests:
+      - web/packages/ui/test/help.test.tsx
+      - web/studio/test/app.test.tsx
+      - web/packages/webview/test/webview.test.tsx
+    scenarios:
+      - verify/scenarios/studio-help.yml
+    evidence:
+      - test/evidence/studio-help/

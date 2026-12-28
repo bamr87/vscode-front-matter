@@ -3,14 +3,31 @@
 // kept as a quote only when a person says so), its quotes, the pages that
 // cite it — and citing it on another — who sees it, and the text the platform
 // extracted.
-import { Alert, Anchor, Badge, Button, Card, Divider, Group, Loader, ScrollArea, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Divider,
+  Group,
+  Loader,
+  ScrollArea,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Source } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { Sharing, sharedOf } from '../Sharing';
 import { entities, strings, WAITING } from './runs';
@@ -25,15 +42,23 @@ export function SourceView({ sourceId }: { sourceId: string }) {
     queryFn: () => call(api.GET('/api/v2/research/sources/{public_id}/', path)),
     refetchInterval: (q) => {
       const data = q.state.data;
-      return data && (WAITING.has(data.status) || WAITING.has(data.summary_run?.status ?? '')) ? 1500 : false;
+      return data && (WAITING.has(data.status) || WAITING.has(data.summary_run?.status ?? ''))
+        ? 1500
+        : false;
     },
   });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['source', sourceId] });
     void qc.invalidateQueries({ queryKey: ['sources'] });
   };
-  const summarize = useMutation({ mutationFn: () => call(api.POST('/api/v2/research/sources/{public_id}/summarize/', path)), onSuccess: refresh });
-  const refetch = useMutation({ mutationFn: () => call(api.POST('/api/v2/research/sources/{public_id}/refetch/', path)), onSuccess: refresh });
+  const summarize = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/research/sources/{public_id}/summarize/', path)),
+    onSuccess: refresh,
+  });
+  const refetch = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/research/sources/{public_id}/refetch/', path)),
+    onSuccess: refresh,
+  });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE('/api/v2/research/sources/{public_id}/', path)),
     onSuccess: () => {
@@ -43,7 +68,7 @@ export function SourceView({ sourceId }: { sourceId: string }) {
   });
 
   if (source.isPending) return <Loader />;
-  if (source.isError) return <Alert color="red">{errorText(source.error)}</Alert>;
+  if (source.isError) return <Failure error={source.error} />;
   const s = source.data;
   const summarizing = WAITING.has(s.summary_run?.status ?? '');
   const failure = summarize.error ?? refetch.error ?? remove.error;
@@ -55,7 +80,10 @@ export function SourceView({ sourceId }: { sourceId: string }) {
           <Title order={2}>{s.title || s.url || 'Untitled'}</Title>
           <Group gap="xs">
             <Badge variant="light">{s.kind}</Badge>
-            <Badge color={s.status === 'ready' ? 'teal' : s.status === 'failed' ? 'red' : 'yellow'} variant="light">
+            <Badge
+              color={s.status === 'ready' ? 'teal' : s.status === 'failed' ? 'red' : 'yellow'}
+              variant="light"
+            >
               {s.status}
             </Badge>
             {s.robots ? <Badge variant="outline">robots.txt: {s.robots}</Badge> : null}
@@ -75,21 +103,36 @@ export function SourceView({ sourceId }: { sourceId: string }) {
               Fetch again
             </Button>
           ) : null}
-          <Button variant="subtle" color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
-            Delete
-          </Button>
+          <ConfirmButton
+            label="Delete"
+            question="Delete this source? Its quotes and citations go too."
+            busy={remove.isPending}
+            onConfirm={() => remove.mutate()}
+          />
         </Group>
       </Group>
-      {s.error ? <Alert color="red" title="The page could not be fetched">{s.error}</Alert> : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {s.error ? (
+        <Alert color="red" title="The page could not be fetched">
+          {s.error}
+        </Alert>
+      ) : null}
+      {failure ? <Failure error={failure} /> : null}
       <Card withBorder>
         <Group justify="space-between" mb="xs">
           <Title order={4}>Summary</Title>
-          <Button size="xs" variant="light" disabled={!s.text || summarizing} loading={summarize.isPending || summarizing} onClick={() => summarize.mutate()}>
+          <Button
+            size="xs"
+            variant="light"
+            disabled={!s.text || summarizing}
+            loading={summarize.isPending || summarizing}
+            onClick={() => summarize.mutate()}
+          >
             {s.summary ? 'Summarize again' : 'Summarize'}
           </Button>
         </Group>
-        {s.summary_run?.status === 'failed' ? <Alert color="red">The summary failed; try again.</Alert> : null}
+        {s.summary_run?.status === 'failed' ? (
+          <Alert color="red">The summary failed; try again.</Alert>
+        ) : null}
         {s.summary ? (
           <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
             {s.summary}
@@ -128,7 +171,8 @@ function Highlights({ source }: { source: Source }) {
   const api = useApi();
   const qc = useQueryClient();
   const keep = useMutation({
-    mutationFn: (text: string) => call(api.POST('/api/v2/research/quotes/', { body: { source: source.id, text } })),
+    mutationFn: (text: string) =>
+      call(api.POST('/api/v2/research/quotes/', { body: { source: source.id, text } })),
     onSuccess: () => {
       notifications.show({ message: 'Kept as a quote' });
       void qc.invalidateQueries({ queryKey: ['quotes', source.id] });
@@ -162,11 +206,15 @@ function Quotes({ sourceId }: { sourceId: string }) {
   const [where, setWhere] = useState('');
   const quotes = useQuery({
     queryKey: ['quotes', sourceId],
-    queryFn: () => call(api.GET('/api/v2/research/quotes/', { params: { query: { source: sourceId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/research/quotes/', { params: { query: { source: sourceId } } })),
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['quotes', sourceId] });
   const add = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/research/quotes/', { body: { source: sourceId, text, location: where } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/research/quotes/', { body: { source: sourceId, text, location: where } })
+      ),
     onSuccess: () => {
       setText('');
       setWhere('');
@@ -174,7 +222,10 @@ function Quotes({ sourceId }: { sourceId: string }) {
     },
   });
   const remove = useMutation({
-    mutationFn: (id: string) => call(api.DELETE('/api/v2/research/quotes/{public_id}/', { params: { path: { public_id: id } } })),
+    mutationFn: (id: string) =>
+      call(
+        api.DELETE('/api/v2/research/quotes/{public_id}/', { params: { path: { public_id: id } } })
+      ),
     onSuccess: refresh,
   });
   return (
@@ -185,21 +236,43 @@ function Quotes({ sourceId }: { sourceId: string }) {
       {(quotes.data?.results ?? []).map((q) => (
         <Group key={q.id} justify="space-between" wrap="nowrap" mb={4}>
           <Text size="sm">
-            “{q.text}” {q.location ? <Text span c="dimmed">({q.location})</Text> : null}
+            “{q.text}”{' '}
+            {q.location ? (
+              <Text span c="dimmed">
+                ({q.location})
+              </Text>
+            ) : null}
           </Text>
-          <Button size="compact-xs" variant="subtle" color="red" onClick={() => remove.mutate(q.id)}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="red"
+            onClick={() => remove.mutate(q.id)}
+          >
             Remove
           </Button>
         </Group>
       ))}
       <Group align="end" mt="xs">
-        <Textarea label="A passage to keep" autosize flex={1} value={text} onChange={(e) => setText(e.currentTarget.value)} />
-        <TextInput label="Where" placeholder="p. 4" w={100} value={where} onChange={(e) => setWhere(e.currentTarget.value)} />
+        <Textarea
+          label="A passage to keep"
+          autosize
+          flex={1}
+          value={text}
+          onChange={(e) => setText(e.currentTarget.value)}
+        />
+        <TextInput
+          label="Where"
+          placeholder="p. 4"
+          w={100}
+          value={where}
+          onChange={(e) => setWhere(e.currentTarget.value)}
+        />
         <Button disabled={!text.trim()} loading={add.isPending} onClick={() => add.mutate()}>
           Keep
         </Button>
       </Group>
-      {add.isError || remove.isError ? <Alert color="red" mt="xs">{errorText(add.error ?? remove.error)}</Alert> : null}
+      {add.isError || remove.isError ? <Failure error={add.error ?? remove.error} mt="xs" /> : null}
     </Card>
   );
 }
@@ -210,7 +283,13 @@ function WhoSees({ source }: { source: Source }) {
   const qc = useQueryClient();
   const [shared, setShared] = useState(sharedOf(source));
   const save = useMutation({
-    mutationFn: () => call(api.PATCH('/api/v2/research/sources/{public_id}/', { params: { path: { public_id: source.id } }, body: shared })),
+    mutationFn: () =>
+      call(
+        api.PATCH('/api/v2/research/sources/{public_id}/', {
+          params: { path: { public_id: source.id } },
+          body: shared,
+        })
+      ),
     onSuccess: () => {
       notifications.show({ message: 'Saved who sees it' });
       void qc.invalidateQueries({ queryKey: ['source', source.id] });
@@ -221,11 +300,16 @@ function WhoSees({ source }: { source: Source }) {
     <Card withBorder aria-label="Sharing">
       <Group align="end">
         <Sharing value={shared} onChange={setShared} />
-        <Button variant="light" disabled={shared.visibility === was.visibility && shared.site === was.site} loading={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          variant="light"
+          disabled={shared.visibility === was.visibility && shared.site === was.site}
+          loading={save.isPending}
+          onClick={() => save.mutate()}
+        >
           Save
         </Button>
       </Group>
-      {save.isError ? <Alert color="red" mt="xs">{errorText(save.error)}</Alert> : null}
+      {save.isError ? <Failure error={save.error} mt="xs" /> : null}
     </Card>
   );
 }
@@ -237,10 +321,12 @@ function CitedBy({ sourceId }: { sourceId: string }) {
   const [page, setPage] = useState<number | null>(null);
   const citations = useQuery({
     queryKey: ['citations', { source: sourceId }],
-    queryFn: () => call(api.GET('/api/v2/research/citations/', { params: { query: { source: sourceId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/research/citations/', { params: { query: { source: sourceId } } })),
   });
   const cite = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/research/citations/', { body: { source: sourceId, page } })),
+    mutationFn: () =>
+      call(api.POST('/api/v2/research/citations/', { body: { source: sourceId, page } })),
     onSuccess: () => {
       setPage(null);
       notifications.show({ message: 'Cited on the page' });
@@ -255,19 +341,29 @@ function CitedBy({ sourceId }: { sourceId: string }) {
       {(citations.data?.results ?? []).map((c) => {
         const pageId = c.page;
         return pageId ? (
-          <Anchor key={c.id} component="button" type="button" display="block" onClick={() => go({ to: 'page', id: pageId })}>
+          <Anchor
+            key={c.id}
+            component="button"
+            type="button"
+            display="block"
+            onClick={() => go({ to: 'page', id: pageId })}
+          >
             {c.page_title}
           </Anchor>
         ) : null;
       })}
-      {citations.data?.results.length === 0 ? <Text size="sm" c="dimmed">No page cites it yet.</Text> : null}
+      {citations.data?.results.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          No page cites it yet.
+        </Text>
+      ) : null}
       <Group align="end" mt="xs">
         <PagePicker label="Cite it on a page" value={page} onChange={setPage} />
         <Button disabled={!page} loading={cite.isPending} onClick={() => cite.mutate()}>
           Cite
         </Button>
       </Group>
-      {cite.isError ? <Alert color="red" mt="xs">{errorText(cite.error)}</Alert> : null}
+      {cite.isError ? <Failure error={cite.error} mt="xs" /> : null}
     </Card>
   );
 }

@@ -1,19 +1,23 @@
 // The studio's routes: each area's path, the editor and the run timeline
-// under them, and an empty state for each area a later milestone builds.
+// under them, the guides, and what to use for each area a later milestone builds.
 // The workspaces themselves are @zer0/ui's; this file only places them, and
 // turns the destinations they ask for (Destination) into paths.
-import { Alert, Anchor, Button, Group, Stack, Text, Title } from '@mantine/core';
-import type { ApiClient } from '@zer0/api';
+import { Alert, Anchor, Button, Group, Stack, Title } from '@mantine/core';
+import type { ApiClient, PageStatus } from '@zer0/api';
 import {
   AccountWorkspace,
   AieoWorkspace,
+  AreaIntro,
   BookShelf,
   ContentSwitches,
   BookView,
   ChapterWriter,
   ClaimCheckView,
   Distribution,
+  HelpProvider,
+  HelpWorkspace,
   IdeasWorkspace,
+  isGuide,
   JobLog,
   Newsroom,
   OutboxDesk,
@@ -26,6 +30,7 @@ import {
   SitesWorkspace,
   SiteView,
   SourceView,
+  STATUS_OPTIONS,
   StudioProvider,
   SuggestionInbox,
   TrialView,
@@ -33,11 +38,20 @@ import {
   type AieoSection,
   type AuthHost,
   type Destination,
+  type GuideId,
   type OpenStream,
   type OutboxTab,
 } from '@zer0/ui';
 import { useCallback, useRef, type ReactNode } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 
 import { AiArea } from './ai/AiArea';
 import { CreateArea } from './ai/CreateArea';
@@ -51,7 +65,7 @@ export function pathFor(to: Destination): string {
     case 'page':
       return to.tab ? `/write/${to.id}?tab=${to.tab}` : `/write/${to.id}`;
     case 'pages':
-      return '/write';
+      return to.status ? `/write?status=${to.status}` : '/write';
     case 'create':
       return '/create';
     case 'run':
@@ -120,13 +134,25 @@ export function pathFor(to: Destination): string {
       return '/sites/switches';
     case 'account':
       return to.section && to.section !== 'security' ? `/account/${to.section}` : '/account';
+    case 'help':
+      return to.guide ? `/help/${to.guide}` : '/help';
   }
 }
 
 /** Asked before the studio navigates away from an editor holding unsaved edits. */
 export const LEAVE_UNSAVED = 'You have unsaved edits on this page. Leave and discard them?';
 
-export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient; stream: OpenStream; auth?: AuthHost; leave?: (url: string) => void }) {
+export function App({
+  api,
+  stream,
+  auth = browserAuth,
+  leave,
+}: {
+  api: ApiClient;
+  stream: OpenStream;
+  auth?: AuthHost;
+  leave?: (url: string) => void;
+}) {
   const navigate = useNavigate();
   // An editor reports unsaved edits here (Host.setDirty); every in-app move asks first while they exist.
   const dirty = useRef(false);
@@ -138,52 +164,62 @@ export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient
     (to: Destination) => {
       if (mayLeave()) void navigate(pathFor(to));
     },
-    [navigate, mayLeave],
+    [navigate, mayLeave]
   );
   return (
     <StudioProvider api={api} stream={stream} go={go} auth={auth} setDirty={setDirty}>
       <SignedIn leave={leave}>
         {(person) => (
           <SiteProvider>
-            <Routes>
-              <Route element={<Shell person={person} mayLeave={mayLeave} />}>
-                <Route index element={<Home />} />
-                <Route path="write" element={<Write />} />
-                <Route path="write/:id" element={<EditPage />} />
-                <Route path="create/*" element={<CreateArea />} />
-                <Route path="review" element={<Review />} />
-                <Route path="ai/*" element={<AiArea />} />
-                <Route path="ideas" element={<Ideas />} />
-                <Route path="research" element={<Research />} />
-                <Route path="research/sources/:id" element={<SourcePage />} />
-                <Route path="newsroom" element={<NewsroomArea />} />
-                <Route path="newsroom/stories/:id" element={<NewsroomArea />} />
-                <Route path="books" element={<Books />} />
-                <Route path="books/:id" element={<BookPage />} />
-                <Route path="books/:book/chapters/:id" element={<ChapterPage />} />
-                <Route path="outbox" element={<Outbox />} />
-                <Route path="outbox/:tab" element={<Outbox />} />
-                <Route path="outbox/trials/:id" element={<TrialPage />} />
-                <Route path="outbox/claims/:id" element={<ClaimCheckPage />} />
-                <Route path="sites" element={<Sites />} />
-                <Route path="sites/jobs/:id" element={<JobPage />} />
-                <Route path="sites/:id" element={<SitePage />} />
-                <Route path="distribution" element={<DistributionArea />} />
-                <Route path="distribution/posts/:post" element={<DistributionArea />} />
-                <Route path="distribution/channels/:channel" element={<DistributionArea />} />
-                <Route path="reputation" element={<ReputationArea />} />
-                <Route path="reputation/reviews/:review" element={<ReputationArea />} />
-                <Route path="reputation/profiles/:profile" element={<ReputationArea />} />
-                <Route path="sites/aieo/:section?" element={<Aieo />} />
-                <Route path="sites/switches" element={<Switches />} />
-                <Route path="account/provider/callback" element={<ProviderReturn />} />
-                <Route path="account/:section?" element={<Account />} />
-                {AREAS.filter((area) => area.milestone).map((area) => (
-                  <Route key={area.path} path={area.path.slice(1)} element={<Planned area={area} />} />
-                ))}
-                <Route path="*" element={<Section title="Not found">There is nothing at this address.</Section>} />
-              </Route>
-            </Routes>
+            <HelpProvider>
+              <Routes>
+                <Route element={<Shell person={person} mayLeave={mayLeave} />}>
+                  <Route index element={<Home />} />
+                  <Route path="write" element={<Write />} />
+                  <Route path="write/:id" element={<EditPage />} />
+                  <Route path="create/*" element={<CreateArea />} />
+                  <Route path="review" element={<Review />} />
+                  <Route path="ai/*" element={<AiArea />} />
+                  <Route path="ideas" element={<Ideas />} />
+                  <Route path="research" element={<Research />} />
+                  <Route path="research/sources/:id" element={<SourcePage />} />
+                  <Route path="newsroom" element={<NewsroomArea />} />
+                  <Route path="newsroom/stories/:id" element={<NewsroomArea />} />
+                  <Route path="books" element={<Books />} />
+                  <Route path="books/:id" element={<BookPage />} />
+                  <Route path="books/:book/chapters/:id" element={<ChapterPage />} />
+                  <Route path="outbox" element={<Outbox />} />
+                  <Route path="outbox/:tab" element={<Outbox />} />
+                  <Route path="outbox/trials/:id" element={<TrialPage />} />
+                  <Route path="outbox/claims/:id" element={<ClaimCheckPage />} />
+                  <Route path="sites" element={<Sites />} />
+                  <Route path="sites/jobs/:id" element={<JobPage />} />
+                  <Route path="sites/:id" element={<SitePage />} />
+                  <Route path="distribution" element={<DistributionArea />} />
+                  <Route path="distribution/posts/:post" element={<DistributionArea />} />
+                  <Route path="distribution/channels/:channel" element={<DistributionArea />} />
+                  <Route path="reputation" element={<ReputationArea />} />
+                  <Route path="reputation/reviews/:review" element={<ReputationArea />} />
+                  <Route path="reputation/profiles/:profile" element={<ReputationArea />} />
+                  <Route path="sites/aieo/:section?" element={<Aieo />} />
+                  <Route path="sites/switches" element={<Switches />} />
+                  <Route path="account/provider/callback" element={<ProviderReturn />} />
+                  <Route path="account/:section?" element={<Account />} />
+                  <Route path="help/:guide?" element={<Help />} />
+                  {AREAS.filter((area) => area.soon).map((area) => (
+                    <Route
+                      key={area.path}
+                      path={area.path.slice(1)}
+                      element={<Planned area={area} />}
+                    />
+                  ))}
+                  <Route
+                    path="*"
+                    element={<Section title="Not found">There is nothing at this address.</Section>}
+                  />
+                </Route>
+              </Routes>
+            </HelpProvider>
           </SiteProvider>
         )}
       </SignedIn>
@@ -197,10 +233,14 @@ function Account() {
   const { section } = useParams();
   const navigate = useNavigate();
   const known = ACCOUNT_SECTIONS.find((s) => s === section);
-  if (section && !known) return <Section title="Not found">There is nothing at this address.</Section>;
+  if (section && !known)
+    return <Section title="Not found">There is nothing at this address.</Section>;
   return (
-    <Section title="Your account">
-      <AccountWorkspace section={known ?? 'security'} onSection={(next) => void navigate(pathFor({ to: 'account', section: next }))} />
+    <Section title="Your account" guide="account">
+      <AccountWorkspace
+        section={known ?? 'security'}
+        onSection={(next) => void navigate(pathFor({ to: 'account', section: next }))}
+      />
     </Section>
   );
 }
@@ -220,11 +260,25 @@ function ProviderReturn() {
   );
 }
 
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+/** An area: its title, what it is for (its guide's summary, with the way to the guide), and its workspace. */
+export function Section({
+  title,
+  guide,
+  action,
+  children,
+}: {
+  title: string;
+  guide?: GuideId;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{title}</Title>
+        <Stack gap={2}>
+          <Title order={2}>{title}</Title>
+          {guide ? <AreaIntro guide={guide} /> : null}
+        </Stack>
         {action}
       </Group>
       {children}
@@ -235,7 +289,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
 function Home() {
   const { siteId } = useSite();
   return (
-    <Section title="Home">
+    <Section title="Home" guide="getting-started">
       <Overview siteId={siteId} />
     </Section>
   );
@@ -244,9 +298,16 @@ function Home() {
 function Write() {
   const { siteId } = useSite();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const status = STATUS_OPTIONS.find((option) => option.value === params.get('status'))?.value as
+    PageStatus | undefined;
   return (
-    <Section title="Write" action={<Button onClick={() => void navigate('/create')}>New page</Button>}>
-      <PageList siteId={siteId} />
+    <Section
+      title="Write"
+      guide="write"
+      action={<Button onClick={() => void navigate('/create')}>New page</Button>}
+    >
+      <PageList key={status} siteId={siteId} status={status} />
     </Section>
   );
 }
@@ -254,7 +315,13 @@ function Write() {
 function EditPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  return <PageEditor key={id} pageId={Number(id)} tab={params.get('tab') === 'suggestions' ? 'suggestions' : undefined} />;
+  return (
+    <PageEditor
+      key={id}
+      pageId={Number(id)}
+      tab={params.get('tab') === 'suggestions' ? 'suggestions' : undefined}
+    />
+  );
 }
 
 function Review() {
@@ -262,7 +329,7 @@ function Review() {
   const [params] = useSearchParams();
   const runId = params.get('run') || undefined;
   return (
-    <Section title={runId ? `Review run ${shortId(runId)}` : 'Review'}>
+    <Section title={runId ? `Review run ${shortId(runId)}` : 'Review'} guide="review">
       <SuggestionInbox siteId={runId ? undefined : siteId} runId={runId} />
     </Section>
   );
@@ -271,7 +338,7 @@ function Review() {
 function Ideas() {
   const { siteId } = useSite();
   return (
-    <Section title="Ideas">
+    <Section title="Ideas" guide="ideas">
       <IdeasWorkspace siteId={siteId} />
     </Section>
   );
@@ -285,8 +352,12 @@ function Research() {
   const { siteId } = useSite();
   const [params] = useSearchParams();
   return (
-    <Section title="Research">
-      <ResearchWorkspace siteId={siteId} captureUrl={params.get('url') ?? undefined} bookmarklet={bookmarkletFor(window.location.origin)} />
+    <Section title="Research" guide="research">
+      <ResearchWorkspace
+        siteId={siteId}
+        captureUrl={params.get('url') ?? undefined}
+        bookmarklet={bookmarkletFor(window.location.origin)}
+      />
     </Section>
   );
 }
@@ -300,7 +371,7 @@ function NewsroomArea() {
   const { siteId } = useSite();
   const { id } = useParams();
   return (
-    <Section title="Newsroom">
+    <Section title="Newsroom" guide="newsroom">
       <Newsroom siteId={siteId} storyId={id} />
     </Section>
   );
@@ -308,7 +379,7 @@ function NewsroomArea() {
 
 function Books() {
   return (
-    <Section title="Books">
+    <Section title="Books" guide="books">
       <BookShelf />
     </Section>
   );
@@ -329,7 +400,7 @@ const OUTBOX_TABS: readonly string[] = ['belt', 'trials', 'claims'];
 function Outbox() {
   const { tab } = useParams();
   return (
-    <Section title="Outbox">
+    <Section title="Outbox" guide="outbox">
       <OutboxDesk tab={tab && OUTBOX_TABS.includes(tab) ? (tab as OutboxTab) : 'belt'} />
     </Section>
   );
@@ -347,7 +418,7 @@ function ClaimCheckPage() {
 
 function Sites() {
   return (
-    <Section title="Sites">
+    <Section title="Sites" guide="sites">
       <SitesWorkspace />
     </Section>
   );
@@ -371,8 +442,14 @@ function DistributionArea() {
   const [params] = useSearchParams();
   const tab = DISTRIBUTION_TABS.find((t) => t === params.get('tab'));
   return (
-    <Section title="Distribution">
-      <Distribution siteId={siteId} tab={tab} postId={post} channelId={channel} connecting={params.get('connecting') === '1'} />
+    <Section title="Distribution" guide="distribution">
+      <Distribution
+        siteId={siteId}
+        tab={tab}
+        postId={post}
+        channelId={channel}
+        connecting={params.get('connecting') === '1'}
+      />
     </Section>
   );
 }
@@ -385,8 +462,14 @@ function ReputationArea() {
   const [params] = useSearchParams();
   const tab = REPUTATION_TABS.find((t) => t === params.get('tab'));
   return (
-    <Section title="Reputation">
-      <Reputation siteId={siteId} tab={tab} reviewId={review} profileId={profile} connecting={params.get('connecting') === '1'} />
+    <Section title="Reputation" guide="reputation">
+      <Reputation
+        siteId={siteId}
+        tab={tab}
+        reviewId={review}
+        profileId={profile}
+        connecting={params.get('connecting') === '1'}
+      />
     </Section>
   );
 }
@@ -395,7 +478,7 @@ function Aieo() {
   const { siteId } = useSite();
   const { section } = useParams();
   return (
-    <Section title="AIEO">
+    <Section title="AIEO" guide="aieo">
       <AieoWorkspace siteId={siteId} section={(section as AieoSection | undefined) ?? 'audit'} />
     </Section>
   );
@@ -403,19 +486,35 @@ function Aieo() {
 
 function Switches() {
   return (
-    <Section title="Content switches">
+    <Section title="Content switches" guide="switches">
       <ContentSwitches />
     </Section>
   );
 }
 
+function Help() {
+  const { guide } = useParams();
+  const known = isGuide(guide) ? guide : undefined;
+  if (guide && !known)
+    return <Section title="Not found">There is no guide at this address.</Section>;
+  return (
+    <Section title="Help">
+      <HelpWorkspace at={{ to: 'help', guide: known }} />
+    </Section>
+  );
+}
+
 function Planned({ area }: { area: Area }) {
+  if (!area.soon) return null;
   return (
     <Section title={area.label}>
-      <Text>{area.summary}</Text>
-      <Alert color="gray" title="Not built yet">
-        This area arrives with PLAN {area.milestone} (docs/plan/PLAN.md § 3). Everything it shows will also reach the VS Code
-        extension.
+      <Alert color="gray" title="Not in the studio yet">
+        <Stack gap="xs" align="flex-start">
+          {area.soon.text}
+          <Button component="a" href={area.soon.href} variant="light" size="xs">
+            {area.soon.label}
+          </Button>
+        </Stack>
       </Alert>
     </Section>
   );

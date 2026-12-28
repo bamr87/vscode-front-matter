@@ -8,6 +8,7 @@
 // `go(to)` into "this workspace, at that destination" without a router of its
 // own — and a destination added to context.tsx without a home fails the build.
 import { Button, Group, Stack, Tabs } from '@mantine/core';
+import type { PageStatus } from '@zer0/api';
 import { useState, type ReactNode } from 'react';
 
 import { AccountWorkspace } from './account/Account';
@@ -33,6 +34,9 @@ import { ChapterWriter } from './books/ChapterWriter';
 import { useGo, type AiSection, type Destination } from './context';
 import { CreatePage } from './CreatePage';
 import { Distribution } from './distribution/Distribution';
+import { type GuideId } from './help/guides';
+import { type HelpTarget } from './help/help';
+import { HelpCenter } from './help/HelpCenter';
 import { IdeasWorkspace } from './ideas/IdeasWorkspace';
 import { Newsroom } from './newsroom/Newsroom';
 import { ClaimCheckView } from './outbox/ClaimCheckView';
@@ -72,12 +76,14 @@ export type WorkspaceId =
   | 'sites'
   | 'distribution'
   | 'reputation'
-  | 'account';
+  | 'account'
+  | 'help';
 
 export interface Workspace {
   id: WorkspaceId;
   label: string;
-  summary: string;
+  /** The guide to it, whose summary is the line that says what it is for. */
+  guide: GuideId;
   /** Whether this workspace is where `to` is shown. */
   shows: (to: Destination) => boolean;
   View: (props: WorkspaceProps) => ReactNode;
@@ -121,6 +127,7 @@ export const HOME: { readonly [To in Destination['to']]: WorkspaceId } = {
   aieo: 'sites',
   switches: 'sites',
   account: 'account',
+  help: 'help',
 };
 
 /**
@@ -128,7 +135,11 @@ export const HOME: { readonly [To in Destination['to']]: WorkspaceId } = {
  * route there). The section follows the destination the host hands the
  * workspace — each `go` is a new destination — and a tab switches it in place.
  */
-function useSection<T extends string>(at: Destination | undefined, sectionOf: (to: Destination) => T | undefined, first: T) {
+function useSection<T extends string>(
+  at: Destination | undefined,
+  sectionOf: (to: Destination) => T | undefined,
+  first: T
+) {
   const [section, setSection] = useState<T>((at && sectionOf(at)) ?? first);
   const [seen, setSeen] = useState(at);
   if (at !== seen) {
@@ -166,12 +177,13 @@ function Sections<T extends string>(props: {
 function Write({ siteId, at }: WorkspaceProps) {
   const go = useGo();
   if (at?.to === 'page') return <PageEditor key={at.id} pageId={at.id} tab={at.tab} />;
+  const status: PageStatus | undefined = at?.to === 'pages' ? at.status : undefined;
   return (
     <Stack>
       <Group justify="flex-end">
         <Button onClick={() => go({ to: 'create' })}>New page</Button>
       </Group>
-      <PageList siteId={siteId} />
+      <PageList key={status} siteId={siteId} status={status} />
     </Stack>
   );
 }
@@ -190,9 +202,20 @@ function Create({ siteId, at }: WorkspaceProps) {
   const [section, setSection] = useSection(at, createSection, 'page');
   const brief = at?.to === 'brief' && section === 'briefs' ? at : undefined;
   return (
-    <Sections label="What to create" sections={CREATE_SECTIONS} value={section} onChange={setSection}>
+    <Sections
+      label="What to create"
+      sections={CREATE_SECTIONS}
+      value={section}
+      onChange={setSection}
+    >
       {section === 'page' ? <CreatePage siteId={siteId} /> : null}
-      {section === 'briefs' ? brief ? <BriefWorkspace key={brief.id ?? 'new'} id={brief.id} siteId={siteId} /> : <BriefList siteId={siteId} /> : null}
+      {section === 'briefs' ? (
+        brief ? (
+          <BriefWorkspace key={brief.id ?? 'new'} id={brief.id} siteId={siteId} />
+        ) : (
+          <BriefList siteId={siteId} />
+        )
+      ) : null}
       {section === 'conversations' ? <ConversationList siteId={siteId} /> : null}
     </Sections>
   );
@@ -221,7 +244,8 @@ const AI_ROWS: Partial<Record<Destination['to'], AiSection>> = {
   conversation: 'conversations',
   automation: 'automations',
 };
-const aiSection = (to: Destination): AiSection | undefined => (to.to === 'ai' ? (to.section ?? 'runs') : AI_ROWS[to.to]);
+const aiSection = (to: Destination): AiSection | undefined =>
+  to.to === 'ai' ? (to.section ?? 'runs') : AI_ROWS[to.to];
 
 /** The AI area (G8): agent runs, assistants, pipelines, output schemas, conversations, providers, models and automations (G16), a row of each opened in its section. */
 function Ai({ siteId, at }: WorkspaceProps) {
@@ -302,99 +326,98 @@ function ReputationWorkspace({ siteId, at }: WorkspaceProps) {
 
 /** The person's account (G3): with no browser session (the extension), its API tokens; the rest is the studio's. */
 function AccountView({ at }: WorkspaceProps) {
-  const [section, setSection] = useSection(at, (to) => (to.to === 'account' ? (to.section ?? 'security') : undefined), 'security');
+  const [section, setSection] = useSection(
+    at,
+    (to) => (to.to === 'account' ? (to.section ?? 'security') : undefined),
+    'security'
+  );
   return <AccountWorkspace section={section} onSection={setSection} />;
+}
+
+/** The user guides; the section a link names lasts until the next guide is opened. */
+export function HelpWorkspace({ at }: WorkspaceProps) {
+  const go = useGo();
+  const [opened, setOpened] = useState<HelpTarget>({});
+  const guide = at?.to === 'help' ? at.guide : undefined;
+  return (
+    <HelpCenter
+      at={{ guide, section: opened.guide === guide ? opened.section : undefined }}
+      onOpen={(to) => {
+        setOpened(to);
+        go({ to: 'help', guide: to.guide });
+      }}
+    />
+  );
 }
 
 const showing = (id: WorkspaceId) => (to: Destination) => HOME[to.to] === id;
 
-/** In the studio's navigation order (web/studio/src/areas.ts), less the areas a later milestone builds; then the account (the studio's person menu). */
+/** In the studio's navigation order (web/studio/src/areas.ts), less the areas a later milestone builds; then the account (the studio's person menu) and the guides. */
 export const WORKSPACES: readonly Workspace[] = [
-  { id: 'home', label: 'Home', summary: 'What needs attention.', shows: showing('home'), View: ({ siteId }) => <Overview siteId={siteId} /> },
-  { id: 'write', label: 'Write', summary: 'Pages across your sites, the editor, revisions.', shows: showing('write'), View: Write },
   {
-    id: 'create',
-    label: 'Create',
-    summary: 'A new page of any type, a brief for AI to write, a conversation.',
-    shows: showing('create'),
-    View: Create,
+    id: 'home',
+    label: 'Home',
+    guide: 'getting-started',
+    shows: showing('home'),
+    View: ({ siteId }) => <Overview siteId={siteId} />,
   },
   {
     id: 'ideas',
     label: 'Ideas',
-    summary: 'Boards, brainstorm sessions, and promoting an idea to a brief.',
+    guide: 'ideas',
     shows: showing('ideas'),
     View: ({ siteId }) => <IdeasWorkspace siteId={siteId} />,
   },
   {
     id: 'research',
     label: 'Research',
-    summary: 'Sources and collections, capture, questions over sources, fact-checks.',
+    guide: 'research',
     shows: showing('research'),
     View: Research,
   },
   {
     id: 'newsroom',
     label: 'Newsroom',
-    summary: 'Desks, the story budget, the calendar, assignments, fronts, corrections, newsletters.',
+    guide: 'newsroom',
     shows: showing('newsroom'),
-    View: ({ siteId, at }) => <Newsroom siteId={siteId} storyId={at?.to === 'story' ? at.id : undefined} />,
+    View: ({ siteId, at }) => (
+      <Newsroom siteId={siteId} storyId={at?.to === 'story' ? at.id : undefined} />
+    ),
   },
-  {
-    id: 'books',
-    label: 'Books',
-    summary: 'Books, outlines, chapters, characters, continuity, manuscripts.',
-    shows: showing('books'),
-    View: Books,
-  },
-  {
-    id: 'review',
-    label: 'Review',
-    summary: 'Suggestions with their diffs: accept, reject, accept a whole run.',
-    shows: showing('review'),
-    View: Review,
-  },
-  {
-    id: 'ai',
-    label: 'AI',
-    summary: 'Agent runs, assistants, pipelines, output schemas, conversations, providers and models.',
-    shows: showing('ai'),
-    View: Ai,
-  },
-  {
-    id: 'outbox',
-    label: 'Outbox',
-    summary: 'The belt of handoffs between pipeline stations, arena trials, the claim desk and its calibration.',
-    shows: showing('outbox'),
-    View: Outbox,
-  },
-  {
-    id: 'sites',
-    label: 'Sites',
-    summary: 'The site registry and settings, sync, write-back and the doctor, their jobs, and the content outlets’ switches.',
-    shows: showing('sites'),
-    View: Sites,
-  },
+  { id: 'create', label: 'Create', guide: 'create', shows: showing('create'), View: Create },
+  { id: 'write', label: 'Write', guide: 'write', shows: showing('write'), View: Write },
+  { id: 'books', label: 'Books', guide: 'books', shows: showing('books'), View: Books },
+  { id: 'review', label: 'Review', guide: 'review', shows: showing('review'), View: Review },
   {
     id: 'distribution',
     label: 'Distribution',
-    summary: 'Channels, the queue, the ledger, statistics.',
+    guide: 'distribution',
     shows: showing('distribution'),
     View: DistributionWorkspace,
   },
   {
     id: 'reputation',
     label: 'Reputation',
-    summary: 'Google reviews and the replies drafted to them, what the reviews say, the business profile.',
+    guide: 'reputation',
     shows: showing('reputation'),
     View: ReputationWorkspace,
   },
+  { id: 'sites', label: 'Sites', guide: 'sites', shows: showing('sites'), View: Sites },
+  { id: 'ai', label: 'AI', guide: 'ai', shows: showing('ai'), View: Ai },
+  { id: 'outbox', label: 'Outbox', guide: 'outbox', shows: showing('outbox'), View: Outbox },
   {
     id: 'account',
     label: 'Account',
-    summary: 'Your sign-in and security, your sessions, your API tokens.',
+    guide: 'account',
     shows: showing('account'),
     View: AccountView,
+  },
+  {
+    id: 'help',
+    label: 'Help',
+    guide: 'getting-started',
+    shows: showing('help'),
+    View: HelpWorkspace,
   },
 ];
 
@@ -402,3 +425,7 @@ export const WORKSPACES: readonly Workspace[] = [
 export function workspaceFor(to: Destination): Workspace | undefined {
   return WORKSPACES.find((workspace) => workspace.shows(to));
 }
+
+/** The guide to what a workspace shows at `at`: AIEO and the switches, under Sites, have their own. */
+export const guideAt = (workspace: Workspace, at?: Destination): GuideId =>
+  at?.to === 'aieo' || at?.to === 'switches' ? at.to : workspace.guide;

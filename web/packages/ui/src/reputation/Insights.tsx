@@ -3,19 +3,39 @@
 // business replies, what waits and for how long, month by month, and, from the
 // reputation agent's readings, the sentiment and topics across them, and the
 // words customers use most. One profile's, or every profile's a person sees.
-import { Alert, Badge, Group, Loader, Paper, Progress, Select, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
+import {
+  Badge,
+  Group,
+  Loader,
+  Paper,
+  Progress,
+  Select,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  Title,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { ReputationInsights } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { SENTIMENTS, useProfiles } from './shared';
 
-const show = (value: number | null | undefined, suffix = '') => (value == null ? '—' : `${value}${suffix}`);
+const show = (value: number | null | undefined, suffix = '') =>
+  value == null ? '—' : `${value}${suffix}`;
 /** Hours as a person reads a wait: minutes under an hour, hours under two days, else days. */
 const waited = (hours: number | null | undefined) =>
-  hours == null ? '—' : hours < 1 ? `${Math.max(1, Math.round(hours * 60))} min` : hours < 48 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} days`;
+  hours == null
+    ? '—'
+    : hours < 1
+      ? `${Math.max(1, Math.round(hours * 60))} min`
+      : hours < 48
+        ? `${Math.round(hours)} h`
+        : `${Math.round(hours / 24)} days`;
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -43,7 +63,11 @@ export function Insights({ siteId }: { siteId?: number }) {
     queryKey: ['reputation', 'insights', siteId ?? null, profile],
     queryFn: () =>
       profile
-        ? call(api.GET('/api/v2/reputation/profiles/{public_id}/insights/', { params: { path: { public_id: profile } } }))
+        ? call(
+            api.GET('/api/v2/reputation/profiles/{public_id}/insights/', {
+              params: { path: { public_id: profile } },
+            })
+          )
         : call(api.GET('/api/v2/reputation/insights/', { params: { query: { site: siteId } } })),
   });
   return (
@@ -58,7 +82,7 @@ export function Insights({ siteId }: { siteId?: number }) {
         w={260}
       />
       {insights.isPending ? <Loader /> : null}
-      {insights.isError ? <Alert color="red">{errorText(insights.error)}</Alert> : null}
+      {insights.isError ? <Failure error={insights.error} /> : null}
       {insights.data ? <Figures data={insights.data} /> : null}
     </Stack>
   );
@@ -71,11 +95,23 @@ function Figures({ data }: { data: ReputationInsights }) {
     <Stack>
       <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }}>
         <Tile label="Average rating" value={show(data.average)} hint={`${data.count} review(s)`} />
-        <Tile label="Replied to" value={data.response_rate == null ? '—' : `${Math.round(data.response_rate * 100)}%`} hint={`${data.replied} of ${data.count}`} />
+        <Tile
+          label="Replied to"
+          value={data.response_rate == null ? '—' : `${Math.round(data.response_rate * 100)}%`}
+          hint={`${data.replied} of ${data.count}`}
+        />
         <Tile label="Median time to reply" value={waited(data.median_reply_hours)} />
-        <Tile label="Waiting for a reply" value={String(data.unanswered)} hint={`${data.unanswered_negative} of them 1–2 stars`} />
+        <Tile
+          label="Waiting for a reply"
+          value={String(data.unanswered)}
+          hint={`${data.unanswered_negative} of them 1–2 stars`}
+        />
         <Tile label="Oldest waiting" value={show(data.oldest_unanswered_days, ' days')} />
-        <Tile label="Needs a person" value={String(data.needs_attention)} hint="flagged by the agent, not replied to" />
+        <Tile
+          label="Needs a person"
+          value={String(data.needs_attention)}
+          hint="flagged by the agent, not replied to"
+        />
       </SimpleGrid>
 
       <Title order={5}>Ratings</Title>
@@ -85,7 +121,11 @@ function Figures({ data }: { data: ReputationInsights }) {
             <Text size="sm" w={56}>
               {n} {n === '1' ? 'star' : 'stars'}
             </Text>
-            <Progress value={(100 * (data.distribution[n] ?? 0)) / most} style={{ flex: 1 }} aria-label={`${n} ${n === '1' ? 'star' : 'stars'}: ${data.distribution[n] ?? 0}`} />
+            <Progress
+              value={(100 * (data.distribution[n] ?? 0)) / most}
+              style={{ flex: 1 }}
+              aria-label={`${n} ${n === '1' ? 'star' : 'stars'}: ${data.distribution[n] ?? 0}`}
+            />
             <Text size="sm" w={32} ta="right">
               {data.distribution[n] ?? 0}
             </Text>
@@ -107,7 +147,8 @@ function Figures({ data }: { data: ReputationInsights }) {
         </Group>
       ) : (
         <Text size="sm" c="dimmed">
-          The agent has read none of these reviews yet: a profile’s “Read the unread reviews with AI”.
+          The agent has read none of these reviews yet: a profile’s “Read the unread reviews with
+          AI”.
         </Text>
       )}
 

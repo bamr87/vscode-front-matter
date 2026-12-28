@@ -5,7 +5,7 @@
     "ZER0-043"
   ],
   "path": "verify/scenarios/studio-ai-workspace.yml",
-  "started": "2026-10-22T15:55:12.086Z",
+  "started": "2026-12-27T06:01:00.864Z",
   "viewports": [
     {
       "name": "desktop",
@@ -17,7 +17,7 @@
           "step": "goto",
           "arg": "/studio/",
           "ok": true,
-          "ms": 594
+          "ms": 612
         },
         {
           "step": "fill",
@@ -26,7 +26,7 @@
             "value": "editor"
           },
           "ok": true,
-          "ms": 32
+          "ms": 13
         },
         {
           "step": "fill",
@@ -35,7 +35,7 @@
             "value": "zer0-demo"
           },
           "ok": true,
-          "ms": 29
+          "ms": 3
         },
         {
           "step": "click",
@@ -49,19 +49,19 @@
             "selector": "role=heading[name='Home']"
           },
           "ok": true,
-          "ms": 181
+          "ms": 275
         },
         {
           "step": "click",
           "arg": "role=link[name='AI']",
           "ok": true,
-          "ms": 18
+          "ms": 24
         },
         {
           "step": "click",
           "arg": "role=tab[name='Providers']",
           "ok": true,
-          "ms": 100
+          "ms": 50
         },
         {
           "step": "wait",
@@ -69,7 +69,7 @@
             "selector": "role=table[name='Providers']"
           },
           "ok": true,
-          "ms": 26
+          "ms": 25
         },
         {
           "step": "expect",
@@ -77,14 +77,14 @@
             "text": "recorded"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "screenshot",
           "arg": "providers",
           "ok": true,
           "file": "test/evidence/studio-ai-workspace/desktop-providers.png",
-          "ms": 40
+          "ms": 24
         },
         {
           "step": "click",
@@ -98,19 +98,19 @@
             "selector": "role=tabpanel[name='Models']"
           },
           "ok": true,
-          "ms": 24
+          "ms": 27
         },
         {
           "step": "click",
           "arg": "role=tab[name='Output schemas']",
           "ok": true,
-          "ms": 27
+          "ms": 24
         },
         {
           "step": "click",
           "arg": "role=button[name='New schema']",
           "ok": true,
-          "ms": 48
+          "ms": 49
         },
         {
           "step": "fill",
@@ -119,7 +119,7 @@
             "value": "Headline and body"
           },
           "ok": true,
-          "ms": 35
+          "ms": 31
         },
         {
           "step": "fill",
@@ -128,7 +128,7 @@
             "value": "{\"type\": \"object\", "
           },
           "ok": true,
-          "ms": 7
+          "ms": 6
         },
         {
           "step": "expect",
@@ -136,7 +136,7 @@
             "text": "Not JSON yet"
           },
           "ok": true,
-          "ms": 0
+          "ms": 1
         },
         {
           "step": "fill",
@@ -145,7 +145,7 @@
             "value": "{\"type\": \"object\", \"properties\": {\"headline\": {\"type\": \"string\"}}, \"required\": [\"headline\"]}"
           },
           "ok": true,
-          "ms": 4
+          "ms": 3
         },
         {
           "step": "expect",
@@ -159,7 +159,7 @@
           "step": "click",
           "arg": "role=button[name='Create']",
           "ok": true,
-          "ms": 37
+          "ms": 25
         },
         {
           "step": "wait",
@@ -174,48 +174,13 @@
           "arg": "schema-written",
           "ok": true,
           "file": "test/evidence/studio-ai-workspace/desktop-schema-written.png",
-          "ms": 37
+          "ms": 20
         },
         {
           "step": "click",
           "arg": "role=tab[name='Assistants']",
           "ok": true,
-          "ms": 35
-        },
-        {
-          "step": "click",
-          "arg": "role=button[name='New assistant']",
-          "ok": true,
-          "ms": 49
-        },
-        {
-          "step": "fill",
-          "arg": {
-            "selector": "role=textbox[name='Name']",
-            "value": "Step drafter"
-          },
-          "ok": true,
-          "ms": 43
-        },
-        {
-          "step": "click",
-          "arg": "role=button[name='Create']",
-          "ok": true,
-          "ms": 29
-        },
-        {
-          "step": "wait",
-          "arg": {
-            "selector": "role=heading[name='Step drafter']"
-          },
-          "ok": true,
-          "ms": 74
-        },
-        {
-          "step": "click",
-          "arg": "role=tab[name='Assistants']",
-          "ok": true,
-          "ms": 37
+          "ms": 36
         },
         {
           "step": "click",
@@ -227,16 +192,51 @@
           "step": "fill",
           "arg": {
             "selector": "role=textbox[name='Name']",
-            "value": "Step editor"
+            "value": "Step drafter"
           },
           "ok": true,
-          "ms": 39
+          "ms": 76
         },
         {
           "step": "click",
           "arg": "role=button[name='Create']",
           "ok": true,
-          "ms": 28
+          "ms": 25
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "selector": "role=heading[name='Step drafter']"
+          },
+          "ok": true,
+          "ms": 83
+        },
+        {
+          "step": "click",
+          "arg": "role=tab[name='Assistants']",
+          "ok": true,
+          "ms": 33
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='New assistant']",
+          "ok": true,
+          "ms": 100
+        },
+        {
+          "step": "fill",
+          "arg": {
+            "selector": "role=textbox[name='Name']",
+            "value": "Step editor"
+          },
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "step": "click",
+          "arg": "role=button[name='Create']",
+          "ok": true,
+          "ms": 30
         },
         {
           "step": "wait",
@@ -244,13 +244,13 @@
             "selector": "role=heading[name='Step editor']"
           },
           "ok": true,
-          "ms": 73
+          "ms": 80
         },
         {
           "step": "click",
           "arg": "role=tab[name='Pipelines']",
           "ok": true,
-          "ms": 28
+          "ms": 38
         },
         {
           "step": "click",
@@ -265,19 +265,19 @@
             "value": "Draft, then edit"
           },
           "ok": true,
-          "ms": 27
+          "ms": 75
         },
         {
           "step": "click",
           "arg": "role=button[name='Add a step']",
           "ok": true,
-          "ms": 35
+          "ms": 33
         },
         {
           "step": "click",
           "arg": "li[aria-label='Step 1'] >> role=combobox[name='Assistant']",
           "ok": true,
-          "ms": 41
+          "ms": 28
         },
         {
           "step": "click",
@@ -289,7 +289,7 @@
           "step": "click",
           "arg": "role=button[name='Add a step']",
           "ok": true,
-          "ms": 37
+          "ms": 36
         },
         {
           "step": "click",
@@ -307,7 +307,7 @@
           "step": "click",
           "arg": "role=button[name='Create']",
           "ok": true,
-          "ms": 27
+          "ms": 28
         },
         {
           "step": "wait",
@@ -315,47 +315,47 @@
             "selector": "role=heading[name='Draft, then edit']"
           },
           "ok": true,
-          "ms": 78
+          "ms": 75
         },
         {
           "step": "eval",
           "arg": "document.querySelector(\"[aria-label='Drag step 1']\").focus()",
           "ok": true,
+          "ms": 0
+        },
+        {
+          "step": "press",
+          "arg": "Space",
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 300
+          },
+          "ok": true,
+          "ms": 301
+        },
+        {
+          "step": "press",
+          "arg": "ArrowDown",
+          "ok": true,
           "ms": 1
+        },
+        {
+          "step": "wait",
+          "arg": {
+            "ms": 300
+          },
+          "ok": true,
+          "ms": 300
         },
         {
           "step": "press",
           "arg": "Space",
           "ok": true,
           "ms": 10
-        },
-        {
-          "step": "wait",
-          "arg": {
-            "ms": 300
-          },
-          "ok": true,
-          "ms": 303
-        },
-        {
-          "step": "press",
-          "arg": "ArrowDown",
-          "ok": true,
-          "ms": 6
-        },
-        {
-          "step": "wait",
-          "arg": {
-            "ms": 300
-          },
-          "ok": true,
-          "ms": 303
-        },
-        {
-          "step": "press",
-          "arg": "Space",
-          "ok": true,
-          "ms": 15
         },
         {
           "step": "wait",
@@ -371,13 +371,13 @@
             "visible": "li[aria-label='Step 1'] input[value='Step editor']"
           },
           "ok": true,
-          "ms": 1
+          "ms": 2
         },
         {
           "step": "click",
           "arg": "role=button[name='Save']",
           "ok": true,
-          "ms": 14
+          "ms": 31
         },
         {
           "step": "wait",
@@ -391,13 +391,13 @@
           "step": "click",
           "arg": "role=tab[name='Pipelines']",
           "ok": true,
-          "ms": 52
+          "ms": 32
         },
         {
           "step": "click",
           "arg": "role=table[name='Pipelines'] >> role=button[name='Draft, then edit']",
           "ok": true,
-          "ms": 116
+          "ms": 100
         },
         {
           "step": "wait",
@@ -405,7 +405,7 @@
             "selector": "role=heading[name='Draft, then edit']"
           },
           "ok": true,
-          "ms": 34
+          "ms": 31
         },
         {
           "step": "expect",
@@ -413,7 +413,7 @@
             "visible": "li[aria-label='Step 1'] input[value='Step editor']"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -421,7 +421,7 @@
             "visible": "li[aria-label='Step 2'] input[value='Step drafter']"
           },
           "ok": true,
-          "ms": 1
+          "ms": 2
         },
         {
           "step": "expect",
@@ -436,7 +436,7 @@
           "arg": "pipeline-reordered",
           "ok": true,
           "file": "test/evidence/studio-ai-workspace/desktop-pipeline-reordered.png",
-          "ms": 26
+          "ms": 30
         }
       ],
       "console_errors": [],
@@ -446,10 +446,10 @@
         "test/evidence/studio-ai-workspace/desktop-pipeline-reordered.png"
       ],
       "evals": {},
-      "final_url": "http://127.0.0.1:62349/studio/ai/pipelines/df949d6a-9e30-4b88-8f73-61aa4c04d73a"
+      "final_url": "http://127.0.0.1:8079/studio/ai/pipelines/458f0744-f7f6-4d7a-a697-44d90bf438ae"
     }
   ],
   "ok": true,
-  "finished": "2026-10-22T15:55:16.566Z",
-  "base": "http://127.0.0.1:62349"
+  "finished": "2026-12-27T06:01:05.398Z",
+  "base": "http://127.0.0.1:8079"
 }

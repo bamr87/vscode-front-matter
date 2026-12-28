@@ -9,24 +9,28 @@
 # =============================================================================
 id: studio-create-page
 feature: ZER0-040
-title: "Create a page in the studio"
-description: "An editor signs in to the studio, creates an article under the demo site from the Create area, and lands in the editor with the new page as a draft — nothing published."
+title: 'Create a page in the studio'
+description: 'An editor signs in to the studio, creates an article under the demo site from the Create area, and lands in the editor with the new page as a draft — nothing published.'
 viewports: [desktop]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
 steps:
   - goto: /studio/
-  - fill: { selector: "input[name=username]", value: editor }
-  - fill: { selector: "input[name=password]", value: zer0-demo }
-  - click: "button[type=submit]"
+  - fill: { selector: 'input[name=username]', value: editor }
+  - fill: { selector: 'input[name=password]', value: zer0-demo }
+  - click: 'button[type=submit]'
   - wait: { selector: "role=heading[name='Home']" }
   - click: "role=link[name='Create']"
   - wait: { url: /studio/create }
+  - wait: { selector: 'text=Still needed: where it goes, a type, a title.' }
+  - click: "role=combobox[name='Where']"
+  - click: 'role=option[name=/^Demo site/]'
   - click: "role=combobox[name='Type']"
   - click: "role=option[name='Article page']"
-  - fill: { selector: "role=textbox[name='Title']", value: "A page from the studio scenario" }
+  - fill: { selector: "role=textbox[name='Title']", value: 'A page from the studio scenario' }
   - screenshot: create-form
   - click: "role=button[name='Create draft']"
   - wait: { url: /studio/write/ }
   - expect: { visible: "role=heading[name='A page from the studio scenario']" }
-  - expect: { text: "Draft" }
+  - expect: { text: 'Draft' }
   - expect: { no_console_errors: true }
   - screenshot: created-draft

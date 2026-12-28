@@ -3,15 +3,28 @@
 // suggestions there (each changed block), reviewed in the editor's
 // Suggestions tab or the Review inbox; on a pasted text it is a draft shown
 // beside the original. The score before and after comes with it.
-import { Alert, Badge, Button, Group, Paper, SegmentedControl, Select, Stack, Text, Textarea, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Paper,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  Title,
+} from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import type { AieoRewriteMode, Run } from '@zer0/api';
 import { useState } from 'react';
 
 import { MarkdownView, newKey, once, oneClick, RunProgress } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
 import { DiffView } from '../DiffView';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
 const MODES: { value: AieoRewriteMode; label: string }[] = [
@@ -50,9 +63,14 @@ export function Rewrite({ siteId, pattern, pageId: fixedPage, onReview }: Props)
             api.POST('/api/v2/aieo/patterns/{name}/apply/', {
               params: { path: { name: pattern.name }, header },
               body: { page_id: page, content: text, style },
-            }),
+            })
           )
-        : await call(api.POST('/api/v2/aieo/rewrites/', { params: { header }, body: { mode, page_id: page, content: text, style, pattern: null } }));
+        : await call(
+            api.POST('/api/v2/aieo/rewrites/', {
+              params: { header },
+              body: { mode, page_id: page, content: text, style, pattern: null },
+            })
+          );
       return made.run.id;
     },
     onSuccess: (id) => {
@@ -75,9 +93,18 @@ export function Rewrite({ siteId, pattern, pageId: fixedPage, onReview }: Props)
           aria-label="What to rewrite"
         />
       ) : null}
-      {fixedPage === undefined && on === 'page' ? <PagePicker label="Page" value={pageId} onChange={setPageId} siteId={siteId} /> : null}
+      {fixedPage === undefined && on === 'page' ? (
+        <PagePicker label="Page" value={pageId} onChange={setPageId} siteId={siteId} />
+      ) : null}
       {fixedPage === undefined && on === 'text' ? (
-        <Textarea label="Text" autosize minRows={4} maxRows={14} value={content} onChange={(e) => setContent(e.currentTarget.value)} />
+        <Textarea
+          label="Text"
+          autosize
+          minRows={4}
+          maxRows={14}
+          value={content}
+          onChange={(e) => setContent(e.currentTarget.value)}
+        />
       ) : null}
       <Group align="end">
         {pattern ? (
@@ -85,7 +112,14 @@ export function Rewrite({ siteId, pattern, pageId: fixedPage, onReview }: Props)
             Apply <b>{pattern.display_name}</b>
           </Text>
         ) : (
-          <Select label="Rewrite" data={MODES} value={mode} onChange={(v) => setMode((v as AieoRewriteMode) ?? 'optimize')} allowDeselect={false} w={300} />
+          <Select
+            label="Rewrite"
+            data={MODES}
+            value={mode}
+            onChange={(v) => setMode((v as AieoRewriteMode) ?? 'optimize')}
+            allowDeselect={false}
+            w={300}
+          />
         )}
         <Select
           label="Style"
@@ -98,20 +132,52 @@ export function Rewrite({ siteId, pattern, pageId: fixedPage, onReview }: Props)
           allowDeselect={false}
           w={200}
         />
-        <Button disabled={!ready} loading={start.isPending} onClick={oneClick(() => start.mutate(newKey()))}>
+        <Button
+          disabled={!ready}
+          loading={start.isPending}
+          onClick={oneClick(() => start.mutate(newKey()))}
+        >
           {pattern ? 'Apply the pattern' : 'Rewrite'}
         </Button>
       </Group>
-      {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+      {start.isError ? <Failure error={start.error} /> : null}
       {runId ? <RunProgress key={runId} runId={runId} onFinal={setDone} /> : null}
-      {done ? <Outcome run={done} original={content} onPage={Boolean(page)} onReview={onReview ?? (() => go({ to: 'review', runId: done.id }))} /> : null}
+      {done ? (
+        <Outcome
+          run={done}
+          original={content}
+          onPage={Boolean(page)}
+          onReview={onReview ?? (() => go({ to: 'review', runId: done.id }))}
+        />
+      ) : null}
     </Stack>
   );
 }
 
-function Outcome({ run, original, onPage, onReview }: { run: Run; original: string; onPage: boolean; onReview: () => void }) {
-  if (run.status !== 'succeeded') return <Alert color="red" title={`The rewrite ${run.status}`}>{run.error || 'It gave no answer.'}</Alert>;
-  const out = run.output as { markdown?: string; score_before?: number; score_after?: number; uplift?: number; suggestions?: number[] };
+function Outcome({
+  run,
+  original,
+  onPage,
+  onReview,
+}: {
+  run: Run;
+  original: string;
+  onPage: boolean;
+  onReview: () => void;
+}) {
+  if (run.status !== 'succeeded')
+    return (
+      <Alert color="red" title={`The rewrite ${run.status}`}>
+        {run.error || 'It gave no answer.'}
+      </Alert>
+    );
+  const out = run.output as {
+    markdown?: string;
+    score_before?: number;
+    score_after?: number;
+    uplift?: number;
+    suggestions?: number[];
+  };
   const markdown = out.markdown ?? '';
   const uplift = out.uplift ?? 0;
   return (
@@ -128,7 +194,10 @@ function Outcome({ run, original, onPage, onReview }: { run: Run; original: stri
         </Group>
         {onPage ? (
           <Group>
-            <Text size="sm">{out.suggestions?.length ?? 0} suggestions wait on the page — nothing is changed until you accept them.</Text>
+            <Text size="sm">
+              {out.suggestions?.length ?? 0} suggestions wait on the page — nothing is changed until
+              you accept them.
+            </Text>
             <Button size="xs" variant="light" onClick={onReview}>
               Review them
             </Button>

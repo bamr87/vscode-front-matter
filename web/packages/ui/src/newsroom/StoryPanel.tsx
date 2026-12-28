@@ -31,16 +31,31 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components, StoryDetail, StoryStatus } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
 import { fromLocalInput, toLocalInput } from '../FieldsPanel';
 import { Distribute } from '../distribution/Compose';
+import { Failure } from '../help/help';
 import { RunStatus, shortId } from '../RunTimeline';
 import { MoveDialog } from './MoveDialog';
-import { moveLabel, needOf, PRIORITIES, PUBLISHED, statusOf, useDesks, useMove, when } from './shared';
+import {
+  moveLabel,
+  needOf,
+  PRIORITIES,
+  PUBLISHED,
+  statusOf,
+  useDesks,
+  useMove,
+  when,
+} from './shared';
 
 const FINAL = ['succeeded', 'failed', 'refused', 'cancelled'];
-const AI_LABEL = { pitch: 'Pitch', draft: 'Draft', headlines: 'Headlines', correction: 'Correction note' };
+const AI_LABEL = {
+  pitch: 'Pitch',
+  draft: 'Draft',
+  headlines: 'Headlines',
+  correction: 'Correction note',
+};
 type Kind = keyof typeof AI_LABEL;
 
 interface Pitch {
@@ -64,7 +79,10 @@ function planOf(story: StoryDetail) {
 }
 
 /** What the person changed in the plan, as the PATCH body — nothing they left alone. */
-function planChanges(plan: ReturnType<typeof planOf>, was: ReturnType<typeof planOf>): PatchedStory {
+function planChanges(
+  plan: ReturnType<typeof planOf>,
+  was: ReturnType<typeof planOf>
+): PatchedStory {
   const body: PatchedStory = {};
   if (plan.headline !== was.headline) body.headline = plan.headline;
   if (plan.summary !== was.summary) body.summary = plan.summary;
@@ -80,11 +98,17 @@ export function StoryPanel({ storyId, notice }: { storyId: string; notice?: stri
   const api = useApi();
   const story = useQuery({
     queryKey: ['newsroom', 'story', storyId],
-    queryFn: () => call(api.GET('/api/v2/newsroom/stories/{public_id}/', { params: { path: { public_id: storyId } } })),
-    refetchInterval: (query) => (query.state.data?.ai_runs.some((r) => !FINAL.includes(r.run.status)) ? 1500 : false),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/newsroom/stories/{public_id}/', {
+          params: { path: { public_id: storyId } },
+        })
+      ),
+    refetchInterval: (query) =>
+      query.state.data?.ai_runs.some((r) => !FINAL.includes(r.run.status)) ? 1500 : false,
   });
   if (story.isPending) return <Loader />;
-  if (story.isError) return <Alert color="red">{errorText(story.error)}</Alert>;
+  if (story.isError) return <Failure error={story.error} />;
   return (
     <Stack>
       {notice ? <Alert color="yellow">{notice}</Alert> : null}
@@ -103,11 +127,15 @@ function Panel({ story }: { story: StoryDetail }) {
   const path = { params: { path: { public_id: story.id } } };
   const refresh = () => qc.invalidateQueries({ queryKey: ['newsroom'] });
   const save = useMutation({
-    mutationFn: (body: PatchedStory) => call(api.PATCH('/api/v2/newsroom/stories/{public_id}/', { ...path, body })),
+    mutationFn: (body: PatchedStory) =>
+      call(api.PATCH('/api/v2/newsroom/stories/{public_id}/', { ...path, body })),
     onSuccess: refresh,
   });
   const assign = useMutation({
-    mutationFn: (assignee: number) => call(api.POST('/api/v2/newsroom/stories/{public_id}/assign/', { ...path, body: { assignee } })),
+    mutationFn: (assignee: number) =>
+      call(
+        api.POST('/api/v2/newsroom/stories/{public_id}/assign/', { ...path, body: { assignee } })
+      ),
     onSuccess: refresh,
   });
   const ask = useMutation({
@@ -121,15 +149,22 @@ function Panel({ story }: { story: StoryDetail }) {
   });
   const people = useQuery({
     queryKey: ['newsroom', 'people', story.desk],
-    queryFn: () => call(api.GET('/api/v2/newsroom/desks/{public_id}/people/', { params: { path: { public_id: story.desk } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/newsroom/desks/{public_id}/people/', {
+          params: { path: { public_id: story.desk } },
+        })
+      ),
   });
   const authors = useQuery({
     queryKey: ['newsroom', 'authors'],
-    queryFn: () => call(api.GET('/api/v2/newsroom/authors/', { params: { query: { page_size: 200 } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/newsroom/authors/', { params: { query: { page_size: 200 } } })),
   });
   const [plan, setPlan] = useState(() => planOf(story));
   const changes = planChanges(plan, planOf(story));
-  const set = (name: keyof typeof plan) => (value: string | string[]) => setPlan((p) => ({ ...p, [name]: value }));
+  const set = (name: keyof typeof plan) => (value: string | string[]) =>
+    setPlan((p) => ({ ...p, [name]: value }));
   const desks = story.is_editor ? undefined : "Set by the desk's editors";
   const runs = new Map(story.ai_runs.map((r) => [r.kind as Kind, r]));
   const published = PUBLISHED.includes(story.status);
@@ -145,27 +180,45 @@ function Panel({ story }: { story: StoryDetail }) {
     <Stack>
       <Group gap="xs">
         <Badge color={statusOf(story.status).color}>{statusOf(story.status).label}</Badge>
-        {story.breaking ? <Badge color="red">Breaking — copy skipped: {story.fast_path_reason}</Badge> : null}
+        {story.breaking ? (
+          <Badge color="red">Breaking — copy skipped: {story.fast_path_reason}</Badge>
+        ) : null}
         <Text size="sm" c="dimmed">
           {story.desk_name}
         </Text>
       </Group>
       <Title order={3}>{story.headline}</Title>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
       <Group gap="xs" aria-label="Moves">
         {story.moves
           .filter((to) => to !== 'updated' && to !== 'corrected')
           .map((to) => (
-            <Button key={to} size="xs" variant="light" loading={move.isPending} onClick={() => request(to)}>
+            <Button
+              key={to}
+              size="xs"
+              variant="light"
+              loading={move.isPending}
+              onClick={() => request(to)}
+            >
               {moveLabel(story.status, to)}
             </Button>
           ))}
       </Group>
 
       <Divider label="Planning" labelPosition="left" />
-      <TextInput label="Headline" value={plan.headline} onChange={(e) => set('headline')(e.currentTarget.value)} />
-      <Textarea label="Pitch" autosize minRows={2} value={plan.summary} onChange={(e) => set('summary')(e.currentTarget.value)} />
+      <TextInput
+        label="Headline"
+        value={plan.headline}
+        onChange={(e) => set('headline')(e.currentTarget.value)}
+      />
+      <Textarea
+        label="Pitch"
+        autosize
+        minRows={2}
+        value={plan.summary}
+        onChange={(e) => set('summary')(e.currentTarget.value)}
+      />
       <Group grow>
         <Select
           label="Priority"
@@ -178,6 +231,8 @@ function Panel({ story }: { story: StoryDetail }) {
         />
         <Select
           label="Reporter"
+          description={desks ?? 'Saved as soon as you choose.'}
+          disabled={!story.is_editor}
           searchable
           data={(people.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))}
           value={story.assignee ? String(story.assignee.id) : null}
@@ -218,7 +273,11 @@ function Panel({ story }: { story: StoryDetail }) {
         onChange={set('byline_ids')}
       />
       <Group justify="flex-end">
-        <Button loading={save.isPending} disabled={Object.keys(changes).length === 0} onClick={() => save.mutate(changes)}>
+        <Button
+          loading={save.isPending}
+          disabled={Object.keys(changes).length === 0}
+          onClick={() => save.mutate(changes)}
+        >
           Save the plan
         </Button>
       </Group>
@@ -226,7 +285,11 @@ function Panel({ story }: { story: StoryDetail }) {
       <Divider label="The page" labelPosition="left" />
       {story.page ? (
         <Group>
-          <Anchor component="button" type="button" onClick={() => story.page && go({ to: 'page', id: story.page.id })}>
+          <Anchor
+            component="button"
+            type="button"
+            onClick={() => story.page && go({ to: 'page', id: story.page.id })}
+          >
             Open “{story.page.title}” in the editor
           </Anchor>
           <Badge variant="light" color={story.page.live ? 'green' : 'gray'}>
@@ -242,15 +305,30 @@ function Panel({ story }: { story: StoryDetail }) {
 
       <Divider label="AI help" labelPosition="left" />
       <Group gap="xs">
-        <Button size="xs" variant="default" loading={ask.isPending} onClick={() => ask.mutate({ kind: 'pitch' })}>
+        <Button
+          size="xs"
+          variant="default"
+          loading={ask.isPending}
+          onClick={() => ask.mutate({ kind: 'pitch' })}
+        >
           Suggest a pitch
         </Button>
         {!story.page ? (
-          <Button size="xs" variant="default" loading={ask.isPending} onClick={() => ask.mutate({ kind: 'draft' })}>
+          <Button
+            size="xs"
+            variant="default"
+            loading={ask.isPending}
+            onClick={() => ask.mutate({ kind: 'draft' })}
+          >
             Draft it from the pitch
           </Button>
         ) : (
-          <Button size="xs" variant="default" loading={ask.isPending} onClick={() => ask.mutate({ kind: 'headlines' })}>
+          <Button
+            size="xs"
+            variant="default"
+            loading={ask.isPending}
+            onClick={() => ask.mutate({ kind: 'headlines' })}
+          >
             Suggest headlines and a summary
           </Button>
         )}
@@ -262,7 +340,13 @@ function Panel({ story }: { story: StoryDetail }) {
               {AI_LABEL[r.kind as Kind]}
             </Text>
             <RunStatus status={r.run.status} />
-            <Anchor component="button" type="button" size="xs" title={r.run.id} onClick={() => go({ to: 'run', id: r.run.id })}>
+            <Anchor
+              component="button"
+              type="button"
+              size="xs"
+              title={r.run.id}
+              onClick={() => go({ to: 'run', id: r.run.id })}
+            >
               run {shortId(r.run.id)}
             </Anchor>
           </Group>
@@ -279,7 +363,10 @@ function Panel({ story }: { story: StoryDetail }) {
               <Button
                 size="xs"
                 onClick={() =>
-                  save.mutate({ headline: pitch.headline, summary: [pitch.angle, pitch.why_now].filter(Boolean).join(' ') })
+                  save.mutate({
+                    headline: pitch.headline,
+                    summary: [pitch.angle, pitch.why_now].filter(Boolean).join(' '),
+                  })
                 }
               >
                 Use this pitch
@@ -287,12 +374,29 @@ function Panel({ story }: { story: StoryDetail }) {
             </Group>
           ) : null}
           {r.kind === 'draft' && r.run.status === 'succeeded' && !story.page ? (
-            <Button size="xs" w="fit-content" loading={applyDraft.isPending} onClick={() => applyDraft.mutate()}>
-              Make the AI's draft the story's page
-            </Button>
+            <Group gap="xs">
+              <Button
+                size="xs"
+                loading={applyDraft.isPending}
+                disabled={story.status !== 'assigned'}
+                onClick={() => applyDraft.mutate()}
+              >
+                Make the AI's draft the story's page
+              </Button>
+              {story.status !== 'assigned' ? (
+                <Text size="xs" c="dimmed">
+                  Assign the story first: the draft then becomes its page.
+                </Text>
+              ) : null}
+            </Group>
           ) : null}
           {r.kind === 'headlines' && r.run.status === 'succeeded' ? (
-            <Button size="xs" w="fit-content" variant="light" onClick={() => go({ to: 'review', runId: r.run.id })}>
+            <Button
+              size="xs"
+              w="fit-content"
+              variant="light"
+              onClick={() => go({ to: 'review', runId: r.run.id })}
+            >
               Review the suggested headline and summary
             </Button>
           ) : null}
@@ -306,7 +410,11 @@ function Panel({ story }: { story: StoryDetail }) {
         {story.events.map((e, i) => (
           <Timeline.Item
             key={i}
-            title={e.to_status && e.to_status !== e.action ? `${e.action} → ${statusOf(e.to_status).label.toLowerCase()}` : e.action}
+            title={
+              e.to_status && e.to_status !== e.action
+                ? `${e.action} → ${statusOf(e.to_status).label.toLowerCase()}`
+                : e.action
+            }
           >
             <Text size="xs" c="dimmed">
               {when(e.created_at)}
@@ -332,7 +440,12 @@ function Corrections({ story }: { story: StoryDetail }) {
   const [note, setNote] = useState('');
   const ask = useMutation({
     mutationFn: () =>
-      call(api.POST('/api/v2/newsroom/stories/{public_id}/ai/', { params: { path: { public_id: story.id } }, body: { kind: 'correction', text: changed } })),
+      call(
+        api.POST('/api/v2/newsroom/stories/{public_id}/ai/', {
+          params: { path: { public_id: story.id } },
+          body: { kind: 'correction', text: changed },
+        })
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['newsroom'] }),
   });
   const drafted = story.ai_runs.find((r) => r.kind === 'correction');
@@ -341,11 +454,19 @@ function Corrections({ story }: { story: StoryDetail }) {
     <Stack gap="xs">
       <Divider label="Corrections and updates" labelPosition="left" />
       {story.page && !story.page.live ? (
-        <Alert color="gray">The page is not live: a note goes on its log, and is shown if the page goes live again.</Alert>
+        <Alert color="gray">
+          The page is not live: a note goes on its log, and is shown if the page goes live again.
+        </Alert>
       ) : story.page?.has_unpublished_changes ? (
         <Alert color="yellow" title="Changes saved since the page went live">
-          A note publishes nothing else. Review those changes in the editor and publish them there if they should go live.{' '}
-          <Anchor component="button" type="button" size="sm" onClick={() => story.page && go({ to: 'page', id: story.page.id })}>
+          A note publishes nothing else. Review those changes in the editor and publish them there
+          if they should go live.{' '}
+          <Anchor
+            component="button"
+            type="button"
+            size="sm"
+            onClick={() => story.page && go({ to: 'page', id: story.page.id })}
+          >
             Review them in the editor
           </Anchor>
         </Alert>
@@ -374,8 +495,19 @@ function Corrections({ story }: { story: StoryDetail }) {
         ]}
       />
       <Group align="flex-end">
-        <TextInput label="What changed?" description="For the AI to write the note from." value={changed} onChange={(e) => setChanged(e.currentTarget.value)} flex={1} />
-        <Button variant="default" disabled={!changed.trim()} loading={ask.isPending} onClick={() => ask.mutate()}>
+        <TextInput
+          label="What changed?"
+          description="For the AI to write the note from."
+          value={changed}
+          onChange={(e) => setChanged(e.currentTarget.value)}
+          flex={1}
+        />
+        <Button
+          variant="default"
+          disabled={!changed.trim()}
+          loading={ask.isPending}
+          onClick={() => ask.mutate()}
+        >
           Draft the note with AI
         </Button>
       </Group>
@@ -387,13 +519,24 @@ function Corrections({ story }: { story: StoryDetail }) {
           </Button>
         </Group>
       ) : null}
-      <Textarea label="Note" autosize minRows={2} value={note} onChange={(e) => setNote(e.currentTarget.value)} />
-      {move.error ?? ask.error ? <Alert color="red">{errorText(move.error ?? ask.error)}</Alert> : null}
+      <Textarea
+        label="Note"
+        autosize
+        minRows={2}
+        value={note}
+        onChange={(e) => setNote(e.currentTarget.value)}
+      />
+      {(move.error ?? ask.error) ? <Failure error={move.error ?? ask.error} /> : null}
       <Button
         w="fit-content"
         disabled={!note.trim()}
         loading={move.isPending}
-        onClick={() => move.mutate({ story: story.id, body: { status: kind, text: note } }, { onSuccess: () => setNote('') })}
+        onClick={() =>
+          move.mutate(
+            { story: story.id, body: { status: kind, text: note } },
+            { onSuccess: () => setNote('') }
+          )
+        }
       >
         {moveLabel(story.status, kind)}
       </Button>

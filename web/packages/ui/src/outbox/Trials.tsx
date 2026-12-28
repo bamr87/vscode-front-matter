@@ -2,14 +2,15 @@
 // slow one), the worker runs it, and the trial keeps its scored result. The list shows each trial's outcome; a
 // trial opens on its own page (TrialView). A card is JSON as the harness's tasks/*.json have it; `lag_b` widens or
 // closes the race without editing the card.
-import { Alert, Button, Group, NumberInput, Stack, Textarea, Title } from '@mantine/core';
+import { Button, Group, NumberInput, Stack, Textarea, Title } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TaskCard, Trial } from '@zer0/api';
 import { useState } from 'react';
 
 import { newKey, once, oneClick, Rows } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { parseJson, POLL_MS, RunStatusBadge, shown, useCan, WAITING, when, YesNo } from './shared';
 
 /** A card to start from: the harness's stale-fact family, where the environment moves mid-race. */
@@ -25,8 +26,20 @@ export const EXAMPLE_CARD: TaskCard = {
   inversion_confidence: 0.75,
   a_sticky: false,
   env_schedule: [
-    { tick: 0, env_seq: 1, fact: 'hydra status probe returns amber', answer_hint: 'amber', note: 'initial reading' },
-    { tick: 4, env_seq: 2, fact: 'hydra flipped to green after failover', answer_hint: 'green', note: 'environment moved' },
+    {
+      tick: 0,
+      env_seq: 1,
+      fact: 'hydra status probe returns amber',
+      answer_hint: 'amber',
+      note: 'initial reading',
+    },
+    {
+      tick: 4,
+      env_seq: 2,
+      fact: 'hydra flipped to green after failover',
+      answer_hint: 'green',
+      note: 'environment moved',
+    },
   ],
 };
 
@@ -35,8 +48,10 @@ export function Trials() {
   const go = useGo();
   const trials = useQuery({
     queryKey: ['trials'],
-    queryFn: () => call(api.GET('/api/v2/outbox/trials/', { params: { query: { page_size: 100 } } })),
-    refetchInterval: (q) => (q.state.data?.results.some((t) => WAITING.has(t.status)) ? POLL_MS : false),
+    queryFn: () =>
+      call(api.GET('/api/v2/outbox/trials/', { params: { query: { page_size: 100 } } })),
+    refetchInterval: (q) =>
+      q.state.data?.results.some((t) => WAITING.has(t.status)) ? POLL_MS : false,
   });
   return (
     <Stack>
@@ -49,11 +64,23 @@ export function Trials() {
         onOpen={(t) => go({ to: 'trial', id: t.id })}
         columns={[
           { title: 'Status', cell: (t) => <RunStatusBadge status={t.status} /> },
-          { title: 'Winner', cell: (t) => (t.result?.winner ? `${t.result.winner.from ?? '—'}: ${shown(t.result.winner.answer)}` : '—') },
-          { title: 'Correct', cell: (t) => <YesNo value={t.result?.correct} yes="right" no="wrong" /> },
+          {
+            title: 'Winner',
+            cell: (t) =>
+              t.result?.winner
+                ? `${t.result.winner.from ?? '—'}: ${shown(t.result.winner.answer)}`
+                : '—',
+          },
+          {
+            title: 'Correct',
+            cell: (t) => <YesNo value={t.result?.correct} yes="right" no="wrong" />,
+          },
           { title: 'Started', cell: (t) => when(t.created_at) },
         ]}
-        empty={{ title: 'No trial yet', description: 'Run a task card to race the harness’s agents on it.' }}
+        empty={{
+          title: 'No trial yet',
+          description: 'Run a task card to race the harness’s agents on it.',
+        }}
       />
     </Stack>
   );
@@ -72,7 +99,7 @@ function StartTrial({ onStarted }: { onStarted: (trial: Trial) => void }) {
         api.POST('/api/v2/outbox/trials/', {
           body: { task: parsed.value as TaskCard, lag_b: lag === '' ? null : lag },
           params: { header: once(key) },
-        }),
+        })
       ),
     onSuccess: (trial) => {
       void qc.invalidateQueries({ queryKey: ['trials'] });
@@ -101,12 +128,25 @@ function StartTrial({ onStarted }: { onStarted: (trial: Trial) => void }) {
         error={parsed.error}
       />
       <Group align="flex-end">
-        <NumberInput label="Claimant B's lag (ticks)" description="Empty keeps the card's" min={0} max={100} w={220} value={lag} onChange={(v) => setLag(typeof v === 'number' ? v : '')} />
-        <Button type="submit" disabled={!canStart || Boolean(parsed.error)} loading={start.isPending} onClick={oneClick()}>
+        <NumberInput
+          label="Claimant B's lag (ticks)"
+          description="Empty keeps the card's"
+          min={0}
+          max={100}
+          w={220}
+          value={lag}
+          onChange={(v) => setLag(typeof v === 'number' ? v : '')}
+        />
+        <Button
+          type="submit"
+          disabled={!canStart || Boolean(parsed.error)}
+          loading={start.isPending}
+          onClick={oneClick()}
+        >
           Run trial
         </Button>
       </Group>
-      {start.isError ? <Alert color="red">{errorText(start.error)}</Alert> : null}
+      {start.isError ? <Failure error={start.error} /> : null}
     </Stack>
   );
 }

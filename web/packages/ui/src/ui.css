@@ -1,11 +1,21 @@
 /*
- * @zer0/ui's styles: Mantine's editor toolbar, and our own few — the diff
- * marks and ProseMirror's required base (the editor runs with TipTap's
+ * @zer0/ui's styles: Mantine's editor toolbar, and our own few — badge text
+ * that can be read, the diff marks and ProseMirror's required base (the editor runs with TipTap's
  * injected CSS off, so the page's CSP needs no exception for it). A host
  * imports this after Mantine's core styles. Everything else is Mantine
  * reading the zer0 tokens.
  */
 @import '@mantine/tiptap/styles.css';
+
+/* Mantine writes a badge in its own colour on a tint of it, as little as 2.7:1. Mixed with the text colour it keeps
+   its hue and passes 4.5:1, in light and in dark. */
+.mantine-Badge-root:is([data-variant='light'], [data-variant='outline']) {
+  color: color-mix(in srgb, var(--badge-color) 55%, var(--zer0-text));
+}
+
+.mantine-NavLink-description[data-active] {
+  color: var(--zer0-text);
+}
 
 .zer0-diff {
   margin: 0;
@@ -47,4 +57,53 @@
 .zer0-prose {
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* On a wide window the work moves over, so the panel never covers the button a guide names. */
+@media (min-width: 75em) {
+  .zer0-beside-help {
+    padding-inline-end: 27.5rem;
+  }
+}
+
+/* The Help panel scrolls inside itself, under the header and within the window. */
+.zer0-help {
+  max-height: calc(100dvh - 9rem);
+  overflow-y: auto;
+}
+
+/* A guide reads as text beside the work, not as a page: its headings step down. */
+.zer0-guide h2,
+.zer0-guide-title {
+  scroll-margin-top: 4.5rem; /* clear of a host's fixed header */
+}
+
+.zer0-help .zer0-guide h2 {
+  scroll-margin-top: 0;
+}
+
+.zer0-guide h2 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.25rem;
+  font-size: 1.05rem;
+}
+
+/* The first stop of the Tab key, seen only while it has the focus. */
+.zer0-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.zer0-skip:focus {
+  position: fixed;
+  z-index: 1000;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--zer0-bg-raised);
+  border: 1px solid var(--zer0-border-strong);
+  border-radius: var(--zer0-radius-sm);
 }

@@ -2,18 +2,42 @@
 // ledger, filtered by kind, station and trace and paged; one message with its CloudEvents form and its piece of
 // work's journey; the dead letters; and, for people who may, sending as the editor station and running the relay
 // now. The ledger is the record, read through the platform — nothing here keeps a copy.
-import { Alert, Anchor, Badge, Button, Drawer, Group, Loader, Modal, Pagination, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Anchor,
+  Badge,
+  Button,
+  Drawer,
+  Group,
+  Loader,
+  Modal,
+  Pagination,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { BeltSummary, Handoff, HandoffKind } from '@zer0/api';
 import { useState } from 'react';
 
 import { JsonView } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure, Term } from '../help/help';
 import { SendHandoff } from './SendHandoff';
 import { useCan, when } from './shared';
 
-const KINDS: HandoffKind[] = ['idea', 'assignment', 'draft', 'verdict', 'approval', 'published', 'signal'];
+const KINDS: HandoffKind[] = [
+  'idea',
+  'assignment',
+  'draft',
+  'verdict',
+  'approval',
+  'published',
+  'signal',
+];
 const PAGE = 25;
 /** How long a relay pass the person asked for is followed (the summary read again while records wait). */
 const FOLLOW_MS = 30_000;
@@ -29,7 +53,8 @@ export function Belt() {
   const summary = useQuery({
     queryKey: ['belt'],
     queryFn: () => call(api.GET('/api/v2/outbox/belt/')),
-    refetchInterval: (q) => ((q.state.data?.pending ?? 0) > 0 && Date.now() - followSince < FOLLOW_MS ? 1000 : false),
+    refetchInterval: (q) =>
+      (q.state.data?.pending ?? 0) > 0 && Date.now() - followSince < FOLLOW_MS ? 1000 : false,
   });
   const deliver = useMutation({
     mutationFn: () => call(api.POST('/api/v2/outbox/belt/deliver/')),
@@ -40,7 +65,7 @@ export function Belt() {
   });
 
   if (summary.isPending) return <Loader aria-label="Loading the belt" />;
-  if (summary.isError) return <Alert color="red">{errorText(summary.error)}</Alert>;
+  if (summary.isError) return <Failure error={summary.error} />;
   const belt = summary.data;
   return (
     <Stack>
@@ -50,12 +75,16 @@ export function Belt() {
           <Button variant="light" disabled={!canSend} onClick={() => setSending({})}>
             Send a handoff
           </Button>
-          <Button disabled={!canDeliver} loading={deliver.isPending} onClick={() => deliver.mutate()}>
+          <Button
+            disabled={!canDeliver}
+            loading={deliver.isPending}
+            onClick={() => deliver.mutate()}
+          >
             Deliver now
           </Button>
         </Group>
       </Group>
-      {deliver.isError ? <Alert color="red">{errorText(deliver.error)}</Alert> : null}
+      {deliver.isError ? <Failure error={deliver.error} /> : null}
       {deliver.isSuccess && belt.pending > 0 ? (
         <Text size="sm" c="dimmed">
           The relay is on its way: {belt.pending} record{belt.pending === 1 ? '' : 's'} waiting.
@@ -63,7 +92,15 @@ export function Belt() {
       ) : null}
       <Messages belt={belt} trace={trace} onTrace={setTrace} onOpen={setOpen} />
       <DeadLetters count={belt.dead_letters} />
-      <Drawer opened={open !== null} onClose={() => setOpen(null)} position="right" size="xl" title="Message" lockScroll={false} closeButtonProps={{ 'aria-label': 'Close the message' }}>
+      <Drawer
+        opened={open !== null}
+        onClose={() => setOpen(null)}
+        position="right"
+        size="xl"
+        title="Message"
+        lockScroll={false}
+        closeButtonProps={{ 'aria-label': 'Close the message' }}
+      >
         {open ? (
           <MessageView
             id={open}
@@ -79,8 +116,21 @@ export function Belt() {
           />
         ) : null}
       </Drawer>
-      <Modal opened={sending !== null} onClose={() => setSending(null)} title="Send as the editor station" size="lg" lockScroll={false} closeButtonProps={{ 'aria-label': 'Close' }}>
-        {sending ? <SendHandoff stations={belt.stations} parent={sending.parent} onSent={() => setSending(null)} /> : null}
+      <Modal
+        opened={sending !== null}
+        onClose={() => setSending(null)}
+        title="Send as the editor station"
+        size="lg"
+        lockScroll={false}
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
+        {sending ? (
+          <SendHandoff
+            stations={belt.stations}
+            parent={sending.parent}
+            onSent={() => setSending(null)}
+          />
+        ) : null}
       </Modal>
     </Stack>
   );
@@ -139,7 +189,13 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
   const [kind, setKind] = useState<HandoffKind | null>(null);
   const [station, setStation] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const query = { kind: kind ?? undefined, station: station ?? undefined, trace: trace || undefined, page, page_size: PAGE };
+  const query = {
+    kind: kind ?? undefined,
+    station: station ?? undefined,
+    trace: trace || undefined,
+    page,
+    page_size: PAGE,
+  };
   const messages = useQuery({
     // A relay pass changes what the ledger holds; reading the count into the key reads the list again after one.
     queryKey: ['belt-messages', query, belt.delivered],
@@ -152,15 +208,43 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
   const pages = Math.max(1, Math.ceil((messages.data?.count ?? 0) / PAGE));
   return (
     <Stack gap="xs">
-      <Title order={4}>Messages</Title>
+      <Term term="Handoff">
+        <Title order={4}>Messages</Title>
+      </Term>
       <Group align="flex-end">
-        <Select label="Kind" placeholder="Every kind" clearable w={160} data={KINDS} value={kind} onChange={(v) => filter(() => setKind(v as HandoffKind | null))} />
-        <Select label="Station" placeholder="Every station" clearable w={180} data={belt.stations} value={station} onChange={(v) => filter(() => setStation(v))} />
-        <TextInput label="Trace" placeholder="32 hex digits" w={300} value={trace} onChange={(e) => filter(() => onTrace(e.currentTarget.value.trim()))} />
+        <Select
+          label="Kind"
+          placeholder="Every kind"
+          clearable
+          w={160}
+          data={KINDS}
+          value={kind}
+          onChange={(v) => filter(() => setKind(v as HandoffKind | null))}
+        />
+        <Select
+          label="Station"
+          placeholder="Every station"
+          clearable
+          w={180}
+          data={belt.stations}
+          value={station}
+          onChange={(v) => filter(() => setStation(v))}
+        />
+        <TextInput
+          label="Trace"
+          placeholder="32 hex digits"
+          w={300}
+          value={trace}
+          onChange={(e) => filter(() => onTrace(e.currentTarget.value.trim()))}
+        />
       </Group>
       {messages.isPending ? <Loader aria-label="Loading messages" /> : null}
-      {messages.isError ? <Alert color="red">{errorText(messages.error)}</Alert> : null}
-      {messages.data?.count === 0 ? <Text c="dimmed">No message on the ledger{kind || station || trace ? ' matches' : ' yet'}.</Text> : null}
+      {messages.isError ? <Failure error={messages.error} /> : null}
+      {messages.data?.count === 0 ? (
+        <Text c="dimmed">
+          No message on the ledger{kind || station || trace ? ' matches' : ' yet'}.
+        </Text>
+      ) : null}
       {messages.data?.results.length ? (
         <Table highlightOnHover aria-label="Messages">
           <Table.Thead>
@@ -178,7 +262,12 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
               <Table.Tr key={m.id}>
                 <Table.Td>{m.seq}</Table.Td>
                 <Table.Td>
-                  <Anchor component="button" type="button" onClick={() => onOpen(m.id)} aria-label={`Open ${m.kind} ${m.seq ?? ''}`.trim()}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    onClick={() => onOpen(m.id)}
+                    aria-label={`Open ${m.kind} ${m.seq ?? ''}`.trim()}
+                  >
                     {m.kind}
                   </Anchor>
                 </Table.Td>
@@ -187,7 +276,14 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
                 </Table.Td>
                 <Table.Td>{m.subject}</Table.Td>
                 <Table.Td>
-                  <Anchor component="button" type="button" size="sm" ff="monospace" onClick={() => filter(() => onTrace(m.trace))} aria-label={`Follow trace ${m.trace}`}>
+                  <Anchor
+                    component="button"
+                    type="button"
+                    size="sm"
+                    ff="monospace"
+                    onClick={() => filter(() => onTrace(m.trace))}
+                    aria-label={`Follow trace ${m.trace}`}
+                  >
                     {m.trace.slice(0, 8)}
                   </Anchor>
                 </Table.Td>
@@ -197,7 +293,9 @@ function Messages({ belt, trace, onTrace, onOpen }: MessagesProps) {
           </Table.Tbody>
         </Table>
       ) : null}
-      {pages > 1 ? <Pagination total={pages} value={page} onChange={setPage} aria-label="Pages of messages" /> : null}
+      {pages > 1 ? (
+        <Pagination total={pages} value={page} onChange={setPage} aria-label="Pages of messages" />
+      ) : null}
     </Stack>
   );
 }
@@ -213,16 +311,24 @@ function MessageView({ id, canSend, onTrace, onReply }: MessageViewProps) {
   const api = useApi();
   const message = useQuery({
     queryKey: ['belt-message', id],
-    queryFn: () => call(api.GET('/api/v2/outbox/belt/messages/{message_id}/', { params: { path: { message_id: id } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/outbox/belt/messages/{message_id}/', {
+          params: { path: { message_id: id } },
+        })
+      ),
   });
   const trace = message.data?.trace;
   const journey = useQuery({
     queryKey: ['belt-journey', trace],
-    queryFn: () => call(api.GET('/api/v2/outbox/belt/traces/{trace}/', { params: { path: { trace: trace ?? '' } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/outbox/belt/traces/{trace}/', { params: { path: { trace: trace ?? '' } } })
+      ),
     enabled: Boolean(trace),
   });
   if (message.isPending) return <Loader aria-label="Loading the message" />;
-  if (message.isError) return <Alert color="red">{errorText(message.error)}</Alert>;
+  if (message.isError) return <Failure error={message.error} />;
   const m = message.data;
   return (
     <Stack>
@@ -239,7 +345,7 @@ function MessageView({ id, canSend, onTrace, onReply }: MessageViewProps) {
       <JsonView label="Payload" value={m.payload} />
       {m.ref ? <JsonView label="What it is about" value={m.ref} /> : null}
       <Title order={5}>Its piece of work</Title>
-      {journey.isError ? <Alert color="red">{errorText(journey.error)}</Alert> : null}
+      {journey.isError ? <Failure error={journey.error} /> : null}
       <Table aria-label="Journey">
         <Table.Tbody>
           {(journey.data?.messages ?? []).map((step) => (
@@ -271,8 +377,10 @@ function DeadLetters({ count }: { count: number }) {
   });
   return (
     <Stack gap="xs">
-      <Title order={4}>Dead letters</Title>
-      {dead.isError ? <Alert color="red">{errorText(dead.error)}</Alert> : null}
+      <Term term="Dead letters">
+        <Title order={4}>Dead letters</Title>
+      </Term>
+      {dead.isError ? <Failure error={dead.error} /> : null}
       {dead.data?.length === 0 ? <Text c="dimmed">The relay has refused nothing.</Text> : null}
       {dead.data?.length ? (
         <Table aria-label="Dead letters">

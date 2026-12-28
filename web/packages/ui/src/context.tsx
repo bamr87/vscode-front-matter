@@ -5,13 +5,22 @@
 // session client, EventSource and React Router; the extension's webviews
 // (PLAN G10) supply a postMessage client and their own panels. Nothing in
 // this package reads a URL, a cookie, storage or a global (eslint.config.js).
-import type { ApiClient } from '@zer0/api';
+import type { ApiClient, PageStatus } from '@zer0/api';
 import { createContext, use, type ReactNode } from 'react';
 
 import type { AuthHost } from './account/allauth';
+import type { GuideId } from './help/guides';
 
 /** A section of the AI area (G8; automations, G16). */
-export type AiSection = 'runs' | 'assistants' | 'pipelines' | 'schemas' | 'conversations' | 'providers' | 'models' | 'automations';
+export type AiSection =
+  | 'runs'
+  | 'assistants'
+  | 'pipelines'
+  | 'schemas'
+  | 'conversations'
+  | 'providers'
+  | 'models'
+  | 'automations';
 /** A tab of the Distribution area (G5). */
 export type DistributionTab = 'queue' | 'channels' | 'ledger' | 'statistics';
 /** A tab of the Reputation area: a site's Google Business Profile. */
@@ -21,12 +30,21 @@ export type ReputationTab = 'reviews' | 'insights' | 'profiles';
 export type OutboxTab = 'belt' | 'trials' | 'claims';
 
 /** A section of the AIEO workspace (G7). */
-export type AieoSection = 'audit' | 'optimize' | 'patterns' | 'agents' | 'citations' | 'connectors' | 'priorities' | 'reports' | 'context';
+export type AieoSection =
+  | 'audit'
+  | 'optimize'
+  | 'patterns'
+  | 'agents'
+  | 'citations'
+  | 'connectors'
+  | 'priorities'
+  | 'reports'
+  | 'context';
 
 /** Where a workspace asks to go; the host maps it to a route or a panel. */
 export type Destination =
   | { to: 'page'; id: number; tab?: 'suggestions' }
-  | { to: 'pages' }
+  | { to: 'pages'; status?: PageStatus }
   | { to: 'create' }
   | { to: 'run'; id: string }
   | { to: 'review'; runId?: string }
@@ -66,7 +84,9 @@ export type Destination =
   // The content outlets' switches, under Sites.
   | { to: 'switches' }
   // The person's account (G3): security, sessions, API tokens.
-  | { to: 'account'; section?: AccountSection };
+  | { to: 'account'; section?: AccountSection }
+  // The user guides; one without a guide is the list of them.
+  | { to: 'help'; guide?: GuideId };
 
 /** A section of the account menu (G3). */
 export type AccountSection = 'security' | 'sessions' | 'tokens';
@@ -79,7 +99,7 @@ export type AccountSection = 'security' | 'sessions' | 'tokens';
 export type OpenStream = (
   path: string,
   events: readonly string[],
-  onEvent: (event: string, data: unknown) => void,
+  onEvent: (event: string, data: unknown) => void
 ) => () => void;
 
 export interface Host {
@@ -103,7 +123,14 @@ export interface Host {
 
 const HostContext = createContext<Host | null>(null);
 
-export function StudioProvider({ api, stream, go, auth, setDirty, children }: Host & { children: ReactNode }) {
+export function StudioProvider({
+  api,
+  stream,
+  go,
+  auth,
+  setDirty,
+  children,
+}: Host & { children: ReactNode }) {
   return <HostContext value={{ api, stream, go, auth, setDirty }}>{children}</HostContext>;
 }
 

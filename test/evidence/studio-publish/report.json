@@ -5,7 +5,7 @@
     "ZER0-040"
   ],
   "path": "verify/scenarios/studio-publish.yml",
-  "started": "2026-10-22T07:49:51.478Z",
+  "started": "2026-12-27T06:01:18.272Z",
   "viewports": [
     {
       "name": "desktop",
@@ -17,7 +17,7 @@
           "step": "goto",
           "arg": "/studio/",
           "ok": true,
-          "ms": 599
+          "ms": 653
         },
         {
           "step": "fill",
@@ -26,7 +26,7 @@
             "value": "editor"
           },
           "ok": true,
-          "ms": 20
+          "ms": 14
         },
         {
           "step": "fill",
@@ -35,13 +35,13 @@
             "value": "zer0-demo"
           },
           "ok": true,
-          "ms": 34
+          "ms": 2
         },
         {
           "step": "click",
           "arg": "button[type=submit]",
           "ok": true,
-          "ms": 35
+          "ms": 28
         },
         {
           "step": "wait",
@@ -49,13 +49,13 @@
             "selector": "role=heading[name='Home']"
           },
           "ok": true,
-          "ms": 180
+          "ms": 275
         },
         {
           "step": "click",
           "arg": "role=link[name='Write']",
           "ok": true,
-          "ms": 17
+          "ms": 25
         },
         {
           "step": "fill",
@@ -64,13 +64,13 @@
             "value": "Nightly"
           },
           "ok": true,
-          "ms": 29
+          "ms": 28
         },
         {
           "step": "click",
           "arg": "role=button[name='Nightly backups']",
           "ok": true,
-          "ms": 54
+          "ms": 105
         },
         {
           "step": "wait",
@@ -84,7 +84,7 @@
           "step": "click",
           "arg": "role=tab[name='SEO']",
           "ok": true,
-          "ms": 105
+          "ms": 90
         },
         {
           "step": "fill",
@@ -93,36 +93,36 @@
             "value": "Nightly backups, in plain words"
           },
           "ok": true,
-          "ms": 4
+          "ms": 5
         },
         {
           "step": "screenshot",
           "arg": "editing",
           "ok": true,
           "file": "test/evidence/studio-publish/desktop-editing.png",
-          "ms": 22
+          "ms": 21
         },
         {
           "step": "click",
           "arg": "role=button[name='Publish']",
           "ok": true,
-          "ms": 37
+          "ms": 34
         },
         {
           "step": "wait",
           "arg": {
-            "selector": "text=Published"
+            "selector": "role=button[name='Unpublish']"
           },
           "ok": true,
-          "ms": 78
+          "ms": 175
         },
         {
           "step": "expect",
           "arg": {
-            "text": "Live"
+            "visible": "role=main >> text=/^Live$/"
           },
           "ok": true,
-          "ms": 0
+          "ms": 1
         },
         {
           "step": "expect",
@@ -137,7 +137,7 @@
           "arg": "published",
           "ok": true,
           "file": "test/evidence/studio-publish/desktop-published.png",
-          "ms": 34
+          "ms": 22
         }
       ],
       "console_errors": [],
@@ -146,10 +146,10 @@
         "test/evidence/studio-publish/desktop-published.png"
       ],
       "evals": {},
-      "final_url": "http://127.0.0.1:55144/studio/write/6"
+      "final_url": "http://127.0.0.1:8079/studio/write/6"
     }
   ],
   "ok": true,
-  "finished": "2026-10-22T07:49:52.765Z",
-  "base": "http://127.0.0.1:55144"
+  "finished": "2026-12-27T06:01:19.765Z",
+  "base": "http://127.0.0.1:8079"
 }

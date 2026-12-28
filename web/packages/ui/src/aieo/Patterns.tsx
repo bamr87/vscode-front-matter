@@ -3,25 +3,41 @@
 // reads. People with `aieo.change_pattern` change a pattern's weight,
 // maximum, criteria or whether it is scored — the scorer reads the change —
 // and anyone may apply a pattern to a page (suggestions) or a text (a draft).
-import { Alert, Badge, Button, Group, NumberInput, Paper, Stack, Switch, Table, Text, Textarea, Title } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  Group,
+  NumberInput,
+  Paper,
+  Stack,
+  Switch,
+  Table,
+  Text,
+  Textarea,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AieoPattern } from '@zer0/api';
 import { useState } from 'react';
 
 import { MarkdownView, useMe } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { Rewrite } from './Rewrite';
 
 export function Patterns({ siteId }: { siteId?: number }) {
   const api = useApi();
-  const patterns = useQuery({ queryKey: ['aieo', 'patterns'], queryFn: () => call(api.GET('/api/v2/aieo/patterns/')) });
+  const patterns = useQuery({
+    queryKey: ['aieo', 'patterns'],
+    queryFn: () => call(api.GET('/api/v2/aieo/patterns/')),
+  });
   const [open, setOpen] = useState<string | null>(null);
   const chosen = patterns.data?.find((p) => p.name === open);
   return (
     <Stack>
-      {patterns.isError ? <Alert color="red">{errorText(patterns.error)}</Alert> : null}
+      {patterns.isError ? <Failure error={patterns.error} /> : null}
       <Table aria-label="Pattern library" highlightOnHover>
         <Table.Thead>
           <Table.Tr>
@@ -39,12 +55,20 @@ export function Patterns({ siteId }: { siteId?: number }) {
                 <Button variant="subtle" size="compact-sm" onClick={() => setOpen(p.name)}>
                   {p.display_name}
                 </Button>
-                {p.enabled ? null : <Badge color="gray" size="xs">off</Badge>}
+                {p.enabled ? null : (
+                  <Badge color="gray" size="xs">
+                    off
+                  </Badge>
+                )}
               </Table.Td>
               <Table.Td>{p.category}</Table.Td>
               <Table.Td>{p.weight}</Table.Td>
               <Table.Td>{p.max_score}</Table.Td>
-              <Table.Td>{p.boost_min !== null && p.boost_max !== null ? `${p.boost_min}–${p.boost_max}%` : '—'}</Table.Td>
+              <Table.Td>
+                {p.boost_min !== null && p.boost_max !== null
+                  ? `${p.boost_min}–${p.boost_max}%`
+                  : '—'}
+              </Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>
@@ -68,7 +92,7 @@ function PatternView({ pattern, siteId }: { pattern: AieoPattern; siteId?: numbe
         api.PATCH('/api/v2/aieo/patterns/{name}/', {
           params: { path: { name: pattern.name } },
           body: { weight: Number(weight), max_score: Number(max), enabled, body },
-        }),
+        })
       ),
     onSuccess: () => {
       notifications.show({ message: `${pattern.display_name} saved` });
@@ -83,19 +107,54 @@ function PatternView({ pattern, siteId }: { pattern: AieoPattern; siteId?: numbe
           {pattern.description}
         </Text>
         {keeper ? (
-          <Stack gap="sm" component="form" aria-label="Change the pattern" onSubmit={(e) => e.preventDefault()}>
+          <Stack
+            gap="sm"
+            component="form"
+            aria-label="Change the pattern"
+            onSubmit={(e) => e.preventDefault()}
+          >
             <Group>
-              <NumberInput label="Weight" min={1} max={100} w={120} value={weight} onChange={setWeight} />
-              <NumberInput label="Most it earns" min={1} max={100} w={140} value={max} onChange={setMax} />
-              <Switch label="Scored" checked={enabled} onChange={(e) => setEnabled(e.currentTarget.checked)} mt="lg" />
+              <NumberInput
+                label="Weight"
+                min={1}
+                max={100}
+                w={120}
+                value={weight}
+                onChange={setWeight}
+              />
+              <NumberInput
+                label="Most it earns"
+                min={1}
+                max={100}
+                w={140}
+                value={max}
+                onChange={setMax}
+              />
+              <Switch
+                label="Scored"
+                checked={enabled}
+                onChange={(e) => setEnabled(e.currentTarget.checked)}
+                mt="lg"
+              />
             </Group>
-            <Textarea label="What the evaluator reads (Markdown)" autosize minRows={6} maxRows={20} value={body} onChange={(e) => setBody(e.currentTarget.value)} />
+            <Textarea
+              label="What the evaluator reads (Markdown)"
+              autosize
+              minRows={6}
+              maxRows={20}
+              value={body}
+              onChange={(e) => setBody(e.currentTarget.value)}
+            />
             <Group>
-              <Button loading={save.isPending} disabled={!Number(weight) || !Number(max)} onClick={() => save.mutate()}>
+              <Button
+                loading={save.isPending}
+                disabled={!Number(weight) || !Number(max)}
+                onClick={() => save.mutate()}
+              >
                 Save the pattern
               </Button>
             </Group>
-            {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
+            {save.isError ? <Failure error={save.error} /> : null}
           </Stack>
         ) : (
           <MarkdownView markdown={pattern.body} label="The pattern's criteria" />

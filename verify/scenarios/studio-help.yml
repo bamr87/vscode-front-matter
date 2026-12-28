@@ -1,0 +1,56 @@
+# =============================================================================
+# verify/scenarios/studio-help.yml — a USER SCENARIO (scenario/v1)
+# =============================================================================
+# Help, used the way a person meets it: Home says where work is waiting, the
+# Help button opens the current area's guide beside the work, search finds
+# another guide, a "?" explains a word where it stands, and an area that is not
+# built yet says where the work is done today. The signed-out session answer
+# (401) before signing in is the platform's normal reply, so it is ignored.
+# =============================================================================
+id: studio-help
+feature: ZER0-NEW
+title: 'Find out how something works without leaving it'
+description: 'A new editor signs in, sees where work is waiting, opens the guide of the area they are in beside the page, searches the guides, reads what a status means from its question mark, and follows a planned area to where that work is done today.'
+viewports: [desktop, mobile]
+ignore_console: ["status of 401 \\(Unauthorized\\)"]
+steps:
+  - goto: /studio/
+  - fill: { selector: 'input[name=username]', value: editor }
+  - fill: { selector: 'input[name=password]', value: zer0-demo }
+  - click: 'button[type=submit]'
+  - wait: { selector: "role=heading[name='Where work is waiting']" }
+  - expect: { visible: 'role=button[name=/Suggestions to review/]' }
+  - wait: { selector: "role=button[name='Nightly backups']" } # the lists have loaded
+  - wait: { ms: 500 }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: home
+  - goto: /studio/write?status=draft
+  - wait: { selector: "role=button[name='Nightly backups']" }
+  - expect: { no_horizontal_scroll: true }
+  - hover: "role=button[name='What “Status” means']"
+  - expect: { visible: 'role=tooltip[name=/Whether readers can see the page/] >> visible=true' }
+  - wait: { ms: 500 } # the fade-in
+  - screenshot: what-a-word-means
+  - click: "role=button[name='Nightly backups']"
+  - wait: { selector: "role=tab[name='SEO']" }
+  - click: "role=button[name='Help']"
+  - wait: { selector: "role=complementary[name='Help'] >> role=heading[name='Publish a page']" }
+  - wait: { ms: 500 } # the fade-in
+  - screenshot: guide-beside-the-editor
+  - fill:
+      {
+        selector: "role=complementary[name='Help'] >> role=textbox[name='Search the guides']",
+        value: 'newsletter',
+      }
+  - expect: { visible: "role=region[name='Search results'] >> role=button[name=/Distribution/]" }
+  - wait: { ms: 500 } # the fade-in
+  - screenshot: search
+  - press: Escape
+  - expect: { hidden: "role=complementary[name='Help']" }
+  - goto: /studio/admin
+  - expect: { visible: "role=link[name='Open people and groups']" }
+  - goto: /studio/help/glossary
+  - wait: { selector: "role=heading[name='Suggestion']" }
+  - expect: { no_console_errors: true }
+  - expect: { no_horizontal_scroll: true }
+  - screenshot: glossary

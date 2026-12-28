@@ -5,19 +5,60 @@
 // a worker and keeps its rows, which open here. Priorities read Search
 // Console's last rows. A card is drawn once the site's connectors are known,
 // and drawn afresh when its row changes, so its form starts from what is saved.
-import { Alert, Badge, Button, Group, Loader, Paper, PasswordInput, ScrollArea, SimpleGrid, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Loader,
+  Paper,
+  PasswordInput,
+  ScrollArea,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AieoConnector, AieoConnectorKind } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 
-const KINDS: { kind: AieoConnectorKind; title: string; option: string; placeholder: string; credential: string }[] = [
-  { kind: 'ga4', title: 'Google Analytics 4', option: 'property_id', placeholder: '123456789', credential: "A service account's JSON key" },
-  { kind: 'gsc', title: 'Search Console', option: 'site_url', placeholder: 'sc-domain:example.com', credential: "A service account's JSON key" },
-  { kind: 'dataforseo', title: 'DataForSEO', option: 'keywords', placeholder: 'backup, restore', credential: 'login:password' },
+const KINDS: {
+  kind: AieoConnectorKind;
+  title: string;
+  option: string;
+  placeholder: string;
+  credential: string;
+}[] = [
+  {
+    kind: 'ga4',
+    title: 'Google Analytics 4',
+    option: 'property_id',
+    placeholder: '123456789',
+    credential: "A service account's JSON key",
+  },
+  {
+    kind: 'gsc',
+    title: 'Search Console',
+    option: 'site_url',
+    placeholder: 'sc-domain:example.com',
+    credential: "A service account's JSON key",
+  },
+  {
+    kind: 'dataforseo',
+    title: 'DataForSEO',
+    option: 'keywords',
+    placeholder: 'backup, restore',
+    credential: 'login:password',
+  },
 ];
 
 export function Connectors({ siteId }: { siteId?: number }) {
@@ -25,18 +66,28 @@ export function Connectors({ siteId }: { siteId?: number }) {
   const connectors = useQuery({
     queryKey: ['aieo', 'connectors', siteId],
     enabled: siteId !== undefined,
-    queryFn: () => call(api.GET('/api/v2/aieo/connectors/', { params: { query: { site: siteId } } })),
-    refetchInterval: (query) => ((query.state.data ?? []).some((c) => c.status === 'syncing') ? 2000 : false),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/connectors/', { params: { query: { site: siteId } } })),
+    refetchInterval: (query) =>
+      (query.state.data ?? []).some((c) => c.status === 'syncing') ? 2000 : false,
   });
-  if (siteId === undefined) return <Alert color="gray">Choose a site in the header to connect it.</Alert>;
-  if (connectors.isError) return <Alert color="red">{errorText(connectors.error)}</Alert>;
+  if (siteId === undefined)
+    return <Alert color="gray">Choose a site in the header to connect it.</Alert>;
+  if (connectors.isError) return <Failure error={connectors.error} />;
   if (!connectors.data) return <Loader size="sm" aria-label="Loading the connectors" />;
   const rows = connectors.data;
   return (
     <SimpleGrid cols={{ base: 1, lg: 3 }}>
       {KINDS.map((spec) => {
         const row = rows.find((c) => c.kind === spec.kind);
-        return <ConnectorCard key={`${spec.kind}:${row?.id ?? 'new'}:${row?.updated_at ?? ''}`} siteId={siteId} spec={spec} row={row} />;
+        return (
+          <ConnectorCard
+            key={`${spec.kind}:${row?.id ?? 'new'}:${row?.updated_at ?? ''}`}
+            siteId={siteId}
+            spec={spec}
+            row={row}
+          />
+        );
       })}
     </SimpleGrid>
   );
@@ -47,7 +98,15 @@ function optionText(row: AieoConnector | undefined, option: string): string {
   return Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : '';
 }
 
-function ConnectorCard({ siteId, spec, row }: { siteId: number; spec: (typeof KINDS)[number]; row?: AieoConnector }) {
+function ConnectorCard({
+  siteId,
+  spec,
+  row,
+}: {
+  siteId: number;
+  spec: (typeof KINDS)[number];
+  row?: AieoConnector;
+}) {
   const api = useApi();
   const qc = useQueryClient();
   const [enabled, setEnabled] = useState(row?.enabled ?? true);
@@ -55,14 +114,32 @@ function ConnectorCard({ siteId, spec, row }: { siteId: number; spec: (typeof KI
   const [credential, setCredential] = useState('');
   const [shown, setShown] = useState(false);
   const refresh = () => void qc.invalidateQueries({ queryKey: ['aieo', 'connectors'] });
-  const value = spec.option === 'keywords' ? option.split(',').map((k) => k.trim()).filter(Boolean) : option.trim();
-  const options = { ...((row?.options as Record<string, unknown> | undefined) ?? {}), [spec.option]: value };
+  const value =
+    spec.option === 'keywords'
+      ? option
+          .split(',')
+          .map((k) => k.trim())
+          .filter(Boolean)
+      : option.trim();
+  const options = {
+    ...((row?.options as Record<string, unknown> | undefined) ?? {}),
+    [spec.option]: value,
+  };
   const save = useMutation({
     mutationFn: () => {
       const secret = credential ? { credential } : {};
       return row
-        ? call(api.PATCH('/api/v2/aieo/connectors/{public_id}/', { params: { path: { public_id: row.id } }, body: { enabled, options, ...secret } }))
-        : call(api.POST('/api/v2/aieo/connectors/', { body: { site: siteId, kind: spec.kind, enabled, options, ...secret } }));
+        ? call(
+            api.PATCH('/api/v2/aieo/connectors/{public_id}/', {
+              params: { path: { public_id: row.id } },
+              body: { enabled, options, ...secret },
+            })
+          )
+        : call(
+            api.POST('/api/v2/aieo/connectors/', {
+              body: { site: siteId, kind: spec.kind, enabled, options, ...secret },
+            })
+          );
     },
     onSuccess: () => {
       setCredential('');
@@ -71,18 +148,44 @@ function ConnectorCard({ siteId, spec, row }: { siteId: number; spec: (typeof KI
     },
   });
   const sync = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/aieo/connectors/{public_id}/sync/', { params: { path: { public_id: row?.id ?? '' } } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/aieo/connectors/{public_id}/sync/', {
+          params: { path: { public_id: row?.id ?? '' } },
+        })
+      ),
     onSuccess: refresh,
   });
   return (
-    <Paper withBorder p="md" component="form" aria-label={spec.title} onSubmit={(e) => e.preventDefault()}>
+    <Paper
+      withBorder
+      p="md"
+      component="form"
+      aria-label={spec.title}
+      onSubmit={(e) => e.preventDefault()}
+    >
       <Stack gap="sm">
         <Group justify="space-between">
           <Title order={5}>{spec.title}</Title>
-          {row ? <Badge color={row.status === 'ok' ? 'teal' : row.status === 'failed' ? 'red' : 'gray'}>{row.status}</Badge> : <Badge color="gray">not connected</Badge>}
+          {row ? (
+            <Badge color={row.status === 'ok' ? 'teal' : row.status === 'failed' ? 'red' : 'gray'}>
+              {row.status}
+            </Badge>
+          ) : (
+            <Badge color="gray">not connected</Badge>
+          )}
         </Group>
-        <Switch label="On" checked={enabled} onChange={(e) => setEnabled(e.currentTarget.checked)} />
-        <TextInput label={spec.option.replace('_', ' ')} placeholder={spec.placeholder} value={option} onChange={(e) => setOption(e.currentTarget.value)} />
+        <Switch
+          label="On"
+          checked={enabled}
+          onChange={(e) => setEnabled(e.currentTarget.checked)}
+        />
+        <TextInput
+          label={spec.option.replace('_', ' ')}
+          placeholder={spec.placeholder}
+          value={option}
+          onChange={(e) => setOption(e.currentTarget.value)}
+        />
         <PasswordInput
           label="Credential"
           description={`${spec.credential} — ${row?.has_credential ? 'set; type a new one to replace it' : 'not set'}`}
@@ -94,12 +197,18 @@ function ConnectorCard({ siteId, spec, row }: { siteId: number; spec: (typeof KI
           <Button size="xs" loading={save.isPending} onClick={() => save.mutate()}>
             Save
           </Button>
-          <Button size="xs" variant="light" disabled={!row || row.status === 'syncing'} loading={sync.isPending} onClick={() => sync.mutate()}>
+          <Button
+            size="xs"
+            variant="light"
+            disabled={!row || row.status === 'syncing'}
+            loading={sync.isPending}
+            onClick={() => sync.mutate()}
+          >
             Sync now
           </Button>
         </Group>
-        {save.isError ? <Alert color="red">{errorText(save.error)}</Alert> : null}
-        {sync.isError ? <Alert color="red">{errorText(sync.error)}</Alert> : null}
+        {save.isError ? <Failure error={save.error} /> : null}
+        {sync.isError ? <Failure error={sync.error} /> : null}
         {row?.error ? <Alert color="red">{row.error}</Alert> : null}
         {row?.last_synced_at ? (
           <Group gap="xs">
@@ -122,12 +231,22 @@ function SyncedRows({ id, title }: { id: string; title: string }) {
   const api = useApi();
   const data = useQuery({
     queryKey: ['aieo', 'connector-data', id],
-    queryFn: () => call(api.GET('/api/v2/aieo/connectors/{public_id}/data/', { params: { path: { public_id: id } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/aieo/connectors/{public_id}/data/', {
+          params: { path: { public_id: id } },
+        })
+      ),
   });
-  if (data.isError) return <Alert color="red">{errorText(data.error)}</Alert>;
+  if (data.isError) return <Failure error={data.error} />;
   if (!data.data) return <Loader size="xs" />;
   const rows = data.data.rows.slice(0, 100) as Record<string, unknown>[];
-  if (!rows.length) return <Text size="xs" c="dimmed">The last sync found no rows.</Text>;
+  if (!rows.length)
+    return (
+      <Text size="xs" c="dimmed">
+        The last sync found no rows.
+      </Text>
+    );
   const columns = Object.keys(rows[0] ?? {});
   return (
     <ScrollArea.Autosize mah={320}>
@@ -159,18 +278,26 @@ export function Priorities({ siteId }: { siteId?: number }) {
   const priorities = useQuery({
     queryKey: ['aieo', 'priorities', siteId],
     enabled: siteId !== undefined,
-    queryFn: () => call(api.GET('/api/v2/aieo/priorities/', { params: { query: { site: siteId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/aieo/priorities/', { params: { query: { site: siteId } } })),
   });
-  if (siteId === undefined) return <Alert color="gray">Choose a site in the header to see its priorities.</Alert>;
-  if (priorities.isError) return <Alert color="red">{errorText(priorities.error)}</Alert>;
+  if (siteId === undefined)
+    return <Alert color="gray">Choose a site in the header to see its priorities.</Alert>;
+  if (priorities.isError) return <Failure error={priorities.error} />;
   const data = priorities.data;
   if (!data) return null;
-  if (!data.fetched_at) return <Alert color="gray">Connect Search Console and sync it: priorities are ranked from its queries.</Alert>;
+  if (!data.fetched_at)
+    return (
+      <Alert color="gray">
+        Connect Search Console and sync it: priorities are ranked from its queries.
+      </Alert>
+    );
   const wins = new Set(data.quick_wins.map((q) => `${q.query} ${q.page}`));
   return (
     <Stack gap="xs">
       <Text size="sm" c="dimmed">
-        From Search Console's rows of {new Date(data.fetched_at).toLocaleString()}; a quick win scores 60 or more.
+        From Search Console's rows of {new Date(data.fetched_at).toLocaleString()}; a quick win
+        scores 60 or more.
       </Text>
       <Table aria-label="Update queue">
         <Table.Thead>
@@ -187,7 +314,12 @@ export function Priorities({ siteId }: { siteId?: number }) {
           {data.queue.map((q) => (
             <Table.Tr key={`${q.query} ${q.page}`}>
               <Table.Td>
-                {q.query} {wins.has(`${q.query} ${q.page}`) ? <Badge size="xs" color="teal">quick win</Badge> : null}
+                {q.query}{' '}
+                {wins.has(`${q.query} ${q.page}`) ? (
+                  <Badge size="xs" color="teal">
+                    quick win
+                  </Badge>
+                ) : null}
               </Table.Td>
               <Table.Td>{q.page}</Table.Td>
               <Table.Td>{q.position}</Table.Td>

@@ -9,17 +9,51 @@
 // stands is refused here before anything is sent; one that needs a word from
 // the person (an assignee, a reason, a time, a note) or that publishes asks
 // first; and the platform has the last say.
-import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import {
+  DndContext,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { ActionIcon, Alert, Anchor, Badge, Button, Card, Group, Loader, Menu, Paper, ScrollArea, Stack, Text } from '@mantine/core';
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Menu,
+  Paper,
+  ScrollArea,
+  Stack,
+  Text,
+} from '@mantine/core';
 import { useQueries } from '@tanstack/react-query';
 import type { Story, StoryStatus } from '@zer0/api';
 import { useState, type ReactNode } from 'react';
 
-import { errorText } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { MoveDialog } from './MoveDialog';
-import { IN_PROGRESS, moveLabel, needOf, PRIORITIES, PUBLISHED, STATUSES, statusOf, storiesQuery, useMove, when, type StoriesQuery } from './shared';
+import {
+  IN_PROGRESS,
+  moveLabel,
+  needOf,
+  PRIORITIES,
+  PUBLISHED,
+  STATUSES,
+  statusOf,
+  storiesQuery,
+  useMove,
+  when,
+  type StoriesQuery,
+} from './shared';
 
 const PAGE = 50;
 const MOST = 200; // the platform's largest page
@@ -32,10 +66,26 @@ export function dropTarget(drop: { story: string; column: string | null }, stori
 }
 
 /** A column a card can be dropped on. */
-function Column({ status, label, children }: { status: StoryStatus; label: string; children: ReactNode }) {
+function Column({
+  status,
+  label,
+  children,
+}: {
+  status: StoryStatus;
+  label: string;
+  children: ReactNode;
+}) {
   const { setNodeRef } = useDroppable({ id: status });
   return (
-    <Paper ref={setNodeRef} withBorder p="xs" w={230} miw={230} mih={240} aria-label={`${label} column`}>
+    <Paper
+      ref={setNodeRef}
+      withBorder
+      p="xs"
+      w={230}
+      miw={230}
+      mih={240}
+      aria-label={`${label} column`}
+    >
       {children}
     </Paper>
   );
@@ -45,7 +95,14 @@ function Column({ status, label, children }: { status: StoryStatus; label: strin
 function DraggableCard({ id, children }: { id: string; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id });
   return (
-    <Card ref={setNodeRef} {...attributes} {...listeners} withBorder padding="xs" style={{ transform: CSS.Translate.toString(transform), zIndex: isDragging ? 2 : undefined }}>
+    <Card
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      withBorder
+      padding="xs"
+      style={{ transform: CSS.Translate.toString(transform), zIndex: isDragging ? 2 : undefined }}
+    >
       {children}
     </Card>
   );
@@ -60,7 +117,15 @@ export function Board({ query, onOpen }: { query: StoriesQuery; onOpen: (id: str
   const [refused, setRefused] = useState('');
   const columns = useQueries({
     queries: STATUSES.map((s) =>
-      storiesQuery(api, { ...query, status: [s.value], ...(PUBLISHED.includes(s.value) ? { ordering: '-updated_at' } : {}) }, sizes[s.value] ?? PAGE),
+      storiesQuery(
+        api,
+        {
+          ...query,
+          status: [s.value],
+          ...(PUBLISHED.includes(s.value) ? { ordering: '-updated_at' } : {}),
+        },
+        sizes[s.value] ?? PAGE
+      )
     ),
   });
   const failed = columns.find((c) => c.isError);
@@ -70,8 +135,11 @@ export function Board({ query, onOpen }: { query: StoriesQuery; onOpen: (id: str
     setRefused('');
     move.reset();
     if (!story.moves.includes(to)) {
-      const allowed = story.moves.map((m) => statusOf(m).label.toLowerCase()).join(' or ') || 'nowhere';
-      setRefused(`“${story.headline}” moves from ${statusOf(story.status).label.toLowerCase()} to ${allowed}, not to ${statusOf(to).label.toLowerCase()}.`);
+      const allowed =
+        story.moves.map((m) => statusOf(m).label.toLowerCase()).join(' or ') || 'nowhere';
+      setRefused(
+        `“${story.headline}” moves from ${statusOf(story.status).label.toLowerCase()} to ${allowed}, not to ${statusOf(to).label.toLowerCase()}.`
+      );
     } else if (needOf(story.status, to)) {
       setAsking({ story, to });
     } else {
@@ -79,15 +147,18 @@ export function Board({ query, onOpen }: { query: StoriesQuery; onOpen: (id: str
     }
   };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
-    const target = dropTarget({ story: String(active.id), column: over ? String(over.id) : null }, all);
+    const target = dropTarget(
+      { story: String(active.id), column: over ? String(over.id) : null },
+      all
+    );
     if (target) request(target.story, target.to);
   };
 
   return (
     <Stack>
-      {failed?.error ? <Alert color="red">{errorText(failed.error)}</Alert> : null}
+      {failed?.error ? <Failure error={failed.error} /> : null}
       {refused ? <Alert color="orange">{refused}</Alert> : null}
-      {move.error ? <Alert color="red">{errorText(move.error)}</Alert> : null}
+      {move.error ? <Failure error={move.error} /> : null}
       <ScrollArea type="auto" offsetScrollbars>
         <DndContext sensors={sensors} onDragEnd={onDragEnd}>
           <Group align="flex-start" wrap="nowrap" gap="sm">
@@ -98,52 +169,77 @@ export function Board({ query, onOpen }: { query: StoriesQuery; onOpen: (id: str
               const more = (page?.count ?? 0) - column.length;
               return (
                 <Column key={status.value} status={status.value} label={status.label}>
-                      <Group justify="space-between" mb="xs">
-                        <Text fw={600}>{status.label}</Text>
-                        {page ? (
-                          <Badge size="sm" variant="light" color={status.color}>
-                            {page.count}
-                          </Badge>
-                        ) : (
-                          <Loader size="xs" />
-                        )}
-                      </Group>
-                      <Stack gap="xs">
-                        {column.map((story) => (
-                          <DraggableCard key={story.id} id={story.id}>
-                            <StoryCard story={story} onOpen={onOpen} onMove={request} />
-                          </DraggableCard>
-                        ))}
-                        {more > 0 ? (
-                          <Stack gap={2}>
-                            <Text size="xs" c="dimmed">
-                              {more} more not shown{size >= MOST ? ' — pick a desk to narrow the board' : ''}
-                            </Text>
-                            {size < MOST ? (
-                              <Button size="compact-xs" variant="subtle" onClick={() => setSizes({ ...sizes, [status.value]: Math.min(size + PAGE, MOST) })}>
-                                Show more
-                              </Button>
-                            ) : null}
-                          </Stack>
+                  <Group justify="space-between" mb="xs">
+                    <Text fw={600}>{status.label}</Text>
+                    {page ? (
+                      <Badge size="sm" variant="light" color={status.color}>
+                        {page.count}
+                      </Badge>
+                    ) : (
+                      <Loader size="xs" />
+                    )}
+                  </Group>
+                  <Stack gap="xs">
+                    {column.map((story) => (
+                      <DraggableCard key={story.id} id={story.id}>
+                        <StoryCard story={story} onOpen={onOpen} onMove={request} />
+                      </DraggableCard>
+                    ))}
+                    {more > 0 ? (
+                      <Stack gap={2}>
+                        <Text size="xs" c="dimmed">
+                          {more} more not shown
+                          {size >= MOST ? ' — pick a desk to narrow the board' : ''}
+                        </Text>
+                        {size < MOST ? (
+                          <Button
+                            size="compact-xs"
+                            variant="subtle"
+                            onClick={() =>
+                              setSizes({ ...sizes, [status.value]: Math.min(size + PAGE, MOST) })
+                            }
+                          >
+                            Show more
+                          </Button>
                         ) : null}
                       </Stack>
+                    ) : null}
+                  </Stack>
                 </Column>
               );
             })}
           </Group>
         </DndContext>
       </ScrollArea>
-      {asking ? <MoveDialog story={asking.story} to={asking.to} onClose={() => setAsking(null)} /> : null}
+      {asking ? (
+        <MoveDialog story={asking.story} to={asking.to} onClose={() => setAsking(null)} />
+      ) : null}
     </Stack>
   );
 }
 
-function StoryCard({ story, onOpen, onMove }: { story: Story; onOpen: (id: string) => void; onMove: (story: Story, to: StoryStatus) => void }) {
-  const late = !!story.deadline && new Date(story.deadline) < new Date() && IN_PROGRESS.includes(story.status);
+function StoryCard({
+  story,
+  onOpen,
+  onMove,
+}: {
+  story: Story;
+  onOpen: (id: string) => void;
+  onMove: (story: Story, to: StoryStatus) => void;
+}) {
+  const late =
+    !!story.deadline && new Date(story.deadline) < new Date() && IN_PROGRESS.includes(story.status);
   return (
     <Stack gap={4}>
       <Group justify="space-between" wrap="nowrap" align="flex-start">
-        <Anchor component="button" type="button" ta="left" fw={500} size="sm" onClick={() => onOpen(story.id)}>
+        <Anchor
+          component="button"
+          type="button"
+          ta="left"
+          fw={500}
+          size="sm"
+          onClick={() => onOpen(story.id)}
+        >
           {story.headline}
         </Anchor>
         <Menu position="bottom-end" withinPortal>

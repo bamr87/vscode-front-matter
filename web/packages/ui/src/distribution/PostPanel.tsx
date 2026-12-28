@@ -13,13 +13,30 @@
 // beat releases it through every gate (docs/DISTRIBUTION.md § The cadence),
 // and Publish now never waits. The platform checks every one of these again;
 // a disabled button is a courtesy.
-import { Alert, Anchor, Badge, Button, Checkbox, Code, Group, Loader, Modal, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Checkbox,
+  Code,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DistributionPostDetail } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Term } from '../help/help';
 import { LevelBadge } from '../LevelBadge';
 import { kindLabel, statusOf, usePost, when } from './shared';
 
@@ -28,7 +45,7 @@ const FORCEABLE = ['guard_error', 'already_published', 'publish_unconfirmed'];
 export function PostPanel({ postId }: { postId: string }) {
   const post = usePost(postId);
   if (post.isPending) return <Loader />;
-  if (post.isError) return <Alert color="red">{errorText(post.error)}</Alert>;
+  if (post.isError) return <Failure error={post.error} />;
   return <Panel key={post.data.updated_at} post={post.data} />;
 }
 
@@ -37,25 +54,41 @@ function Panel({ post }: { post: DistributionPostDetail }) {
   const go = useGo();
   const qc = useQueryClient();
   const path = { params: { path: { public_id: post.id } } };
-  const [text, setText] = useState({ title: post.title, description: post.description, commentary: post.commentary });
+  const [text, setText] = useState({
+    title: post.title,
+    description: post.description,
+    commentary: post.commentary,
+  });
   const [reason, setReason] = useState('');
   const [urn, setUrn] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [force, setForce] = useState(false);
   const [at, setAt] = useState('');
   const refresh = () => qc.invalidateQueries({ queryKey: ['distribution'] });
-  const changed = Object.fromEntries(Object.entries(text).filter(([name, value]) => value !== post[name as keyof typeof text]));
+  const changed = Object.fromEntries(
+    Object.entries(text).filter(([name, value]) => value !== post[name as keyof typeof text])
+  );
   const save = useMutation({
-    mutationFn: () => call(api.PATCH('/api/v2/distribution/posts/{public_id}/', { ...path, body: changed })),
+    mutationFn: () =>
+      call(api.PATCH('/api/v2/distribution/posts/{public_id}/', { ...path, body: changed })),
     onSuccess: refresh,
   });
-  const approve = useMutation({ mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/approve/', path)), onSuccess: refresh });
+  const approve = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/approve/', path)),
+    onSuccess: refresh,
+  });
   const reject = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/reject/', { ...path, body: { reason } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/distribution/posts/{public_id}/reject/', { ...path, body: { reason } })
+      ),
     onSuccess: refresh,
   });
   const publish = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/publish/', { ...path, body: { force } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/distribution/posts/{public_id}/publish/', { ...path, body: { force } })
+      ),
     onSuccess: () => {
       setConfirming(false);
       void refresh();
@@ -64,12 +97,21 @@ function Panel({ post }: { post: DistributionPostDetail }) {
   const schedule = useMutation({
     // A time typed in the person's own zone (datetime-local) goes as the instant it names; none asks for the next slot.
     mutationFn: (time: string | null) =>
-      call(api.POST('/api/v2/distribution/posts/{public_id}/schedule/', { ...path, body: time ? { at: new Date(time).toISOString() } : {} })),
+      call(
+        api.POST('/api/v2/distribution/posts/{public_id}/schedule/', {
+          ...path,
+          body: time ? { at: new Date(time).toISOString() } : {},
+        })
+      ),
     onSuccess: refresh,
   });
-  const unschedule = useMutation({ mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/unschedule/', path)), onSuccess: refresh });
+  const unschedule = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/unschedule/', path)),
+    onSuccess: refresh,
+  });
   const record = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/distribution/posts/{public_id}/record/', { ...path, body: { urn } })),
+    mutationFn: () =>
+      call(api.POST('/api/v2/distribution/posts/{public_id}/record/', { ...path, body: { urn } })),
     onSuccess: refresh,
   });
   const remove = useMutation({
@@ -85,7 +127,15 @@ function Panel({ post }: { post: DistributionPostDetail }) {
   const unsaved = Object.keys(changed).length > 0;
   const status = statusOf(post.status);
   const forceable = post.blockers.some((b) => FORCEABLE.includes(b.kind));
-  const failure = save.error ?? approve.error ?? reject.error ?? publish.error ?? schedule.error ?? unschedule.error ?? record.error ?? remove.error;
+  const failure =
+    save.error ??
+    approve.error ??
+    reject.error ??
+    publish.error ??
+    schedule.error ??
+    unschedule.error ??
+    record.error ??
+    remove.error;
 
   return (
     <Stack>
@@ -97,13 +147,23 @@ function Panel({ post }: { post: DistributionPostDetail }) {
           </Badge>
         ) : null}
         <Text size="sm" c="dimmed">
-          {post.channel_name} · {kindLabel(post.channel_kind)} · {post.kind === 'update' ? 'a text update' : 'an article'} · drafted by{' '}
-          {post.origin === 'person' ? (post.created_by ?? 'a person') : post.origin === 'agent' ? 'an agent' : 'the page going live'}
+          {post.channel_name} · {kindLabel(post.channel_kind)} ·{' '}
+          {post.kind === 'update' ? 'a text update' : 'an article'} · drafted by{' '}
+          {post.origin === 'person'
+            ? (post.created_by ?? 'a person')
+            : post.origin === 'agent'
+              ? 'an agent'
+              : 'the page going live'}
         </Text>
       </Group>
       <Title order={3}>{post.title || post.page_title || 'Untitled'}</Title>
       {post.page ? (
-        <Anchor component="button" type="button" size="sm" onClick={() => post.page && go({ to: 'page', id: post.page })}>
+        <Anchor
+          component="button"
+          type="button"
+          size="sm"
+          onClick={() => post.page && go({ to: 'page', id: post.page })}
+        >
           Open “{post.page_title}” in the editor
         </Anchor>
       ) : null}
@@ -114,7 +174,9 @@ function Panel({ post }: { post: DistributionPostDetail }) {
       ) : null}
       {post.status === 'publishing' ? (
         <Alert color="blue">
-          {post.channel_kind === 'email' && post.attempted_at ? 'The newsroom is sending the newsletter issue…' : 'The worker is publishing it…'}
+          {post.channel_kind === 'email' && post.attempted_at
+            ? 'The newsroom is sending the newsletter issue…'
+            : 'The worker is publishing it…'}
         </Alert>
       ) : null}
       {post.status === 'published' ? (
@@ -142,17 +204,27 @@ function Panel({ post }: { post: DistributionPostDetail }) {
           ) : null}
         </Alert>
       ) : null}
-      {post.status === 'rejected' && post.reason ? <Alert color="orange">Rejected: {post.reason}</Alert> : null}
+      {post.status === 'rejected' && post.reason ? (
+        <Alert color="orange">Rejected: {post.reason}</Alert>
+      ) : null}
       {post.scheduled_for ? (
         <Alert color="violet" title={`Scheduled for ${when(post.scheduled_for)}`}>
           <Stack gap="xs">
             <Text size="sm">
-              {post.scheduled_pinned ? 'A time a person chose' : `The next slot of ${post.channel_name}’s cadence`}
-              {post.scheduled_by ? `, as ${post.scheduled_by}’s publish` : ''}. It goes then through every gate again; if its page is
-              not live yet it waits for the next slot.
+              {post.scheduled_pinned
+                ? 'A time a person chose'
+                : `The next slot of ${post.channel_name}’s cadence`}
+              {post.scheduled_by ? `, as ${post.scheduled_by}’s publish` : ''}. It goes then through
+              every gate again; if its page is not live yet it waits for the next slot.
             </Text>
             <Group>
-              <Button size="xs" variant="default" disabled={!post.can_publish} loading={unschedule.isPending} onClick={() => unschedule.mutate()}>
+              <Button
+                size="xs"
+                variant="default"
+                disabled={!post.can_publish}
+                loading={unschedule.isPending}
+                onClick={() => unschedule.mutate()}
+              >
                 Unschedule
               </Button>
             </Group>
@@ -168,9 +240,14 @@ function Panel({ post }: { post: DistributionPostDetail }) {
           ))}
         </Stack>
       ) : null}
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
 
-      <TextInput label="Title" value={text.title} disabled={!editable} onChange={(e) => setText({ ...text, title: e.currentTarget.value })} />
+      <TextInput
+        label="Title"
+        value={text.title}
+        disabled={!editable}
+        onChange={(e) => setText({ ...text, title: e.currentTarget.value })}
+      />
       <Textarea
         label="Description"
         description="The link card's description; WordPress's meta description"
@@ -193,16 +270,24 @@ function Panel({ post }: { post: DistributionPostDetail }) {
         <Group justify="flex-end">
           {approved && unsaved ? (
             <Text size="sm" c="dimmed">
-              Saving a changed text sends the post back to draft: a person approves the exact text that goes.
+              Saving a changed text sends the post back to draft: a person approves the exact text
+              that goes.
             </Text>
           ) : null}
-          <Button variant="default" disabled={!unsaved} loading={save.isPending} onClick={() => save.mutate()}>
+          <Button
+            variant="default"
+            disabled={!unsaved}
+            loading={save.isPending}
+            onClick={() => save.mutate()}
+          >
             Save the text
           </Button>
         </Group>
       ) : null}
 
-      <Title order={5}>Brand guard</Title>
+      <Term term="Brand guard">
+        <Title order={5}>Brand guard</Title>
+      </Term>
       <Stack gap={4} aria-label="Brand guard">
         {post.guard.map((finding, i) => (
           <Group key={i} gap="xs" wrap="nowrap" align="flex-start">
@@ -235,7 +320,11 @@ function Panel({ post }: { post: DistributionPostDetail }) {
 
       <Group gap="xs">
         {post.status === 'draft' ? (
-          <Button disabled={!post.can_publish} loading={approve.isPending} onClick={() => approve.mutate()}>
+          <Button
+            disabled={!post.can_publish}
+            loading={approve.isPending}
+            onClick={() => approve.mutate()}
+          >
             {post.channel_cadence ? 'Approve and queue' : 'Approve'}
           </Button>
         ) : null}
@@ -245,20 +334,29 @@ function Panel({ post }: { post: DistributionPostDetail }) {
           </Button>
         ) : null}
         {['draft', 'rejected'].includes(post.status) ? (
-          <Button variant="subtle" color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
-            Delete
-          </Button>
+          <ConfirmButton
+            label="Delete"
+            question="Delete this post? Its text goes with it."
+            busy={remove.isPending}
+            onConfirm={() => remove.mutate()}
+          />
         ) : null}
       </Group>
       {post.status === 'draft' && post.channel_cadence ? (
         <Text size="sm" c="dimmed">
-          {post.channel_name} publishes on a cadence ({post.channel_cadence}): approving queues the post in its next free slot.
+          {post.channel_name} publishes on a cadence ({post.channel_cadence}): approving queues the
+          post in its next free slot.
         </Text>
       ) : null}
       {post.status === 'approved' && !post.scheduled_for ? (
         <Group align="flex-end" aria-label="Schedule">
           {post.channel_cadence ? (
-            <Button variant="default" disabled={!post.can_publish || unsaved} loading={schedule.isPending && !at} onClick={() => schedule.mutate(null)}>
+            <Button
+              variant="default"
+              disabled={!post.can_publish || unsaved}
+              loading={schedule.isPending && !at}
+              onClick={() => schedule.mutate(null)}
+            >
               Schedule in the next slot
             </Button>
           ) : null}
@@ -269,20 +367,38 @@ function Panel({ post }: { post: DistributionPostDetail }) {
             value={at}
             onChange={(e) => setAt(e.currentTarget.value)}
           />
-          <Button variant="default" disabled={!post.can_publish || unsaved || !at} loading={schedule.isPending && !!at} onClick={() => schedule.mutate(at)}>
+          <Button
+            variant="default"
+            disabled={!post.can_publish || unsaved || !at}
+            loading={schedule.isPending && !!at}
+            onClick={() => schedule.mutate(at)}
+          >
             Schedule at this time
           </Button>
         </Group>
       ) : null}
       {editable ? (
         <Group align="flex-end">
-          <TextInput label="Why reject it" value={reason} onChange={(e) => setReason(e.currentTarget.value)} style={{ flex: 1 }} />
-          <Button variant="default" color="orange" disabled={!post.can_publish} loading={reject.isPending} onClick={() => reject.mutate()}>
+          <TextInput
+            label="Why reject it"
+            value={reason}
+            onChange={(e) => setReason(e.currentTarget.value)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            variant="default"
+            color="orange"
+            disabled={!post.can_publish}
+            loading={reject.isPending}
+            onClick={() => reject.mutate()}
+          >
             Reject
           </Button>
         </Group>
       ) : null}
-      {post.status === 'failed' || (post.status === 'approved' && post.blockers.some((b) => b.kind === 'publish_unconfirmed')) ? (
+      {post.status === 'failed' ||
+      (post.status === 'approved' &&
+        post.blockers.some((b) => b.kind === 'publish_unconfirmed')) ? (
         <Group align="flex-end">
           <TextInput
             label="It went out after all? Record it"
@@ -291,17 +407,30 @@ function Panel({ post }: { post: DistributionPostDetail }) {
             onChange={(e) => setUrn(e.currentTarget.value)}
             style={{ flex: 1 }}
           />
-          <Button variant="default" disabled={!urn.trim() || !post.can_publish} loading={record.isPending} onClick={() => record.mutate()}>
+          <Button
+            variant="default"
+            disabled={!urn.trim() || !post.can_publish}
+            loading={record.isPending}
+            onClick={() => record.mutate()}
+          >
             Record
           </Button>
         </Group>
       ) : null}
 
-      <Modal opened={confirming} onClose={() => setConfirming(false)} title="Publish this post?" closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Modal
+        opened={confirming}
+        onClose={() => setConfirming(false)}
+        title="Publish this post?"
+        closeButtonProps={{ 'aria-label': 'Close' }}
+      >
         <Stack>
           <Text size="sm">
-            It goes to {post.channel_name} ({kindLabel(post.channel_kind)}) now, and the ledger keeps it from going there twice.
-            {post.scheduled_for ? ` Now, instead of at its scheduled ${when(post.scheduled_for)}.` : ''}
+            It goes to {post.channel_name} ({kindLabel(post.channel_kind)}) now, and the ledger
+            keeps it from going there twice.
+            {post.scheduled_for
+              ? ` Now, instead of at its scheduled ${when(post.scheduled_for)}.`
+              : ''}
           </Text>
           {forceable ? (
             <Checkbox
@@ -310,7 +439,7 @@ function Panel({ post }: { post: DistributionPostDetail }) {
               onChange={(e) => setForce(e.currentTarget.checked)}
             />
           ) : null}
-          {publish.error ? <Alert color="red">{errorText(publish.error)}</Alert> : null}
+          {publish.error ? <Failure error={publish.error} /> : null}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirming(false)}>
               Cancel

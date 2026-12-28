@@ -2,14 +2,24 @@
 // keeps the message's trace and subject), or a signal about a piece of work (on its trace). The platform validates
 // it with the harness, records who sent it and writes it to the editor's outbox; the relay delivers it on its next
 // pass. What it is about can be a page the person finds.
-import { Alert, Button, Group, MultiSelect, SegmentedControl, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import {
+  Button,
+  Group,
+  MultiSelect,
+  SegmentedControl,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Handoff, SendableKind } from '@zer0/api';
 import { useState } from 'react';
 
 import { fieldError, isRecord, oneClick } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi } from '../context';
+import { Failure } from '../help/help';
 import { PagePicker } from '../PagePicker';
 import { parseJson } from './shared';
 
@@ -26,7 +36,9 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
   const qc = useQueryClient();
   const [kind, setKind] = useState<SendableKind>(parent ? 'approval' : 'idea');
   // An approval goes on toward publishing; a new idea goes to planning — each where the belt has that station.
-  const [to, setTo] = useState<string[]>(() => [parent ? 'publisher' : 'planner'].filter((s) => stations.includes(s)).concat('ledger'));
+  const [to, setTo] = useState<string[]>(() =>
+    [parent ? 'publisher' : 'planner'].filter((s) => stations.includes(s)).concat('ledger')
+  );
   const [subject, setSubject] = useState(parent?.subject ?? '');
   const [trace, setTrace] = useState('');
   const [payload, setPayload] = useState('{}');
@@ -46,7 +58,7 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
             trace: !parent && kind === 'signal' ? trace : '',
             page,
           },
-        }),
+        })
       );
     },
     onSuccess: (sent) => {
@@ -54,7 +66,8 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
       onSent(sent);
     },
   });
-  const payloadError = parsed.error ?? (isRecord(parsed.value) ? undefined : 'The payload is a JSON object');
+  const payloadError =
+    parsed.error ?? (isRecord(parsed.value) ? undefined : 'The payload is a JSON object');
 
   return (
     <Stack
@@ -80,10 +93,20 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
           { value: 'signal', label: 'Signal' },
         ]}
       />
-      <MultiSelect label="To" data={[...stations, 'ledger']} value={to} onChange={setTo} error={fieldError(send.error, 'to')} />
+      <MultiSelect
+        label="To"
+        data={[...stations, 'ledger']}
+        value={to}
+        onChange={setTo}
+        error={fieldError(send.error, 'to')}
+      />
       <TextInput
         label="Subject"
-        description={parent ? 'The piece of work it is about; the parent’s unless you change it.' : 'The stable key of the piece of work.'}
+        description={
+          parent
+            ? 'The piece of work it is about; the parent’s unless you change it.'
+            : 'The stable key of the piece of work.'
+        }
         value={subject}
         onChange={(e) => setSubject(e.currentTarget.value)}
         error={fieldError(send.error, 'subject')}
@@ -97,7 +120,12 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
           error={fieldError(send.error, 'trace')}
         />
       ) : null}
-      <PagePicker label="About a page" description="Optional: the page this is about." value={page} onChange={setPage} />
+      <PagePicker
+        label="About a page"
+        description="Optional: the page this is about."
+        value={page}
+        onChange={setPage}
+      />
       <Textarea
         label="Payload"
         description="A JSON object; the platform adds who sent it (by)."
@@ -108,9 +136,14 @@ export function SendHandoff({ stations, parent, onSent }: Props) {
         onChange={(e) => setPayload(e.currentTarget.value)}
         error={payloadError ?? fieldError(send.error, 'payload')}
       />
-      {send.isError ? <Alert color="red">{errorText(send.error)}</Alert> : null}
+      {send.isError ? <Failure error={send.error} /> : null}
       <Group>
-        <Button type="submit" loading={send.isPending} disabled={to.length === 0 || Boolean(payloadError)} onClick={oneClick()}>
+        <Button
+          type="submit"
+          loading={send.isPending}
+          disabled={to.length === 0 || Boolean(payloadError)}
+          onClick={oneClick()}
+        >
           Send
         </Button>
       </Group>

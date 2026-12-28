@@ -7,12 +7,32 @@
 // a modal here, then the change is sent again. The tokens are the platform's
 // own API (accounts/api.py) through the host's client, so a host with no
 // browser session — the extension's webviews — still lists and revokes them.
-import { Alert, Badge, Button, Checkbox, Code, CopyButton, Group, Modal, Paper, PasswordInput, Select, Stack, Table, Tabs, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Code,
+  CopyButton,
+  Group,
+  Modal,
+  Paper,
+  PasswordInput,
+  Select,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 
-import { call, errorText } from '../call';
+import { ConfirmButton } from '../ai/shared';
+import { call } from '../call';
 import { useApi, useAuthHost, type AccountSection } from '../context';
+import { Failure } from '../help/help';
 import {
   authData,
   authResult,
@@ -32,11 +52,19 @@ const SECTIONS: { value: AccountSection; label: string }[] = [
   { value: 'tokens', label: 'API tokens' },
 ];
 
-const when = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000).toLocaleString() : 'never');
-const day = (iso: string | null | undefined, none = 'never') => (iso ? new Date(iso).toLocaleDateString() : none);
+const when = (seconds: number | null | undefined) =>
+  seconds ? new Date(seconds * 1000).toLocaleString() : 'never';
+const day = (iso: string | null | undefined, none = 'never') =>
+  iso ? new Date(iso).toLocaleDateString() : none;
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export function AccountWorkspace({ section, onSection }: { section?: AccountSection; onSection?: (section: AccountSection) => void }) {
+export function AccountWorkspace({
+  section,
+  onSection,
+}: {
+  section?: AccountSection;
+  onSection?: (section: AccountSection) => void;
+}) {
   const auth = useAuthHost();
   const [own, setOwn] = useState<AccountSection>(section ?? (auth ? 'security' : 'tokens'));
   const value = section ?? own;
@@ -44,14 +72,21 @@ export function AccountWorkspace({ section, onSection }: { section?: AccountSect
   if (!auth) {
     return (
       <Stack>
-        <Alert color="blue">Your password, second factors and sessions are managed in the studio. Here: your API tokens.</Alert>
+        <Alert color="blue">
+          Your password, second factors and sessions are managed in the studio. Here: your API
+          tokens.
+        </Alert>
         <Tokens />
       </Stack>
     );
   }
   return (
     <Reauthentication auth={auth}>
-      <Tabs value={value} onChange={(next) => next && pick(next as AccountSection)} keepMounted={false}>
+      <Tabs
+        value={value}
+        onChange={(next) => next && pick(next as AccountSection)}
+        keepMounted={false}
+      >
         <Tabs.List aria-label="Account">
           {SECTIONS.map((s) => (
             <Tabs.Tab key={s.value} value={s.value}>
@@ -60,7 +95,13 @@ export function AccountWorkspace({ section, onSection }: { section?: AccountSect
           ))}
         </Tabs.List>
         <Tabs.Panel value={value} pt="md">
-          {value === 'security' ? <Security auth={auth} /> : value === 'sessions' ? <Sessions auth={auth} /> : <Tokens />}
+          {value === 'security' ? (
+            <Security auth={auth} />
+          ) : value === 'sessions' ? (
+            <Sessions auth={auth} />
+          ) : (
+            <Tokens />
+          )}
         </Tabs.Panel>
       </Tabs>
     </Reauthentication>
@@ -80,7 +121,9 @@ function useGuarded(): Guarded {
 }
 
 function Reauthentication({ auth, children }: { auth: AuthHost; children: ReactNode }) {
-  const [asking, setAsking] = useState<{ flow: AuthFlow; done: (ok: boolean) => void } | null>(null);
+  const [asking, setAsking] = useState<{ flow: AuthFlow; done: (ok: boolean) => void } | null>(
+    null
+  );
   const guarded = useCallback<Guarded>(
     async (run) => {
       const first = await run();
@@ -90,7 +133,7 @@ function Reauthentication({ auth, children }: { auth: AuthHost; children: ReactN
       if (!ok) throw new Error('Not changed: who you are was not confirmed.');
       return authResult(await run());
     },
-    [setAsking],
+    [setAsking]
   );
   return (
     <GuardContext value={guarded}>
@@ -109,11 +152,26 @@ function Reauthentication({ auth, children }: { auth: AuthHost; children: ReactN
   );
 }
 
-function ConfirmIdentity({ auth, flow, onDone }: { auth: AuthHost; flow: AuthFlow; onDone: (ok: boolean) => void }) {
+function ConfirmIdentity({
+  auth,
+  flow,
+  onDone,
+}: {
+  auth: AuthHost;
+  flow: AuthFlow;
+  onDone: (ok: boolean) => void;
+}) {
   const [secret, setSecret] = useState('');
   const byPassword = flow.id === 'reauthenticate';
   const confirm = useMutation({
-    mutationFn: async () => authData(await auth.request('POST', byPassword ? '/auth/reauthenticate' : '/auth/2fa/reauthenticate', byPassword ? { password: secret } : { code: secret })),
+    mutationFn: async () =>
+      authData(
+        await auth.request(
+          'POST',
+          byPassword ? '/auth/reauthenticate' : '/auth/2fa/reauthenticate',
+          byPassword ? { password: secret } : { code: secret }
+        )
+      ),
     onSuccess: () => onDone(true),
   });
   return (
@@ -125,12 +183,26 @@ function ConfirmIdentity({ auth, flow, onDone }: { auth: AuthHost; flow: AuthFlo
         }}
       >
         <Stack>
-          <Text size="sm">This change needs your {byPassword ? 'password' : 'second factor'} again.</Text>
+          <Text size="sm">
+            This change needs your {byPassword ? 'password' : 'second factor'} again.
+          </Text>
           {confirm.isError ? <Alert color="red">{messageOf(confirm.error)}</Alert> : null}
           {byPassword ? (
-            <PasswordInput label="Password" autoComplete="current-password" required value={secret} onChange={(e) => setSecret(e.currentTarget.value)} />
+            <PasswordInput
+              label="Password"
+              autoComplete="current-password"
+              required
+              value={secret}
+              onChange={(e) => setSecret(e.currentTarget.value)}
+            />
           ) : (
-            <TextInput label="Code" autoComplete="one-time-code" required value={secret} onChange={(e) => setSecret(e.currentTarget.value)} />
+            <TextInput
+              label="Code"
+              autoComplete="one-time-code"
+              required
+              value={secret}
+              onChange={(e) => setSecret(e.currentTarget.value)}
+            />
           )}
           <Button type="submit" loading={confirm.isPending}>
             Confirm
@@ -146,13 +218,20 @@ function ConfirmIdentity({ auth, flow, onDone }: { auth: AuthHost; flow: AuthFlo
 function useAuthenticators(auth: AuthHost) {
   return useQuery({
     queryKey: ['auth', 'authenticators'],
-    queryFn: async () => authData(await auth.request<Authenticator[]>('GET', '/account/authenticators')),
+    queryFn: async () =>
+      authData(await auth.request<Authenticator[]>('GET', '/account/authenticators')),
   });
 }
 
 function Security({ auth }: { auth: AuthHost }) {
   const config = useAuthConfig(auth);
-  const session = useQuery({ queryKey: ['auth', 'session'], queryFn: async () => authData(await auth.request<{ user: { has_usable_password: boolean } }>('GET', '/auth/session')) });
+  const session = useQuery({
+    queryKey: ['auth', 'session'],
+    queryFn: async () =>
+      authData(
+        await auth.request<{ user: { has_usable_password: boolean } }>('GET', '/auth/session')
+      ),
+  });
   const authenticators = useAuthenticators(auth);
   const types = config.data?.mfa?.supported_types ?? [];
   const mine = authenticators.data ?? [];
@@ -160,11 +239,15 @@ function Security({ auth }: { auth: AuthHost }) {
     <Stack>
       <Password auth={auth} hasPassword={session.data?.user.has_usable_password ?? true} />
       {authenticators.isError ? <Alert color="red">{messageOf(authenticators.error)}</Alert> : null}
-      {types.includes('totp') ? <Totp auth={auth} active={mine.some((a) => a.type === 'totp')} /> : null}
+      {types.includes('totp') ? (
+        <Totp auth={auth} active={mine.some((a) => a.type === 'totp')} />
+      ) : null}
       {types.includes('recovery_codes') && mine.some((a) => a.type !== 'recovery_codes') ? (
         <RecoveryCodes auth={auth} codes={mine.find((a) => a.type === 'recovery_codes')} />
       ) : null}
-      {types.includes('webauthn') ? <Passkeys auth={auth} keys={mine.filter((a) => a.type === 'webauthn')} /> : null}
+      {types.includes('webauthn') ? (
+        <Passkeys auth={auth} keys={mine.filter((a) => a.type === 'webauthn')} />
+      ) : null}
       {config.data?.socialaccount?.providers.length ? <Providers auth={auth} /> : null}
     </Stack>
   );
@@ -187,7 +270,14 @@ function Password({ auth, hasPassword }: { auth: AuthHost; hasPassword: boolean 
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const change = useMutation({
-    mutationFn: () => guarded(() => auth.request('POST', '/account/password/change', hasPassword ? { current_password: current, new_password: next } : { new_password: next })),
+    mutationFn: () =>
+      guarded(() =>
+        auth.request(
+          'POST',
+          '/account/password/change',
+          hasPassword ? { current_password: current, new_password: next } : { new_password: next }
+        )
+      ),
     onSuccess: () => {
       setCurrent('');
       setNext('');
@@ -206,11 +296,25 @@ function Password({ auth, hasPassword }: { auth: AuthHost; hasPassword: boolean 
           {change.isError ? <Alert color="red">{messageOf(change.error)}</Alert> : null}
           {change.isSuccess ? <Alert color="green">Your password is changed.</Alert> : null}
           {hasPassword ? (
-            <PasswordInput label="Current password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.currentTarget.value)} />
+            <PasswordInput
+              label="Current password"
+              autoComplete="current-password"
+              required
+              value={current}
+              onChange={(e) => setCurrent(e.currentTarget.value)}
+            />
           ) : (
-            <Text size="sm">You sign in through a provider; set a password to sign in without it too.</Text>
+            <Text size="sm">
+              You sign in through a provider; set a password to sign in without it too.
+            </Text>
           )}
-          <PasswordInput label="New password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.currentTarget.value)} />
+          <PasswordInput
+            label="New password"
+            autoComplete="new-password"
+            required
+            value={next}
+            onChange={(e) => setNext(e.currentTarget.value)}
+          />
           <Group>
             <Button type="submit" loading={change.isPending}>
               {hasPassword ? 'Change the password' : 'Set a password'}
@@ -229,22 +333,35 @@ function Totp({ auth, active }: { auth: AuthHost; active: boolean }) {
   const setup = useQuery({
     queryKey: ['auth', 'totp'],
     // Not active, allauth answers 404 with a fresh secret to activate; that is the answer this reads.
-    queryFn: async () => (await auth.request<unknown>('GET', '/account/authenticators/totp')).meta as { secret?: string; totp_url?: string } | undefined,
+    queryFn: async () =>
+      (await auth.request<unknown>('GET', '/account/authenticators/totp')).meta as
+        { secret?: string; totp_url?: string } | undefined,
     enabled: !active,
   });
   const refresh = () => {
     setCode('');
     void qc.invalidateQueries({ queryKey: ['auth'] });
   };
-  const activate = useMutation({ mutationFn: () => guarded(() => auth.request('POST', '/account/authenticators/totp', { code })), onSuccess: refresh });
-  const remove = useMutation({ mutationFn: () => guarded(() => auth.request('DELETE', '/account/authenticators/totp')), onSuccess: refresh });
+  const activate = useMutation({
+    mutationFn: () => guarded(() => auth.request('POST', '/account/authenticators/totp', { code })),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: () => guarded(() => auth.request('DELETE', '/account/authenticators/totp')),
+    onSuccess: refresh,
+  });
   const { QrCode } = auth;
   if (active) {
     return (
       <Card title="Authenticator app (TOTP)">
         <Group justify="space-between">
           <Badge color="green">On</Badge>
-          <Button variant="default" color="red" loading={remove.isPending} onClick={() => remove.mutate()}>
+          <Button
+            variant="default"
+            color="red"
+            loading={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
             Turn it off
           </Button>
         </Group>
@@ -255,14 +372,23 @@ function Totp({ auth, active }: { auth: AuthHost; active: boolean }) {
   const secret = setup.data?.secret;
   return (
     <Card title="Authenticator app (TOTP)">
-      <Text size="sm">Add this account to an authenticator app, then enter the code it shows. You get recovery codes with it.</Text>
+      <Text size="sm">
+        Add this account to an authenticator app, then enter the code it shows. You get recovery
+        codes with it.
+      </Text>
       {secret && setup.data?.totp_url ? (
         <Group align="flex-start">
           {QrCode ? <QrCode value={setup.data.totp_url} size={160} /> : null}
           <Stack gap={4}>
             <Text size="sm">Setup key</Text>
             <Code aria-label="Setup key">{secret.match(/.{1,4}/g)?.join(' ')}</Code>
-            <CopyButton value={secret}>{({ copied, copy }) => <Button size="xs" variant="default" onClick={copy}>{copied ? 'Copied' : 'Copy the key'}</Button>}</CopyButton>
+            <CopyButton value={secret}>
+              {({ copied, copy }) => (
+                <Button size="xs" variant="default" onClick={copy}>
+                  {copied ? 'Copied' : 'Copy the key'}
+                </Button>
+              )}
+            </CopyButton>
           </Stack>
         </Group>
       ) : null}
@@ -273,7 +399,13 @@ function Totp({ auth, active }: { auth: AuthHost; active: boolean }) {
         }}
       >
         <Group align="flex-end">
-          <TextInput label="Code from the app" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.currentTarget.value)} />
+          <TextInput
+            label="Code from the app"
+            autoComplete="one-time-code"
+            required
+            value={code}
+            onChange={(e) => setCode(e.currentTarget.value)}
+          />
           <Button type="submit" loading={activate.isPending}>
             Turn it on
           </Button>
@@ -289,11 +421,21 @@ function RecoveryCodes({ auth, codes }: { auth: AuthHost; codes?: Authenticator 
   const qc = useQueryClient();
   const [shown, setShown] = useState<string[] | null>(null);
   const view = useMutation({
-    mutationFn: async () => authData(await guarded(() => auth.request<Authenticator>('GET', '/account/authenticators/recovery-codes'))),
+    mutationFn: async () =>
+      authData(
+        await guarded(() =>
+          auth.request<Authenticator>('GET', '/account/authenticators/recovery-codes')
+        )
+      ),
     onSuccess: (data) => setShown(data.unused_codes ?? []),
   });
   const regenerate = useMutation({
-    mutationFn: async () => authData(await guarded(() => auth.request<Authenticator>('POST', '/account/authenticators/recovery-codes'))),
+    mutationFn: async () =>
+      authData(
+        await guarded(() =>
+          auth.request<Authenticator>('POST', '/account/authenticators/recovery-codes')
+        )
+      ),
     onSuccess: (data) => {
       setShown(data.unused_codes ?? []);
       void qc.invalidateQueries({ queryKey: ['auth', 'authenticators'] });
@@ -302,9 +444,14 @@ function RecoveryCodes({ auth, codes }: { auth: AuthHost; codes?: Authenticator 
   return (
     <Card title="Recovery codes">
       <Text size="sm">
-        {codes ? `${codes.unused_code_count ?? 0} of ${codes.total_code_count ?? 0} unused.` : 'None yet.'} Each signs you in once when your other factors are not at hand.
+        {codes
+          ? `${codes.unused_code_count ?? 0} of ${codes.total_code_count ?? 0} unused.`
+          : 'None yet.'}{' '}
+        Each signs you in once when your other factors are not at hand.
       </Text>
-      {view.isError || regenerate.isError ? <Alert color="red">{messageOf(view.error ?? regenerate.error)}</Alert> : null}
+      {view.isError || regenerate.isError ? (
+        <Alert color="red">{messageOf(view.error ?? regenerate.error)}</Alert>
+      ) : null}
       {shown ? (
         <Code block aria-label="Recovery codes">
           {shown.join('\n')}
@@ -314,7 +461,11 @@ function RecoveryCodes({ auth, codes }: { auth: AuthHost; codes?: Authenticator 
         <Button variant="default" loading={view.isPending} onClick={() => view.mutate()}>
           Show them
         </Button>
-        <Button variant="default" loading={regenerate.isPending} onClick={() => regenerate.mutate()}>
+        <Button
+          variant="default"
+          loading={regenerate.isPending}
+          onClick={() => regenerate.mutate()}
+        >
           Make new ones
         </Button>
       </Group>
@@ -329,19 +480,36 @@ function Passkeys({ auth, keys }: { auth: AuthHost; keys: Authenticator[] }) {
   const refresh = () => void qc.invalidateQueries({ queryKey: ['auth', 'authenticators'] });
   const add = useMutation({
     mutationFn: async () => {
-      const offered = authData(await guarded(() => auth.request<{ creation_options: unknown }>('GET', '/account/authenticators/webauthn?passwordless')));
+      const offered = authData(
+        await guarded(() =>
+          auth.request<{ creation_options: unknown }>(
+            'GET',
+            '/account/authenticators/webauthn?passwordless'
+          )
+        )
+      );
       const credential = await auth.passkeys?.create(offered.creation_options);
-      return guarded(() => auth.request('POST', '/account/authenticators/webauthn', { name, credential }));
+      return guarded(() =>
+        auth.request('POST', '/account/authenticators/webauthn', { name, credential })
+      );
     },
     onSuccess: () => {
       setName('');
       refresh();
     },
   });
-  const remove = useMutation({ mutationFn: (id: number) => guarded(() => auth.request('DELETE', '/account/authenticators/webauthn', { authenticators: [id] })), onSuccess: refresh });
+  const remove = useMutation({
+    mutationFn: (id: number) =>
+      guarded(() =>
+        auth.request('DELETE', '/account/authenticators/webauthn', { authenticators: [id] })
+      ),
+    onSuccess: refresh,
+  });
   return (
     <Card title="Passkeys">
-      <Text size="sm">A passkey signs you in on its own, and is a second factor after your password.</Text>
+      <Text size="sm">
+        A passkey signs you in on its own, and is a second factor after your password.
+      </Text>
       {keys.length ? (
         <Table>
           <Table.Tbody>
@@ -351,7 +519,12 @@ function Passkeys({ auth, keys }: { auth: AuthHost; keys: Authenticator[] }) {
                 <Table.Td>added {when(key.created_at)}</Table.Td>
                 <Table.Td>last used {when(key.last_used_at)}</Table.Td>
                 <Table.Td>
-                  <Button size="xs" variant="default" color="red" onClick={() => key.id !== undefined && remove.mutate(key.id)}>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    color="red"
+                    onClick={() => key.id !== undefined && remove.mutate(key.id)}
+                  >
                     Remove {key.name}
                   </Button>
                 </Table.Td>
@@ -360,7 +533,9 @@ function Passkeys({ auth, keys }: { auth: AuthHost; keys: Authenticator[] }) {
           </Table.Tbody>
         </Table>
       ) : null}
-      {add.isError || remove.isError ? <Alert color="red">{messageOf(add.error ?? remove.error)}</Alert> : null}
+      {add.isError || remove.isError ? (
+        <Alert color="red">{messageOf(add.error ?? remove.error)}</Alert>
+      ) : null}
       {auth.passkeys ? (
         <form
           onSubmit={(event) => {
@@ -369,7 +544,13 @@ function Passkeys({ auth, keys }: { auth: AuthHost; keys: Authenticator[] }) {
           }}
         >
           <Group align="flex-end">
-            <TextInput label="Name it" placeholder="This laptop" required value={name} onChange={(e) => setName(e.currentTarget.value)} />
+            <TextInput
+              label="Name it"
+              placeholder="This laptop"
+              required
+              value={name}
+              onChange={(e) => setName(e.currentTarget.value)}
+            />
             <Button type="submit" loading={add.isPending}>
               Add a passkey
             </Button>
@@ -385,9 +566,19 @@ function Passkeys({ auth, keys }: { auth: AuthHost; keys: Authenticator[] }) {
 function Providers({ auth }: { auth: AuthHost }) {
   const config = useAuthConfig(auth);
   const qc = useQueryClient();
-  const accounts = useQuery({ queryKey: ['auth', 'providers'], queryFn: async () => authData(await auth.request<ProviderAccount[]>('GET', '/account/providers')) });
+  const accounts = useQuery({
+    queryKey: ['auth', 'providers'],
+    queryFn: async () =>
+      authData(await auth.request<ProviderAccount[]>('GET', '/account/providers')),
+  });
   const disconnect = useMutation({
-    mutationFn: async (account: ProviderAccount) => authResult(await auth.request('DELETE', '/account/providers', { provider: account.provider.id, account: account.uid })),
+    mutationFn: async (account: ProviderAccount) =>
+      authResult(
+        await auth.request('DELETE', '/account/providers', {
+          provider: account.provider.id,
+          account: account.uid,
+        })
+      ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['auth', 'providers'] }),
   });
   const connected = accounts.data ?? [];
@@ -408,7 +599,12 @@ function Providers({ auth }: { auth: AuthHost }) {
         {(config.data?.socialaccount?.providers ?? [])
           .filter((provider) => !connected.some((account) => account.provider.id === provider.id))
           .map((provider) => (
-            <Button key={provider.id} size="xs" variant="default" onClick={() => auth.redirectToProvider(provider.id, 'connect')}>
+            <Button
+              key={provider.id}
+              size="xs"
+              variant="default"
+              onClick={() => auth.redirectToProvider(provider.id, 'connect')}
+            >
               Connect {provider.name}
             </Button>
           ))}
@@ -421,9 +617,13 @@ function Providers({ auth }: { auth: AuthHost }) {
 
 function Sessions({ auth }: { auth: AuthHost }) {
   const qc = useQueryClient();
-  const sessions = useQuery({ queryKey: ['auth', 'sessions'], queryFn: async () => authData(await auth.request<UserSession[]>('GET', '/auth/sessions')) });
+  const sessions = useQuery({
+    queryKey: ['auth', 'sessions'],
+    queryFn: async () => authData(await auth.request<UserSession[]>('GET', '/auth/sessions')),
+  });
   const end = useMutation({
-    mutationFn: async (ids: number[]) => authData(await auth.request<UserSession[]>('DELETE', '/auth/sessions', { sessions: ids })),
+    mutationFn: async (ids: number[]) =>
+      authData(await auth.request<UserSession[]>('DELETE', '/auth/sessions', { sessions: ids })),
     onSuccess: (left) => qc.setQueryData(['auth', 'sessions'], left),
   });
   if (sessions.isError) return <Alert color="red">{messageOf(sessions.error)}</Alert>;
@@ -463,7 +663,12 @@ function Sessions({ auth }: { auth: AuthHost }) {
       </Table>
       {others.length > 1 ? (
         <Group>
-          <Button variant="default" color="red" loading={end.isPending} onClick={() => end.mutate(others)}>
+          <Button
+            variant="default"
+            color="red"
+            loading={end.isPending}
+            onClick={() => end.mutate(others)}
+          >
             End every other session
           </Button>
         </Group>
@@ -484,8 +689,15 @@ const DAYS = [
 export function Tokens() {
   const api = useApi();
   const qc = useQueryClient();
-  const me = useQuery({ queryKey: ['me'], queryFn: () => call(api.GET('/api/v2/me')), staleTime: 60_000 });
-  const tokens = useQuery({ queryKey: ['account', 'tokens'], queryFn: () => call(api.GET('/api/v2/account/tokens/')) });
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: () => call(api.GET('/api/v2/me')),
+    staleTime: 60_000,
+  });
+  const tokens = useQuery({
+    queryKey: ['account', 'tokens'],
+    queryFn: () => call(api.GET('/api/v2/account/tokens/')),
+  });
   const [name, setName] = useState('');
   const [days, setDays] = useState('90');
   const [readOnly, setReadOnly] = useState(false);
@@ -496,8 +708,13 @@ export function Tokens() {
     mutationFn: () =>
       call(
         api.POST('/api/v2/account/tokens/', {
-          body: { name, days: Number(days), scopes: readOnly ? ['read'] : ['read', 'write'], superuser: superuser && everything },
-        }),
+          body: {
+            name,
+            days: Number(days),
+            scopes: readOnly ? ['read'] : ['read', 'write'],
+            superuser: superuser && everything,
+          },
+        })
       ),
     onSuccess: (issued) => {
       setRaw(issued.raw);
@@ -506,17 +723,29 @@ export function Tokens() {
     },
   });
   const revoke = useMutation({
-    mutationFn: (id: string) => call(api.DELETE('/api/v2/account/tokens/{public_id}/', { params: { path: { public_id: id } } })),
+    mutationFn: (id: string) =>
+      call(
+        api.DELETE('/api/v2/account/tokens/{public_id}/', { params: { path: { public_id: id } } })
+      ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['account', 'tokens'] }),
   });
   return (
     <Stack>
-      <Text size="sm">A token lets a client that is not a browser — the VS Code extension, a script — act as you. Paste it into the extension with “zer0-CMS: Set platform token”.</Text>
+      <Text size="sm">
+        A token lets a client that is not a browser — the VS Code extension, a script — act as you.
+        Paste it into the extension with “zer0-CMS: Set platform token”.
+      </Text>
       {raw ? (
         <Alert color="green" title="Your new token — copy it now; it is not shown again">
           <Group>
             <Code aria-label="New token">{raw}</Code>
-            <CopyButton value={raw}>{({ copied, copy }) => <Button size="xs" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>}</CopyButton>
+            <CopyButton value={raw}>
+              {({ copied, copy }) => (
+                <Button size="xs" onClick={copy}>
+                  {copied ? 'Copied' : 'Copy'}
+                </Button>
+              )}
+            </CopyButton>
             <Button size="xs" variant="default" onClick={() => setRaw(null)}>
               Done
             </Button>
@@ -531,12 +760,28 @@ export function Tokens() {
           }}
         >
           <Stack gap="xs">
-            {issue.isError ? <Alert color="red">{errorText(issue.error)}</Alert> : null}
+            {issue.isError ? <Failure error={issue.error} /> : null}
             <Group align="flex-end">
-              <TextInput label="Where it is used" placeholder="VS Code on my laptop" required value={name} onChange={(e) => setName(e.currentTarget.value)} />
-              <Select label="Expires after" data={DAYS} value={days} allowDeselect={false} onChange={(v) => setDays(v ?? '90')} />
+              <TextInput
+                label="Where it is used"
+                placeholder="VS Code on my laptop"
+                required
+                value={name}
+                onChange={(e) => setName(e.currentTarget.value)}
+              />
+              <Select
+                label="Expires after"
+                data={DAYS}
+                value={days}
+                allowDeselect={false}
+                onChange={(v) => setDays(v ?? '90')}
+              />
             </Group>
-            <Checkbox label="Read only — it cannot change anything" checked={readOnly} onChange={(e) => setReadOnly(e.currentTarget.checked)} />
+            <Checkbox
+              label="Read only — it cannot change anything"
+              checked={readOnly}
+              onChange={(e) => setReadOnly(e.currentTarget.checked)}
+            />
             {superuser ? (
               <Checkbox
                 label="I am a superuser: this token carries every permission I have"
@@ -552,8 +797,8 @@ export function Tokens() {
           </Stack>
         </form>
       </Paper>
-      {tokens.isError ? <Alert color="red">{errorText(tokens.error)}</Alert> : null}
-      {revoke.isError ? <Alert color="red">{errorText(revoke.error)}</Alert> : null}
+      {tokens.isError ? <Failure error={tokens.error} /> : null}
+      {revoke.isError ? <Failure error={revoke.error} /> : null}
       <Table aria-label="API tokens">
         <Table.Thead>
           <Table.Tr>
@@ -579,9 +824,13 @@ export function Tokens() {
               <Table.Td>{day(token.last_used_at)}</Table.Td>
               <Table.Td>
                 {token.state === 'active' ? (
-                  <Button size="xs" variant="default" color="red" onClick={() => revoke.mutate(token.id)}>
-                    Revoke {token.name}
-                  </Button>
+                  <ConfirmButton
+                    size="xs"
+                    variant="default"
+                    label={`Revoke ${token.name}`}
+                    question="Revoke this token? Whatever uses it stops working at once."
+                    onConfirm={() => revoke.mutate(token.id)}
+                  />
                 ) : (
                   <Badge color="gray">{token.state}</Badge>
                 )}

@@ -6,15 +6,33 @@
 // may manage the job's site can cancel it while it is queued or running, and
 // read what it left behind (its artifacts), fetched through the API client so
 // the extension's webviews show them too.
-import { Alert, Badge, Button, Code, Group, Loader, ScrollArea, Stack, Text, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Code,
+  Group,
+  Loader,
+  ScrollArea,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { JobLine } from '@zer0/api';
 import { useEffect, useRef, useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useStream } from '../context';
+import { Failure } from '../help/help';
 
-export const JOB_COLOR: Record<string, string> = { succeeded: 'teal', failed: 'red', cancelled: 'gray', running: 'blue', queued: 'yellow' };
+export const JOB_COLOR: Record<string, string> = {
+  succeeded: 'teal',
+  failed: 'red',
+  cancelled: 'gray',
+  running: 'blue',
+  queued: 'yellow',
+};
 const LEVEL_COLOR: Record<string, string | undefined> = { warning: 'orange', error: 'red' };
 const EVENTS = ['line', 'status', 'end'] as const;
 const PAUSE_MS = 1000;
@@ -22,7 +40,8 @@ const LONGEST_PAUSE_MS = 30_000;
 
 const isLine = (data: unknown): data is JobLine =>
   typeof data === 'object' && data !== null && typeof (data as { idx?: unknown }).idx === 'number';
-const isFinal = (data: unknown) => typeof data === 'object' && data !== null && (data as { is_final?: unknown }).is_final === true;
+const isFinal = (data: unknown) =>
+  typeof data === 'object' && data !== null && (data as { is_final?: unknown }).is_final === true;
 
 export function JobStatus({ status }: { status: string }) {
   return (
@@ -39,14 +58,17 @@ export function useLiveJob(jobId: string) {
   const qc = useQueryClient();
   const job = useQuery({
     queryKey: ['job', jobId],
-    queryFn: () => call(api.GET('/api/v2/jobs/{public_id}/', { params: { path: { public_id: jobId } } })),
+    queryFn: () =>
+      call(api.GET('/api/v2/jobs/{public_id}/', { params: { path: { public_id: jobId } } })),
   });
   const [arrived, setArrived] = useState<JobLine[]>([]);
   const [round, setRound] = useState(0);
   const failures = useRef(0);
   const final = job.data?.is_final ?? true;
   const known = job.data?.lines ?? [];
-  const lines = [...known, ...arrived.filter((l) => !known.some((k) => k.idx === l.idx))].sort((a, b) => a.idx - b.idx);
+  const lines = [...known, ...arrived.filter((l) => !known.some((k) => k.idx === l.idx))].sort(
+    (a, b) => a.idx - b.idx
+  );
 
   useEffect(() => {
     if (final) return undefined;
@@ -55,14 +77,18 @@ export function useLiveJob(jobId: string) {
     const refresh = () => void qc.invalidateQueries({ queryKey: ['job', jobId] });
     const close = stream(`/api/v2/jobs/${jobId}/stream/`, EVENTS, (event, data) => {
       if (event === 'line' || event === 'status') failures.current = 0;
-      if (event === 'line' && isLine(data)) setArrived((seen) => [...seen.filter((l) => l.idx !== data.idx), data]);
+      if (event === 'line' && isLine(data))
+        setArrived((seen) => [...seen.filter((l) => l.idx !== data.idx), data]);
       if (event === 'status') {
         finished = isFinal(data);
         refresh();
       }
       if (event === 'error' || (event === 'end' && !finished)) {
         refresh();
-        const pause = event === 'error' ? Math.min(PAUSE_MS * 2 ** failures.current++, LONGEST_PAUSE_MS) : PAUSE_MS;
+        const pause =
+          event === 'error'
+            ? Math.min(PAUSE_MS * 2 ** failures.current++, LONGEST_PAUSE_MS)
+            : PAUSE_MS;
         again = setTimeout(() => setRound((n) => n + 1), pause);
       }
     });
@@ -80,12 +106,15 @@ export function JobLog({ jobId, title }: { jobId: string; title?: string }) {
   const qc = useQueryClient();
   const { job, lines, final } = useLiveJob(jobId);
   const cancel = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/jobs/{public_id}/cancel/', { params: { path: { public_id: jobId } } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/jobs/{public_id}/cancel/', { params: { path: { public_id: jobId } } })
+      ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['job', jobId] }),
   });
 
   if (job.isPending) return <Loader />;
-  if (job.isError) return <Alert color="red">{errorText(job.error)}</Alert>;
+  if (job.isError) return <Failure error={job.error} />;
   const j = job.data;
   return (
     <Stack gap="xs">
@@ -96,7 +125,14 @@ export function JobLog({ jobId, title }: { jobId: string; title?: string }) {
           {final ? null : <Loader size="xs" aria-label="Running" />}
         </Group>
         {final ? null : (
-          <Button size="xs" variant="light" color="red" loading={cancel.isPending} disabled={j.cancel_requested} onClick={() => cancel.mutate()}>
+          <Button
+            size="xs"
+            variant="light"
+            color="red"
+            loading={cancel.isPending}
+            disabled={j.cancel_requested}
+            onClick={() => cancel.mutate()}
+          >
             {j.cancel_requested ? 'Stopping…' : 'Cancel'}
           </Button>
         )}
@@ -105,7 +141,7 @@ export function JobLog({ jobId, title }: { jobId: string; title?: string }) {
         {j.created_by ? `${j.created_by} · ` : ''}started {new Date(j.created_at).toLocaleString()}
         {j.finished_at ? ` · ended ${new Date(j.finished_at).toLocaleString()}` : ''}
       </Text>
-      {cancel.isError ? <Alert color="red">{errorText(cancel.error)}</Alert> : null}
+      {cancel.isError ? <Failure error={cancel.error} /> : null}
       {j.error ? <Alert color="red">{j.error}</Alert> : null}
       <ScrollArea.Autosize mah={360} type="auto">
         <Code block aria-label="Job log">
@@ -114,7 +150,13 @@ export function JobLog({ jobId, title }: { jobId: string; title?: string }) {
               ? 'This job wrote no log.'
               : 'Waiting for the first line…'
             : lines.map((line) => (
-                <Text key={line.idx} component="span" size="xs" c={LEVEL_COLOR[line.level ?? 'info']} style={{ display: 'block' }}>
+                <Text
+                  key={line.idx}
+                  component="span"
+                  size="xs"
+                  c={LEVEL_COLOR[line.level ?? 'info']}
+                  style={{ display: 'block' }}
+                >
                   {line.text}
                 </Text>
               ))}
@@ -134,7 +176,12 @@ function Artifact({ jobId, name, size }: { jobId: string; name: string; size: nu
     queryKey: ['job-artifact', jobId, name],
     enabled: open,
     queryFn: () =>
-      call(api.GET('/api/v2/jobs/{public_id}/artifacts/{name}/', { params: { path: { public_id: jobId, name } }, parseAs: 'text' })),
+      call(
+        api.GET('/api/v2/jobs/{public_id}/artifacts/{name}/', {
+          params: { path: { public_id: jobId, name } },
+          parseAs: 'text',
+        })
+      ),
   });
   return (
     <Stack gap={4}>
@@ -147,7 +194,7 @@ function Artifact({ jobId, name, size }: { jobId: string; name: string; size: nu
         </Text>
       </Group>
       {open && content.isPending ? <Loader size="xs" /> : null}
-      {open && content.isError ? <Alert color="red">{errorText(content.error)}</Alert> : null}
+      {open && content.isError ? <Failure error={content.error} /> : null}
       {open && content.data !== undefined ? (
         <ScrollArea.Autosize mah={240} type="auto">
           <Code block aria-label={name}>

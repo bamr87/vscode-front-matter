@@ -5,7 +5,7 @@
     "ZER0-044"
   ],
   "path": "verify/scenarios/studio-ai-brief.yml",
-  "started": "2026-10-22T15:55:08.160Z",
+  "started": "2026-12-27T06:00:56.813Z",
   "viewports": [
     {
       "name": "desktop",
@@ -17,7 +17,7 @@
           "step": "goto",
           "arg": "/studio/",
           "ok": true,
-          "ms": 625
+          "ms": 611
         },
         {
           "step": "fill",
@@ -26,7 +26,7 @@
             "value": "editor"
           },
           "ok": true,
-          "ms": 31
+          "ms": 13
         },
         {
           "step": "fill",
@@ -35,13 +35,13 @@
             "value": "zer0-demo"
           },
           "ok": true,
-          "ms": 25
+          "ms": 3
         },
         {
           "step": "click",
           "arg": "button[type=submit]",
           "ok": true,
-          "ms": 35
+          "ms": 31
         },
         {
           "step": "wait",
@@ -49,25 +49,25 @@
             "selector": "role=heading[name='Home']"
           },
           "ok": true,
-          "ms": 184
+          "ms": 275
         },
         {
           "step": "click",
           "arg": "role=link[name='AI']",
           "ok": true,
-          "ms": 26
+          "ms": 23
         },
         {
           "step": "click",
           "arg": "role=tab[name='Assistants']",
           "ok": true,
-          "ms": 100
+          "ms": 50
         },
         {
           "step": "click",
           "arg": "role=button[name='New assistant']",
           "ok": true,
-          "ms": 50
+          "ms": 53
         },
         {
           "step": "fill",
@@ -76,7 +76,7 @@
             "value": "Plain writer"
           },
           "ok": true,
-          "ms": 48
+          "ms": 45
         },
         {
           "step": "fill",
@@ -85,13 +85,13 @@
             "value": "You write short, plain articles for a small website."
           },
           "ok": true,
-          "ms": 8
+          "ms": 6
         },
         {
           "step": "click",
           "arg": "role=button[name='Create']",
           "ok": true,
-          "ms": 28
+          "ms": 30
         },
         {
           "step": "wait",
@@ -99,13 +99,13 @@
             "selector": "role=heading[name='Plain writer']"
           },
           "ok": true,
-          "ms": 78
+          "ms": 81
         },
         {
           "step": "click",
           "arg": "role=link[name='Create']",
           "ok": true,
-          "ms": 37
+          "ms": 35
         },
         {
           "step": "click",
@@ -117,7 +117,7 @@
           "step": "click",
           "arg": "role=button[name='New brief']",
           "ok": true,
-          "ms": 49
+          "ms": 50
         },
         {
           "step": "fill",
@@ -126,44 +126,44 @@
             "value": "Why a small site needs nightly backups"
           },
           "ok": true,
-          "ms": 40
+          "ms": 37
         },
         {
           "step": "click",
           "arg": "role=combobox[name='Assistant']",
           "ok": true,
-          "ms": 30
+          "ms": 33
         },
         {
           "step": "click",
           "arg": "role=option[name='Plain writer']",
           "ok": true,
-          "ms": 34
+          "ms": 35
         },
         {
           "step": "click",
           "arg": "role=combobox[name='Where the draft goes']",
           "ok": true,
-          "ms": 31
+          "ms": 30
         },
         {
           "step": "click",
           "arg": "role=option[name='Posts (Collection page)']",
           "ok": true,
-          "ms": 37
+          "ms": 36
         },
         {
           "step": "screenshot",
           "arg": "brief-written",
           "ok": true,
           "file": "test/evidence/studio-ai-brief/desktop-brief-written.png",
-          "ms": 28
+          "ms": 43
         },
         {
           "step": "click",
           "arg": "role=button[name='Save and generate']",
           "ok": true,
-          "ms": 33
+          "ms": 37
         },
         {
           "step": "wait",
@@ -171,7 +171,7 @@
             "selector": "role=document[name=\"The brief's Markdown, rendered\"]"
           },
           "ok": true,
-          "ms": 186
+          "ms": 182
         },
         {
           "step": "expect",
@@ -179,7 +179,7 @@
             "visible": "role=heading[name='Backups, explained']"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -202,7 +202,7 @@
           "arg": "brief-ready",
           "ok": true,
           "file": "test/evidence/studio-ai-brief/desktop-brief-ready.png",
-          "ms": 26
+          "ms": 30
         },
         {
           "step": "click",
@@ -216,7 +216,7 @@
             "url": "/studio/write/"
           },
           "ok": true,
-          "ms": 43
+          "ms": 89
         },
         {
           "step": "expect",
@@ -224,7 +224,7 @@
             "visible": "role=heading[name='Nightly backups, explained']"
           },
           "ok": true,
-          "ms": 80
+          "ms": 77
         },
         {
           "step": "expect",
@@ -240,7 +240,7 @@
             "visible": "ins"
           },
           "ok": true,
-          "ms": 1
+          "ms": 24
         },
         {
           "step": "expect",
@@ -248,7 +248,7 @@
             "text": "Draft"
           },
           "ok": true,
-          "ms": 0
+          "ms": 1
         },
         {
           "step": "expect",
@@ -263,7 +263,7 @@
           "arg": "draft-with-suggestions",
           "ok": true,
           "file": "test/evidence/studio-ai-brief/desktop-draft-with-suggestions.png",
-          "ms": 30
+          "ms": 25
         }
       ],
       "console_errors": [],
@@ -273,10 +273,10 @@
         "test/evidence/studio-ai-brief/desktop-draft-with-suggestions.png"
       ],
       "evals": {},
-      "final_url": "http://127.0.0.1:62349/studio/write/7?tab=suggestions"
+      "final_url": "http://127.0.0.1:8079/studio/write/7?tab=suggestions"
     }
   ],
   "ok": true,
-  "finished": "2026-10-22T15:55:10.272Z",
-  "base": "http://127.0.0.1:62349"
+  "finished": "2026-12-27T06:00:58.901Z",
+  "base": "http://127.0.0.1:8079"
 }

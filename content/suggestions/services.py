@@ -31,9 +31,10 @@ a decision the target's current state refuses is `SuggestionError`.
 import json
 import uuid
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import capfirst
 from wagtail.admin.rich_text.converters.editor_html import EditorHTMLConverter
 from wagtail.blocks import RichTextBlock
 from wagtail.log_actions import log
@@ -395,6 +396,14 @@ def _text(block_type, value) -> str:
     return block_to_markdown(block_type, value) or json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False)
 
 
+def _field_name(target, name) -> str:
+    """The field as the editor labels it: "Title tag" for `seo_title`."""
+    try:
+        return capfirst(str(target._meta.get_field(name).verbose_name))
+    except (AttributeError, FieldDoesNotExist):  # the target is gone, or its type no longer has the field
+        return name
+
+
 def _line(value) -> str:
     return ", ".join(str(v) for v in value) if isinstance(value, list) else str(value or "")
 
@@ -423,7 +432,13 @@ def describe(suggestion, latest=None) -> dict:
     if op == Suggestion.META:
         before = _line(getattr(target, suggestion.field, ""))
         after = _line(payload.get("value"))
-        return {"kind": "field", "label": suggestion.field, "before": before, "after": after, "stale": False}
+        return {
+            "kind": "field",
+            "label": _field_name(target, suggestion.field),
+            "before": before,
+            "after": after,
+            "stale": False,
+        }
     blocks = {b["id"]: b for b in target.body.get_prep_value()} if isinstance(target, BasePage) else {}
     aimed = blocks.get(suggestion.block_id)
     if op == Suggestion.INSERT:

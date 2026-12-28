@@ -7,7 +7,23 @@
 // the platform never sends one back, so this screen shows "set" or "not set"
 // and its input starts empty every time. Home shows the default provider's
 // status (ProviderStatus).
-import { Alert, Badge, Button, Card, Checkbox, Drawer, Group, JsonInput, Loader, PasswordInput, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Drawer,
+  Group,
+  JsonInput,
+  Loader,
+  PasswordInput,
+  Stack,
+  Switch,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Provider } from '@zer0/api';
@@ -15,17 +31,38 @@ import { useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi, useGo } from '../context';
-import { fieldError, isRecord, newKey, once, oneClick, RunProgress, useCanConfigure, useProviders } from './shared';
+import { Failure } from '../help/help';
+import {
+  fieldError,
+  isRecord,
+  newKey,
+  once,
+  oneClick,
+  RunProgress,
+  useCanConfigure,
+  useProviders,
+} from './shared';
 
 type Check = 'test' | 'sync-models';
 
 function health(provider: Provider) {
   const last = isRecord(provider.last_health) ? provider.last_health : {};
-  if (!('ok' in last)) return <Badge color="gray" variant="light">unchecked</Badge>;
+  if (!('ok' in last))
+    return (
+      <Badge color="gray" variant="light">
+        unchecked
+      </Badge>
+    );
   return last.ok ? (
-    <Badge color="teal" variant="light">healthy</Badge>
+    <Badge color="teal" variant="light">
+      healthy
+    </Badge>
   ) : (
-    <Badge color="red" variant="light" title={typeof last.error === 'string' ? last.error : undefined}>
+    <Badge
+      color="red"
+      variant="light"
+      title={typeof last.error === 'string' ? last.error : undefined}
+    >
       failing
     </Badge>
   );
@@ -52,7 +89,11 @@ export function ProviderStatus() {
       {providers.data ? (
         <Stack gap={6} aria-label="Provider status">
           <Group justify="space-between" wrap="nowrap">
-            <Text size="sm">{preferred ? `Default: ${preferred.display_name || preferred.slug}` : 'No default chosen: the platform’s setting decides'}</Text>
+            <Text size="sm">
+              {preferred
+                ? `Default: ${preferred.display_name || preferred.slug}`
+                : 'No default chosen: the platform’s setting decides'}
+            </Text>
             {preferred ? health(preferred) : null}
           </Group>
           <Text size="sm" c="dimmed">
@@ -82,25 +123,34 @@ export function ProviderList() {
       return call(
         kind === 'test'
           ? api.POST('/api/v2/ai/providers/{public_id}/test/', params)
-          : api.POST('/api/v2/ai/providers/{public_id}/sync-models/', params),
+          : api.POST('/api/v2/ai/providers/{public_id}/sync-models/', params)
       );
     },
-    onSuccess: ({ run }, { provider }) => setChecks((current) => ({ ...current, [provider.id]: run.id })),
+    onSuccess: ({ run }, { provider }) =>
+      setChecks((current) => ({ ...current, [provider.id]: run.id })),
   });
-  const checking = (provider: Provider, kind: Check) => check.isPending && check.variables.provider.id === provider.id && check.variables.kind === kind;
+  const checking = (provider: Provider, kind: Check) =>
+    check.isPending && check.variables.provider.id === provider.id && check.variables.kind === kind;
   const start = (provider: Provider, kind: Check) => {
     if (!check.isPending) check.mutate({ provider, kind, key: newKey() });
   };
   const makeDefault = useMutation({
-    mutationFn: (provider: Provider) => call(api.POST('/api/v2/ai/providers/{public_id}/set-default/', { params: { path: { public_id: provider.id } } })),
+    mutationFn: (provider: Provider) =>
+      call(
+        api.POST('/api/v2/ai/providers/{public_id}/set-default/', {
+          params: { path: { public_id: provider.id } },
+        })
+      ),
     onSuccess: (provider) => {
-      notifications.show({ message: `${provider.display_name || provider.slug} is the default provider` });
+      notifications.show({
+        message: `${provider.display_name || provider.slug} is the default provider`,
+      });
       refresh();
     },
   });
 
   if (providers.isPending) return <Loader aria-label="Loading providers" />;
-  if (providers.isError) return <Alert color="red">{errorText(providers.error)}</Alert>;
+  if (providers.isError) return <Failure error={providers.error} />;
   const failure = check.error ?? makeDefault.error;
   return (
     <Stack>
@@ -109,7 +159,7 @@ export function ProviderList() {
           ? 'Configure a provider, test it, sync its models and choose the default. A credential is stored encrypted and never shown again.'
           : 'The model providers the platform can use. People who configure providers change them.'}
       </Text>
-      {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+      {failure ? <Failure error={failure} /> : null}
       <Table aria-label="Providers">
         <Table.Thead>
           <Table.Tr>
@@ -157,7 +207,14 @@ export function ProviderList() {
                     <Button size="xs" variant="default" onClick={() => setEditing(p)}>
                       Configure
                     </Button>
-                    <Button size="xs" variant="default" loading={checking(p, 'test')} disabled={check.isPending} onClick={oneClick(() => start(p, 'test'))} aria-label={`Test ${p.slug}`}>
+                    <Button
+                      size="xs"
+                      variant="default"
+                      loading={checking(p, 'test')}
+                      disabled={check.isPending}
+                      onClick={oneClick(() => start(p, 'test'))}
+                      aria-label={`Test ${p.slug}`}
+                    >
                       Test
                     </Button>
                     <Button
@@ -189,14 +246,32 @@ export function ProviderList() {
           ))}
         </Table.Tbody>
       </Table>
-      <Drawer opened={editing !== null} onClose={() => setEditing(null)} position="right" size="md" title={editing ? `Configure ${editing.display_name || editing.slug}` : ''}>
-        {editing ? <ProviderForm key={editing.id} provider={editing} onSaved={(saved) => setEditing(saved)} /> : null}
+      <Drawer
+        opened={editing !== null}
+        onClose={() => setEditing(null)}
+        position="right"
+        size="md"
+        title={editing ? `Configure ${editing.display_name || editing.slug}` : ''}
+      >
+        {editing ? (
+          <ProviderForm
+            key={editing.id}
+            provider={editing}
+            onSaved={(saved) => setEditing(saved)}
+          />
+        ) : null}
       </Drawer>
     </Stack>
   );
 }
 
-function ProviderForm({ provider, onSaved }: { provider: Provider; onSaved: (provider: Provider) => void }) {
+function ProviderForm({
+  provider,
+  onSaved,
+}: {
+  provider: Provider;
+  onSaved: (provider: Provider) => void;
+}) {
   const api = useApi();
   const qc = useQueryClient();
   const [form, setForm] = useState({
@@ -220,7 +295,12 @@ function ProviderForm({ provider, onSaved }: { provider: Provider; onSaved: (pro
         // The credential goes only when someone typed one, or asked to remove it.
         ...(secret ? { credential: secret } : forget ? { credential: '' } : {}),
       };
-      return call(api.PATCH('/api/v2/ai/providers/{public_id}/', { params: { path: { public_id: provider.id } }, body }));
+      return call(
+        api.PATCH('/api/v2/ai/providers/{public_id}/', {
+          params: { path: { public_id: provider.id } },
+          body,
+        })
+      );
     },
     onSuccess: (saved) => {
       setSecret('');
@@ -230,7 +310,8 @@ function ProviderForm({ provider, onSaved }: { provider: Provider; onSaved: (pro
       onSaved(saved);
     },
   });
-  const set = (key: keyof typeof form, value: string | boolean) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof typeof form, value: string | boolean) =>
+    setForm((current) => ({ ...current, [key]: value }));
   const error = save.error;
   return (
     <form
@@ -240,15 +321,30 @@ function ProviderForm({ provider, onSaved }: { provider: Provider; onSaved: (pro
       }}
     >
       <Stack>
-        <TextInput label="Name" value={form.display_name} onChange={(e) => set('display_name', e.currentTarget.value)} error={fieldError(error, 'display_name')} />
+        <TextInput
+          label="Name"
+          value={form.display_name}
+          onChange={(e) => set('display_name', e.currentTarget.value)}
+          error={fieldError(error, 'display_name')}
+        />
         <Switch
           label="Enabled"
-          description={provider.is_default ? 'The default provider stays enabled; choose another default first.' : undefined}
+          description={
+            provider.is_default
+              ? 'The default provider stays enabled; choose another default first.'
+              : undefined
+          }
           checked={form.enabled}
           disabled={provider.is_default}
           onChange={(e) => set('enabled', e.currentTarget.checked)}
         />
-        <TextInput label="Default model" placeholder="the adapter's own" value={form.default_model} onChange={(e) => set('default_model', e.currentTarget.value)} error={fieldError(error, 'default_model')} />
+        <TextInput
+          label="Default model"
+          placeholder="the adapter's own"
+          value={form.default_model}
+          onChange={(e) => set('default_model', e.currentTarget.value)}
+          error={fieldError(error, 'default_model')}
+        />
         <Stack gap={4}>
           <Text size="sm" fw={500}>
             Credential: {credential(provider)}
@@ -262,17 +358,52 @@ function ProviderForm({ provider, onSaved }: { provider: Provider; onSaved: (pro
             error={fieldError(error, 'credential')}
           />
           {provider.has_credential ? (
-            <Checkbox label="Remove the stored credential (the environment's is used again)" checked={forget} disabled={!!secret} onChange={(e) => setForget(e.currentTarget.checked)} />
+            <Checkbox
+              label="Remove the stored credential (the environment's is used again)"
+              checked={forget}
+              disabled={!!secret}
+              onChange={(e) => setForget(e.currentTarget.checked)}
+            />
           ) : null}
         </Stack>
-        <TextInput label="Base URL" description="A row with its own base URL needs its own credential; changing it drops the stored one." value={form.base_url} onChange={(e) => set('base_url', e.currentTarget.value)} error={fieldError(error, 'base_url')} />
+        <TextInput
+          label="Base URL"
+          description="A row with its own base URL needs its own credential; changing it drops the stored one."
+          value={form.base_url}
+          onChange={(e) => set('base_url', e.currentTarget.value)}
+          error={fieldError(error, 'base_url')}
+        />
         <Group grow>
-          <TextInput label="Organization" value={form.organization} onChange={(e) => set('organization', e.currentTarget.value)} />
-          <TextInput label="Project" value={form.project} onChange={(e) => set('project', e.currentTarget.value)} />
+          <TextInput
+            label="Organization"
+            value={form.organization}
+            onChange={(e) => set('organization', e.currentTarget.value)}
+          />
+          <TextInput
+            label="Project"
+            value={form.project}
+            onChange={(e) => set('project', e.currentTarget.value)}
+          />
         </Group>
-        <TextInput label="Monthly budget (USD)" description="New runs are refused once it is spent this month; empty for none." inputMode="decimal" value={form.monthly_budget_usd} onChange={(e) => set('monthly_budget_usd', e.currentTarget.value)} error={fieldError(error, 'monthly_budget_usd')} />
-        <JsonInput label="Adapter options" description="Only the options this adapter declares (timeout, max_retries, effort …)." autosize minRows={3} value={form.extra} onChange={(value) => set('extra', value)} validationError="This is not valid JSON" error={fieldError(error, 'extra')} />
-        {error ? <Alert color="red">{errorText(error)}</Alert> : null}
+        <TextInput
+          label="Monthly budget (USD)"
+          description="New assistant, pipeline and conversation runs are refused once it is spent this month; empty for none. Built-in agents have their own limit per job."
+          inputMode="decimal"
+          value={form.monthly_budget_usd}
+          onChange={(e) => set('monthly_budget_usd', e.currentTarget.value)}
+          error={fieldError(error, 'monthly_budget_usd')}
+        />
+        <JsonInput
+          label="Adapter options"
+          description="Only the options this adapter declares (timeout, max_retries, effort …)."
+          autosize
+          minRows={3}
+          value={form.extra}
+          onChange={(value) => set('extra', value)}
+          validationError="This is not valid JSON"
+          error={fieldError(error, 'extra')}
+        />
+        {error ? <Failure error={error} /> : null}
         <Group justify="end">
           <Button type="submit" loading={save.isPending}>
             Save

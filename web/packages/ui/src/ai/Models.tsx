@@ -2,13 +2,26 @@
 // provider, by whether it is active, and by name — with what each can do
 // and what it costs. The catalog fills from a provider's "Sync models"
 // (Providers); an assistant picks its model from here.
-import { Alert, Badge, Button, EmptyState, Group, Loader, SegmentedControl, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Group,
+  Loader,
+  SegmentedControl,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { ModelEntry } from '@zer0/api';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { ALL, isRecord, useProviders } from './shared';
 
 const price = (value: string | null) => (value === null ? '—' : `$${Number(value)}`);
@@ -27,17 +40,33 @@ export function ModelCatalog() {
   const [provider, setProvider] = useState('');
   const [active, setActive] = useState('active');
   const [text, setText] = useState('');
-  const query = { ...ALL, ordering: 'model_id', ...(provider ? { provider } : {}), ...(active === 'all' ? {} : { active: active === 'active' }) };
-  const models = useQuery({ queryKey: ['ai', 'models', query], queryFn: () => call(api.GET('/api/v2/ai/models/', { params: { query } })) });
+  const query = {
+    ...ALL,
+    ordering: 'model_id',
+    ...(provider ? { provider } : {}),
+    ...(active === 'all' ? {} : { active: active === 'active' }),
+  };
+  const models = useQuery({
+    queryKey: ['ai', 'models', query],
+    queryFn: () => call(api.GET('/api/v2/ai/models/', { params: { query } })),
+  });
   const needle = text.trim().toLowerCase();
-  const shown = (models.data?.results ?? []).filter((m) => !needle || `${m.model_id} ${m.display_name}`.toLowerCase().includes(needle));
+  const shown = (models.data?.results ?? []).filter(
+    (m) => !needle || `${m.model_id} ${m.display_name}`.toLowerCase().includes(needle)
+  );
 
   return (
     <Stack>
       <Group align="end">
         <Select
           label="Provider"
-          data={[{ value: '', label: 'Every provider' }, ...(providers.data?.results ?? []).map((p) => ({ value: p.slug, label: p.display_name || p.slug }))]}
+          data={[
+            { value: '', label: 'Every provider' },
+            ...(providers.data?.results ?? []).map((p) => ({
+              value: p.slug,
+              label: p.display_name || p.slug,
+            })),
+          ]}
           value={provider}
           allowDeselect={false}
           onChange={(next) => setProvider(next ?? '')}
@@ -52,14 +81,23 @@ export function ModelCatalog() {
             { value: 'all', label: 'All' },
           ]}
         />
-        <TextInput label="Name" placeholder="Filter by name" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+        <TextInput
+          label="Name"
+          placeholder="Filter by name"
+          value={text}
+          onChange={(e) => setText(e.currentTarget.value)}
+        />
       </Group>
       {models.isPending ? <Loader aria-label="Loading models" /> : null}
-      {models.isError ? <Alert color="red">{errorText(models.error)}</Alert> : null}
+      {models.isError ? <Failure error={models.error} /> : null}
       {models.data && shown.length === 0 ? (
         <EmptyState
           title={models.data.results.length ? 'No model matches' : 'No models in the catalog yet'}
-          description={models.data.results.length ? 'Change the filters to see more.' : "A provider's model sync fills the catalog."}
+          description={
+            models.data.results.length
+              ? 'Change the filters to see more.'
+              : "A provider's model sync fills the catalog."
+          }
         >
           {models.data.results.length ? null : (
             <Button variant="light" onClick={() => go({ to: 'ai', section: 'providers' })}>
@@ -106,7 +144,9 @@ export function ModelCatalog() {
                 <Table.Td>
                   {price(m.input_usd_per_mtok)} / {price(m.output_usd_per_mtok)}
                 </Table.Td>
-                <Table.Td>{m.synced_at ? new Date(m.synced_at).toLocaleString() : 'never'}</Table.Td>
+                <Table.Td>
+                  {m.synced_at ? new Date(m.synced_at).toLocaleString() : 'never'}
+                </Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>

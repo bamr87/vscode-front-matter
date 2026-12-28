@@ -8,7 +8,7 @@ An editor signs in to the studio, creates an article under the demo site from th
 
 | Image | Viewport | What to look at |
 | --- | --- | --- |
-| `desktop-create-form.png` | 1280×800 | The Create area: the parent ("Where") defaults to the demo site's root, the type is chosen explicitly (only types the parent allows are offered), the title is filled, the optional brief is empty. |
+| `desktop-create-form.png` | 1280×800 | The Create area: the parent ("Where") and the type are chosen explicitly (only types the parent allows are offered), the title is filled, the optional brief is empty. |
 | `desktop-created-draft.png` | 1280×800 | The editor on the new page: its title as the heading, the "Draft" badge, the Content tab with the article's fields and an empty body, and Publish/Schedule offered because the editor may publish. |
 
 Raw data: [`report.json`](report.json).

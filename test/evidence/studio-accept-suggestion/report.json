@@ -5,7 +5,7 @@
     "ZER0-041"
   ],
   "path": "verify/scenarios/studio-accept-suggestion.yml",
-  "started": "2026-10-22T07:49:48.800Z",
+  "started": "2026-12-27T06:00:55.470Z",
   "viewports": [
     {
       "name": "desktop",
@@ -17,7 +17,7 @@
           "step": "goto",
           "arg": "/studio/",
           "ok": true,
-          "ms": 653
+          "ms": 616
         },
         {
           "step": "fill",
@@ -26,7 +26,7 @@
             "value": "editor"
           },
           "ok": true,
-          "ms": 104
+          "ms": 18
         },
         {
           "step": "fill",
@@ -35,13 +35,13 @@
             "value": "zer0-demo"
           },
           "ok": true,
-          "ms": 29
+          "ms": 3
         },
         {
           "step": "click",
           "arg": "button[type=submit]",
           "ok": true,
-          "ms": 43
+          "ms": 25
         },
         {
           "step": "wait",
@@ -49,13 +49,13 @@
             "selector": "role=heading[name='Home']"
           },
           "ok": true,
-          "ms": 181
+          "ms": 277
         },
         {
           "step": "click",
           "arg": "role=link[name='Review']",
           "ok": true,
-          "ms": 10
+          "ms": 38
         },
         {
           "step": "wait",
@@ -63,15 +63,15 @@
             "selector": "role=article"
           },
           "ok": true,
-          "ms": 75
+          "ms": 79
         },
         {
           "step": "expect",
           "arg": {
-            "visible": "text=Run #"
+            "visible": "text=/^Run [0-9a-f]{8}$/"
           },
           "ok": true,
-          "ms": 2
+          "ms": 1
         },
         {
           "step": "expect",
@@ -86,13 +86,13 @@
           "arg": "inbox-with-diff",
           "ok": true,
           "file": "test/evidence/studio-accept-suggestion/desktop-inbox-with-diff.png",
-          "ms": 39
+          "ms": 33
         },
         {
           "step": "click",
           "arg": "role=button[name='Accept']",
           "ok": true,
-          "ms": 32
+          "ms": 37
         },
         {
           "step": "wait",
@@ -100,7 +100,7 @@
             "selector": "text=Accepted as a draft revision"
           },
           "ok": true,
-          "ms": 27
+          "ms": 175
         },
         {
           "step": "expect",
@@ -115,7 +115,7 @@
           "arg": "accepted",
           "ok": true,
           "file": "test/evidence/studio-accept-suggestion/desktop-accepted.png",
-          "ms": 21
+          "ms": 18
         }
       ],
       "console_errors": [],
@@ -124,10 +124,10 @@
         "test/evidence/studio-accept-suggestion/desktop-accepted.png"
       ],
       "evals": {},
-      "final_url": "http://127.0.0.1:55144/studio/review"
+      "final_url": "http://127.0.0.1:8079/studio/review"
     }
   ],
   "ok": true,
-  "finished": "2026-10-22T07:49:50.199Z",
-  "base": "http://127.0.0.1:55144"
+  "finished": "2026-12-27T06:00:56.813Z",
+  "base": "http://127.0.0.1:8079"
 }

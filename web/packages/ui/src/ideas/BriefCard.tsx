@@ -5,11 +5,17 @@ import { Alert, Badge, Button, Card, Group, ScrollArea, Stack, Text } from '@man
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure, Needs } from '../help/help';
 import { PagePicker } from '../PagePicker';
 
-const COLOR: Record<string, string> = { ready: 'teal', applied: 'blue', failed: 'red', generating: 'yellow' };
+const COLOR: Record<string, string> = {
+  ready: 'teal',
+  applied: 'blue',
+  failed: 'red',
+  generating: 'yellow',
+};
 
 export function BriefCard({ briefId }: { briefId: string }) {
   const api = useApi();
@@ -23,13 +29,22 @@ export function BriefCard({ briefId }: { briefId: string }) {
     refetchInterval: (query) => (query.state.data?.status === 'generating' ? 1500 : false),
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['brief', briefId] });
-  const write = useMutation({ mutationFn: () => call(api.POST('/api/v2/ai/briefs/{public_id}/generate/', path)), onSuccess: refresh });
+  const write = useMutation({
+    mutationFn: () => call(api.POST('/api/v2/ai/briefs/{public_id}/generate/', path)),
+    onSuccess: refresh,
+  });
   const apply = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/ai/briefs/{public_id}/apply/', { ...path, body: parent ? { parent } : {} })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/ai/briefs/{public_id}/apply/', {
+          ...path,
+          body: parent ? { parent } : {},
+        })
+      ),
     onSuccess: (applied) => go({ to: 'page', id: applied.page_id }),
   });
 
-  if (!brief.data) return brief.isError ? <Alert color="red">{errorText(brief.error)}</Alert> : null;
+  if (!brief.data) return brief.isError ? <Failure error={brief.error} /> : null;
   const { status, title, markdown, error, page } = brief.data;
   const failure = write.error ?? apply.error;
   return (
@@ -42,7 +57,7 @@ export function BriefCard({ briefId }: { briefId: string }) {
           </Badge>
         </Group>
         {error ? <Alert color="red">{error}</Alert> : null}
-        {failure ? <Alert color="red">{errorText(failure)}</Alert> : null}
+        {failure ? <Failure error={failure} /> : null}
         {status === 'draft' || status === 'failed' ? (
           <Button loading={write.isPending} onClick={() => write.mutate()}>
             Write it
@@ -56,10 +71,22 @@ export function BriefCard({ briefId }: { briefId: string }) {
                 {markdown}
               </Text>
             </ScrollArea.Autosize>
-            {brief.data.parent ? null : <PagePicker label="Where the draft goes" parents value={parent} onChange={setParent} />}
-            <Button loading={apply.isPending} disabled={!brief.data.parent && !parent} onClick={() => apply.mutate()}>
+            {brief.data.parent ? null : (
+              <PagePicker
+                label="Where the draft goes"
+                parents
+                value={parent}
+                onChange={setParent}
+              />
+            )}
+            <Button
+              loading={apply.isPending}
+              disabled={!brief.data.parent && !parent}
+              onClick={() => apply.mutate()}
+            >
               Make it a draft
             </Button>
+            <Needs all={[!brief.data.parent && !parent && 'where the draft goes']} />
           </>
         ) : null}
         {status === 'applied' && page ? (

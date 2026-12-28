@@ -4,12 +4,29 @@
 // person reads before anything is made. Accepting it makes the book as a draft
 // with a stub per planned chapter; nothing is published. Books live in the
 // library, not in a site, so the shelf is the same whichever site is picked.
-import { Alert, Anchor, Badge, Button, Card, Group, Loader, Progress, SimpleGrid, Stack, Table, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Progress,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import type { BookSummary } from './types';
 
 export const BOOK_STATUS_COLOR: Record<string, string> = {
@@ -28,15 +45,20 @@ export function BookShelf() {
   return (
     <Stack>
       <Group>
-        <Button onClick={() => setStarting(starting === 'template' ? null : 'template')}>New book</Button>
-        <Button variant="light" onClick={() => setStarting(starting === 'premise' ? null : 'premise')}>
+        <Button onClick={() => setStarting(starting === 'template' ? null : 'template')}>
+          New book
+        </Button>
+        <Button
+          variant="light"
+          onClick={() => setStarting(starting === 'premise' ? null : 'premise')}
+        >
           From a premise
         </Button>
       </Group>
       {starting === 'template' ? <NewBook /> : null}
       {starting === 'premise' ? <PremiseToBook /> : null}
       {shelf.isPending ? <Loader /> : null}
-      {shelf.isError ? <Alert color="red">{errorText(shelf.error)}</Alert> : null}
+      {shelf.isError ? <Failure error={shelf.error} /> : null}
       {shelf.data && shelf.data.length === 0 ? <Text c="dimmed">No books yet.</Text> : null}
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         {(shelf.data ?? []).map((book) => (
@@ -53,7 +75,12 @@ function BookCard({ book }: { book: BookSummary }) {
   return (
     <Card withBorder padding="md">
       <Group justify="space-between" align="start" wrap="nowrap">
-        <Anchor component="button" type="button" fw={600} onClick={() => go({ to: 'book', id: book.id })}>
+        <Anchor
+          component="button"
+          type="button"
+          fw={600}
+          onClick={() => go({ to: 'book', id: book.id })}
+        >
           {book.title}
         </Anchor>
         <Badge color={BOOK_STATUS_COLOR[book.status] ?? 'gray'} variant="light">
@@ -65,7 +92,11 @@ function BookCard({ book }: { book: BookSummary }) {
           {book.logline}
         </Text>
       ) : null}
-      <Progress value={book.progress * 100} mt="sm" aria-label={`${book.title}: ${Math.round(book.progress * 100)}%`} />
+      <Progress
+        value={book.progress * 100}
+        mt="sm"
+        aria-label={`${book.title}: ${Math.round(book.progress * 100)}%`}
+      />
       <Text size="xs" c="dimmed" mt={4}>
         {book.chapters} of {book.planned_chapters} chapters · {book.word_count.toLocaleString()}
         {target} words · {Math.round(book.progress * 100)}%
@@ -86,19 +117,33 @@ function NewBook() {
     <Card withBorder maw={640}>
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
-          The book starts from the library&apos;s template: its manifest, its outline skeleton and its files.
+          The book starts from the library&apos;s template: its manifest, its outline skeleton and
+          its files.
         </Text>
-        <TextInput label="Title" required value={fields.title} onChange={(e) => setFields({ ...fields, title: e.currentTarget.value })} />
+        <TextInput
+          label="Title"
+          required
+          value={fields.title}
+          onChange={(e) => setFields({ ...fields, title: e.currentTarget.value })}
+        />
         <TextInput
           label="Logline"
           description="One sentence: who wants what, and what stands in the way."
           value={fields.logline}
           onChange={(e) => setFields({ ...fields, logline: e.currentTarget.value })}
         />
-        <TextInput label="Genre" value={fields.genre} onChange={(e) => setFields({ ...fields, genre: e.currentTarget.value })} />
-        {create.isError ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+        <TextInput
+          label="Genre"
+          value={fields.genre}
+          onChange={(e) => setFields({ ...fields, genre: e.currentTarget.value })}
+        />
+        {create.isError ? <Failure error={create.error} /> : null}
         <Group>
-          <Button disabled={!fields.title.trim()} loading={create.isPending} onClick={() => create.mutate()}>
+          <Button
+            disabled={!fields.title.trim()}
+            loading={create.isPending}
+            onClick={() => create.mutate()}
+          >
             Create book
           </Button>
         </Group>
@@ -117,7 +162,9 @@ interface Outline {
 }
 
 const isOutline = (value: unknown): value is Outline =>
-  typeof value === 'object' && value !== null && Array.isArray((value as { chapters?: unknown }).chapters);
+  typeof value === 'object' &&
+  value !== null &&
+  Array.isArray((value as { chapters?: unknown }).chapters);
 
 export function PremiseToBook() {
   const api = useApi();
@@ -131,14 +178,25 @@ export function PremiseToBook() {
   const brief = useQuery({
     queryKey: ['brief', briefId],
     enabled: briefId !== null,
-    queryFn: () => call(api.GET('/api/v2/ai/briefs/{public_id}/', { params: { path: { public_id: briefId ?? '' } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/ai/briefs/{public_id}/', {
+          params: { path: { public_id: briefId ?? '' } },
+        })
+      ),
     refetchInterval: (query) => (query.state.data?.status === 'generating' ? 1000 : false),
   });
   const create = useMutation({
-    mutationFn: () => call(api.POST('/api/v2/books/premise/{brief}/create/', { params: { path: { brief: briefId ?? '' } } })),
+    mutationFn: () =>
+      call(
+        api.POST('/api/v2/books/premise/{brief}/create/', {
+          params: { path: { brief: briefId ?? '' } },
+        })
+      ),
     onSuccess: (book) => go({ to: 'book', id: book.id }),
   });
-  const ready = brief.data?.status === 'ready' && isOutline(brief.data.result) ? brief.data.result : null;
+  const ready =
+    brief.data?.status === 'ready' && isOutline(brief.data.result) ? brief.data.result : null;
 
   return (
     <Card withBorder maw={820}>
@@ -154,19 +212,25 @@ export function PremiseToBook() {
         />
         {briefId === null ? (
           <Group>
-            <Button disabled={!premise.trim()} loading={outline.isPending} onClick={() => outline.mutate()}>
+            <Button
+              disabled={!premise.trim()}
+              loading={outline.isPending}
+              onClick={() => outline.mutate()}
+            >
               Outline it
             </Button>
           </Group>
         ) : null}
-        {outline.isError ? <Alert color="red">{errorText(outline.error)}</Alert> : null}
+        {outline.isError ? <Failure error={outline.error} /> : null}
         {brief.data?.status === 'generating' ? (
           <Group gap="xs">
             <Loader size="xs" />
             <Text size="sm">The outliner is writing…</Text>
           </Group>
         ) : null}
-        {brief.data?.status === 'failed' ? <Alert color="red">{brief.data.error || 'The outline failed.'}</Alert> : null}
+        {brief.data?.status === 'failed' ? (
+          <Alert color="red">{brief.data.error || 'The outline failed.'}</Alert>
+        ) : null}
         {ready ? (
           <Stack gap="xs">
             <Title order={3}>{ready.title}</Title>
@@ -203,7 +267,7 @@ export function PremiseToBook() {
                 ))}
               </Table.Tbody>
             </Table>
-            {create.isError ? <Alert color="red">{errorText(create.error)}</Alert> : null}
+            {create.isError ? <Failure error={create.error} /> : null}
             <Group>
               <Button loading={create.isPending} onClick={() => create.mutate()}>
                 Create this book
@@ -213,7 +277,8 @@ export function PremiseToBook() {
               </Button>
             </Group>
             <Text size="xs" c="dimmed">
-              It is made as a draft: the outline, the facts, and a stub for each planned chapter. Nothing is published.
+              It is made as a draft: the outline, the facts, and a stub for each planned chapter.
+              Nothing is published.
             </Text>
           </Stack>
         ) : null}

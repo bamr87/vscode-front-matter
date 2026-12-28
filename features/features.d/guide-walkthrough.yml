@@ -1,0 +1,19 @@
+# features/features.d/guide-walkthrough.yml — one feature, in the features/v1 shape of features/features.yml.
+# The id's number is assigned at merge (ZER0-NEW is the placeholder); then this entry moves into features/features.yml.
+schema: features/v1
+repo: bamr87/zer0-CMS
+features:
+  - id: ZER0-NEW
+    title: 'The walkthrough: a local model follows the user guides, on video'
+    description: "A maintainer runs one command and a local model does what the user guides describe, in a real browser, inside a sandbox with no network. The platform's API decides whether each goal was reached; a run without the guide and one with a wrong guide show whether the guide made the difference. The result is a page with the video, every step and what to look into."
+    implemented: true
+    surface: cli
+    link: verify/walkthrough/walkthrough.sh
+    docs: verify/walkthrough/README.md
+    prd: [TBD]
+    tags: [verify, documentation, evaluation, local-model, studio]
+    date: 2026-12-27
+    tests:
+      - verify/walkthrough/walkthrough.test.mjs
+    evidence:
+      - test/evidence/guide-walkthrough/

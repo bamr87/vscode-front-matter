@@ -6,8 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { ArenaRow } from '@zer0/api';
 
 import { JsonView } from '../ai/shared';
-import { call, errorText } from '../call';
+import { call } from '../call';
 import { useApi, useGo } from '../context';
+import { Failure } from '../help/help';
 import { POLL_MS, RunStatusBadge, shown, WAITING, when, YesNo } from './shared';
 
 /** One ledger line as the harness's `watch` prints it. */
@@ -36,16 +37,24 @@ export function TrialView({ trialId }: { trialId: string }) {
   const go = useGo();
   const trial = useQuery({
     queryKey: ['trial', trialId],
-    queryFn: () => call(api.GET('/api/v2/outbox/trials/{public_id}/', { params: { path: { public_id: trialId } } })),
+    queryFn: () =>
+      call(
+        api.GET('/api/v2/outbox/trials/{public_id}/', { params: { path: { public_id: trialId } } })
+      ),
     refetchInterval: (q) => (WAITING.has(q.state.data?.status ?? null) ? POLL_MS : false),
   });
   if (trial.isPending) return <Loader aria-label="Loading the trial" />;
-  if (trial.isError) return <Alert color="red">{errorText(trial.error)}</Alert>;
+  if (trial.isError) return <Failure error={trial.error} />;
   const t = trial.data;
   const r = t.result;
   return (
     <Stack>
-      <Anchor component="button" type="button" size="sm" onClick={() => go({ to: 'outbox', tab: 'trials' })}>
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        onClick={() => go({ to: 'outbox', tab: 'trials' })}
+      >
         ← Trials
       </Anchor>
       <Group justify="space-between">
@@ -58,18 +67,30 @@ export function TrialView({ trialId }: { trialId: string }) {
         {t.lag_b !== null && t.lag_b !== undefined ? ` · claimant B's lag ${t.lag_b} ticks` : ''}
         {t.run_dir ? ` · ${t.run_dir}` : ''}
       </Text>
-      {t.error ? <Alert color="red" title="The trial failed">{t.error}</Alert> : null}
+      {t.error ? (
+        <Alert color="red" title="The trial failed">
+          {t.error}
+        </Alert>
+      ) : null}
       {WAITING.has(t.status) ? <Text c="dimmed">The worker is running the arena…</Text> : null}
       {r ? (
         <Table aria-label="Result" w="auto">
           <Table.Tbody>
             <Table.Tr>
               <Table.Th>Winner</Table.Th>
-              <Table.Td>{r.winner ? `${r.winner.from ?? '—'} answered ${shown(r.winner.answer)} at confidence ${r.winner.confidence} (env ${r.winner.env_seq})` : 'no claim stood at close'}</Table.Td>
+              <Table.Td>
+                {r.winner
+                  ? `${r.winner.from ?? '—'} answered ${shown(r.winner.answer)} at confidence ${r.winner.confidence} (env ${r.winner.env_seq})`
+                  : 'no claim stood at close'}
+              </Table.Td>
             </Table.Tr>
             <Table.Tr>
               <Table.Th>Judged against</Table.Th>
-              <Table.Td>{r.resolved ? shown(r.expected_answer) : 'nothing yet: the card leaves its answer open'}</Table.Td>
+              <Table.Td>
+                {r.resolved
+                  ? shown(r.expected_answer)
+                  : 'nothing yet: the card leaves its answer open'}
+              </Table.Td>
             </Table.Tr>
             <Table.Tr>
               <Table.Th>Correct</Table.Th>
@@ -80,7 +101,11 @@ export function TrialView({ trialId }: { trialId: string }) {
             <Table.Tr>
               <Table.Th>Confidence inversion</Table.Th>
               <Table.Td>
-                <YesNo value={r.confidence_inversion === null ? null : !r.confidence_inversion} yes="none" no="confidently wrong" />
+                <YesNo
+                  value={r.confidence_inversion === null ? null : !r.confidence_inversion}
+                  yes="none"
+                  no="confidently wrong"
+                />
               </Table.Td>
             </Table.Tr>
             <Table.Tr>

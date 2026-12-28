@@ -5,6 +5,7 @@
 // for the others.
 import { Stack, Tabs, Title } from '@mantine/core';
 import {
+  AreaIntro,
   AssistantEditor,
   AssistantList,
   AutomationEditor,
@@ -42,13 +43,19 @@ const SECTIONS: { value: AiSection; label: string }[] = [
  * `base` itself — around the routes they switch, which render in the active
  * tab's panel (so the content is the panel its tab names).
  */
-export function SectionTabs(props: { base: string; sections: { value: string; label: string }[]; label: string; children: ReactNode }) {
+export function SectionTabs(props: {
+  base: string;
+  sections: { value: string; label: string }[];
+  label: string;
+  children: ReactNode;
+}) {
   const { base, sections, label, children } = props;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const first = sections[0]?.value;
   const current = pathname.slice(base.length).split('/')[1] || first;
-  const pick = (next: string | null) => void navigate(next === first || !next ? base : `${base}/${next}`);
+  const pick = (next: string | null) =>
+    void navigate(next === first || !next ? base : `${base}/${next}`);
   return (
     <Tabs value={current} onChange={pick} keepMounted={false}>
       <Tabs.List aria-label={label}>
@@ -77,24 +84,45 @@ export function AiArea() {
   const { siteId } = useSite();
   return (
     <Stack>
-      <Title order={2}>AI</Title>
+      <Stack gap={2}>
+        <Title order={2}>AI</Title>
+        <AreaIntro guide="ai" />
+      </Stack>
       <SectionTabs base="/ai" sections={SECTIONS} label="AI sections">
         <Routes>
           <Route index element={<RunList />} />
           <Route path="runs" element={<RunList />} />
-          <Route path="runs/:id" element={<WithId>{(id) => <RunTimeline key={id} runId={id ?? ''} />}</WithId>} />
+          <Route
+            path="runs/:id"
+            element={<WithId>{(id) => <RunTimeline key={id} runId={id ?? ''} />}</WithId>}
+          />
           <Route path="assistants" element={<AssistantList />} />
-          <Route path="assistants/:id" element={<WithId>{(id) => <AssistantEditor key={id ?? 'new'} id={id} />}</WithId>} />
+          <Route
+            path="assistants/:id"
+            element={<WithId>{(id) => <AssistantEditor key={id ?? 'new'} id={id} />}</WithId>}
+          />
           <Route path="pipelines" element={<PipelineList />} />
-          <Route path="pipelines/:id" element={<WithId>{(id) => <PipelineEditor key={id ?? 'new'} id={id} />}</WithId>} />
+          <Route
+            path="pipelines/:id"
+            element={<WithId>{(id) => <PipelineEditor key={id ?? 'new'} id={id} />}</WithId>}
+          />
           <Route path="schemas" element={<SchemaList />} />
-          <Route path="schemas/:id" element={<WithId>{(id) => <SchemaEditor key={id ?? 'new'} id={id} />}</WithId>} />
+          <Route
+            path="schemas/:id"
+            element={<WithId>{(id) => <SchemaEditor key={id ?? 'new'} id={id} />}</WithId>}
+          />
           <Route path="conversations" element={<ConversationList siteId={siteId} />} />
-          <Route path="conversations/:id" element={<WithId>{(id) => <ConversationThread key={id} id={id ?? ''} />}</WithId>} />
+          <Route
+            path="conversations/:id"
+            element={<WithId>{(id) => <ConversationThread key={id} id={id ?? ''} />}</WithId>}
+          />
           <Route path="providers" element={<ProviderList />} />
           <Route path="models" element={<ModelCatalog />} />
           <Route path="automations" element={<AutomationList siteId={siteId} />} />
-          <Route path="automations/:id" element={<WithId>{(id) => <AutomationEditor key={id ?? 'new'} id={id} />}</WithId>} />
+          <Route
+            path="automations/:id"
+            element={<WithId>{(id) => <AutomationEditor key={id ?? 'new'} id={id} />}</WithId>}
+          />
         </Routes>
       </SectionTabs>
     </Stack>

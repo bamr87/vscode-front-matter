@@ -1,11 +1,11 @@
 {
   "schema": "verify-report/v1",
-  "base": "http://127.0.0.1:8017",
-  "generated": "2026-11-25T21:39:26.029Z",
-  "by": "agent",
+  "base": "http://127.0.0.1:8079",
+  "generated": "2026-12-27T06:01:19.776Z",
+  "by": "human",
   "run": null,
-  "total": 5,
-  "passed": 5,
+  "total": 9,
+  "passed": 9,
   "failed": 0,
   "scenarios": [
     {
@@ -19,6 +19,48 @@
       "screenshots": [
         "test/evidence/studio-accept-suggestion/desktop-inbox-with-diff.png",
         "test/evidence/studio-accept-suggestion/desktop-accepted.png"
+      ]
+    },
+    {
+      "id": "studio-ai-brief",
+      "title": "Write a brief, generate it, review it and apply it as a draft",
+      "features": [
+        "ZER0-044"
+      ],
+      "ok": true,
+      "dir": "test/evidence/studio-ai-brief",
+      "screenshots": [
+        "test/evidence/studio-ai-brief/desktop-brief-written.png",
+        "test/evidence/studio-ai-brief/desktop-brief-ready.png",
+        "test/evidence/studio-ai-brief/desktop-draft-with-suggestions.png"
+      ]
+    },
+    {
+      "id": "studio-ai-chat",
+      "title": "Chat with an assistant and promote its answer to a brief",
+      "features": [
+        "ZER0-044"
+      ],
+      "ok": true,
+      "dir": "test/evidence/studio-ai-chat",
+      "screenshots": [
+        "test/evidence/studio-ai-chat/desktop-message-written.png",
+        "test/evidence/studio-ai-chat/desktop-answered.png",
+        "test/evidence/studio-ai-chat/desktop-promoted-to-a-brief.png"
+      ]
+    },
+    {
+      "id": "studio-ai-workspace",
+      "title": "Check the providers, write a schema, and build a pipeline by dragging its steps",
+      "features": [
+        "ZER0-043"
+      ],
+      "ok": true,
+      "dir": "test/evidence/studio-ai-workspace",
+      "screenshots": [
+        "test/evidence/studio-ai-workspace/desktop-providers.png",
+        "test/evidence/studio-ai-workspace/desktop-schema-written.png",
+        "test/evidence/studio-ai-workspace/desktop-pipeline-reordered.png"
       ]
     },
     {
@@ -45,6 +87,27 @@
       "screenshots": [
         "test/evidence/studio-create-page/desktop-create-form.png",
         "test/evidence/studio-create-page/desktop-created-draft.png"
+      ]
+    },
+    {
+      "id": "studio-help",
+      "title": "Find out how something works without leaving it",
+      "features": [
+        "ZER0-NEW"
+      ],
+      "ok": true,
+      "dir": "test/evidence/studio-help",
+      "screenshots": [
+        "test/evidence/studio-help/desktop-home.png",
+        "test/evidence/studio-help/desktop-what-a-word-means.png",
+        "test/evidence/studio-help/desktop-guide-beside-the-editor.png",
+        "test/evidence/studio-help/desktop-search.png",
+        "test/evidence/studio-help/desktop-glossary.png",
+        "test/evidence/studio-help/mobile-home.png",
+        "test/evidence/studio-help/mobile-what-a-word-means.png",
+        "test/evidence/studio-help/mobile-guide-beside-the-editor.png",
+        "test/evidence/studio-help/mobile-search.png",
+        "test/evidence/studio-help/mobile-glossary.png"
       ]
     },
     {
