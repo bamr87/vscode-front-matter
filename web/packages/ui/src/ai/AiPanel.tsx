@@ -130,10 +130,7 @@ const preview = (block: Block) => {
             .filter((v) => typeof v === 'string')
             .join(' ')
         : '';
-  const plain = text
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const plain = readable(text).replace(/\s+/g, ' ').trim();
   return plain.length > 40 ? `${plain.slice(0, 40)}…` : plain;
 };
 
