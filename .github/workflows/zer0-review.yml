@@ -157,14 +157,14 @@ jobs:
 
       - name: Post the findings
         if: github.event_name == 'pull_request' && steps.review.outputs.issues != '0' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: ai-content-review
           path: review/content-review.md
 
       - name: Resolve the findings comment (clean run)
         if: github.event_name == 'pull_request' && steps.review.outputs.issues == '0' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: ai-content-review
           only_update: true
@@ -215,7 +215,7 @@ jobs:
 
       - name: Fetch the deterministic results
         if: steps.gate.outputs.enabled == 'true'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: content-review-results
           path: /tmp/content-review
@@ -341,7 +341,7 @@ jobs:
 
       - name: Post the review
         if: steps.agent.outputs.post == 'full'
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: ai-content-review-agent
           path: /tmp/agent-review-final.md
@@ -349,7 +349,7 @@ jobs:
       # "No new findings" only updates an existing comment, never creates one.
       - name: Mark the previous review settled
         if: steps.agent.outputs.post == 'update-only'
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: ai-content-review-agent
           only_update: true
