@@ -2,6 +2,32 @@
 
 All notable changes to zer0-CMS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0](https://github.com/bamr87/zer0-CMS/compare/v1.4.0...v1.5.0) (2026-12-28)
+
+
+### Features
+
+* **content:** name suggestions in the words the editor uses ([cf80c14](https://github.com/bamr87/zer0-CMS/commit/cf80c14adc416a63d6eea015e51c81f57365b47d))
+* **studio:** group the navigation by the work, with Help on every page ([0558432](https://github.com/bamr87/zer0-CMS/commit/05584320af3fb39cf506261e57ecd84ad4d338d4))
+* **studio:** user guides, tooltips and a Home that says what is next ([1579bac](https://github.com/bamr87/zer0-CMS/commit/1579bacc374dc2feea06cc6a69e7d9d448168e23))
+* **ui:** say what a control does, why it is held back and who can help ([1af01d3](https://github.com/bamr87/zer0-CMS/commit/1af01d3c90edad2d61de030031488be922b3426a))
+* **ui:** user guides that ship with the screens ([021fd4e](https://github.com/bamr87/zer0-CMS/commit/021fd4e3119fe5f643180d31f6952d0196127186))
+* **verify:** a local model follows the user guides in a sandbox, on video ([25338e4](https://github.com/bamr87/zer0-CMS/commit/25338e43331634dcfa77f707171964125fd9a9b0))
+* **verify:** a local model follows the user guides in a sandbox, on video ([36d2a42](https://github.com/bamr87/zer0-CMS/commit/36d2a42d4cb54a05f7729ab7864b60aa2ee1dc4d))
+
+
+### Bug Fixes
+
+* **content:** install django.contrib.postgres so the platform starts on Postgres ([d4f62e4](https://github.com/bamr87/zer0-CMS/commit/d4f62e42a35c1b4743e9877c5a9b37c5df6d36f7))
+* **content:** install django.contrib.postgres so the platform starts on Postgres ([b84a960](https://github.com/bamr87/zer0-CMS/commit/b84a9608c7ff7c7c80bf34c465531ea387081ab3))
+* **ui:** a finished brief asks for its place before it can be applied ([24d3a09](https://github.com/bamr87/zer0-CMS/commit/24d3a0941e45914c26c2d3db058deab03bb35a0f))
+* **ui:** forms say what they still need, and a new block takes the cursor ([543a648](https://github.com/bamr87/zer0-CMS/commit/543a64810c1f5b7a7ba49ab7d61cb702a6e9715f))
+* **ui:** say which suggestion was accepted or rejected ([eea85dd](https://github.com/bamr87/zer0-CMS/commit/eea85dd51ca7a848fb750f01e3774aa9d60df2db))
+* **ui:** the Promote button names what the idea becomes ([5d4f466](https://github.com/bamr87/zer0-CMS/commit/5d4f466c16f71fe15f77b34313f17c71b5ac44de))
+* **verify:** carrying on after the goal is not blamed on the screen ([051efcb](https://github.com/bamr87/zer0-CMS/commit/051efcb9ac7a8b9ebfe0795107b58311018e58b9))
+* **verify:** run the harness's tests by file, so Node 24 finds them ([a6c59ba](https://github.com/bamr87/zer0-CMS/commit/a6c59ba5eccfb9cdc55a4a954cb5cb5f8e21bc50))
+* **verify:** the walkthrough answers two questions apart, and only when the tries show it ([2476078](https://github.com/bamr87/zer0-CMS/commit/2476078ea5297b350b1852cb4fa81bcaaf6193af))
+
 ## [1.4.0](https://github.com/bamr87/zer0-CMS/compare/v1.3.0...v1.4.0) (2026-12-23)
 
 
