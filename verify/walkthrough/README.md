@@ -12,7 +12,7 @@ You need Podman and an Ollama model folder with `qwen3-vl:8b-instruct` in it. A 
 verify/walkthrough/walkthrough.sh                      # the demo: every task in order, on one video
 verify/walkthrough/walkthrough.sh --measure 3          # each task 3 times with its guide, with none and with a wrong one
 verify/walkthrough/walkthrough.sh --tasks review --eyes ''   # one task, without looking at the screens
-node --test verify/walkthrough/                        # the harness's own tests: no model, no browser
+node --test verify/walkthrough/*.test.mjs              # the harness's own tests: no model, no browser
 ```
 
 Set `MODELS` if Ollama keeps its models somewhere other than `~/.ollama/models`. Each run writes a folder under `verify/walkthrough/out/`, which git ignores:

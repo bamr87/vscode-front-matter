@@ -1,4 +1,4 @@
-// The harness's own tests: node --test verify/walkthrough/ — no model, no browser, no network.
+// The harness's own tests: node --test verify/walkthrough/*.test.mjs — no model, no browser, no network.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

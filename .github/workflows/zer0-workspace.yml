@@ -57,7 +57,7 @@ jobs:
       # The walkthrough harness's own logic, and that its tasks still match the user guides. The harness itself calls a
       # live local model, so it never runs here (verify/walkthrough/README.md).
       - name: Walkthrough harness tests
-        run: node --test verify/walkthrough/
+        run: node --test verify/walkthrough/*.test.mjs
       - name: Projects this change affects
         if: github.event_name == 'pull_request'
         env:
