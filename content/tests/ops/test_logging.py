@@ -4,6 +4,7 @@ excepted (UPS-OPS-10..12, OPS-13)."""
 
 import json
 import logging
+import string
 import sys
 
 import pytest
@@ -18,6 +19,13 @@ from ops.logging import ContextFilter, JsonFormatter, RedactionFilter, TextForma
 from ops.sentry import _scrub
 
 PERSON_TOKEN = "zer0u_" + "a1B2c3D4" * 6
+
+# Synthetic credentials, built at runtime so the source holds no token-shaped literal.
+FILLER = string.ascii_lowercase * 2
+ANTHROPIC_KEY = "sk-ant-api03-" + FILLER[:26]
+GITHUB_CLASSIC_TOKEN = "ghp_" + FILLER[:32]
+GITHUB_FINE_GRAINED_TOKEN = "github_pat_" + FILLER[:35]
+GOOGLE_KEY = "AIza" + FILLER[:35]
 
 
 def record(msg, *args, level=logging.INFO, exc_info=None, **extra):
@@ -52,12 +60,12 @@ def test_an_unbound_record_says_so():
 @pytest.mark.parametrize(
     "secret",
     [
-        "sk-ant-api03-abcdefghijklmnopqrstuvwxyz",
-        "ghp_abcdefghijklmnopqrstuvwxyz012345",
-        "github_pat_11ABCDEF_abcdefghijklmnopqrstuvwxyz",
-        "AIzaSyAbcdefghijklmnopqrstuvwxyz0123456",
-        "zer0_" + "a1B2c3D4" * 6,
-        PERSON_TOKEN,
+        pytest.param(ANTHROPIC_KEY, id="anthropic-key"),
+        pytest.param(GITHUB_CLASSIC_TOKEN, id="github-classic-token"),
+        pytest.param(GITHUB_FINE_GRAINED_TOKEN, id="github-fine-grained-token"),
+        pytest.param(GOOGLE_KEY, id="google-key"),
+        pytest.param("zer0_" + "a1B2c3D4" * 6, id="agent-token"),
+        pytest.param(PERSON_TOKEN, id="person-token"),
     ],
 )
 def test_tokens_are_redacted(secret):
@@ -77,14 +85,14 @@ def test_the_admin_token_prefix_is_not_a_secret():
 
 
 def test_arguments_are_redacted_before_formatting():
-    found = record("token %s for %s, then %s", "ghp_abcdefghijklmnopqrstuvwxyz012345", "seo", PERSON_TOKEN)
+    found = record("token %s for %s, then %s", GITHUB_CLASSIC_TOKEN, "seo", PERSON_TOKEN)
     RedactionFilter().filter(found)
     assert found.getMessage() == "token [REDACTED] for seo, then [REDACTED]"
 
 
 def test_exception_text_is_redacted():
     try:
-        raise ValueError(f"leaked sk-ant-api03-abcdefghijklmnopqrstuvwxyz and {PERSON_TOKEN}")
+        raise ValueError(f"leaked {ANTHROPIC_KEY} and {PERSON_TOKEN}")
     except ValueError:
         found = record("failed", level=logging.ERROR, exc_info=sys.exc_info())
     for formatted in (JsonFormatter().format(found), TextFormatter("%(message)s").format(found)):
